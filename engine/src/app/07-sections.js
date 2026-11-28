@@ -707,26 +707,52 @@ function leaveDeadline(x) {
 	return { by: Math.floor((back - t) / 5) * 5, t, back };
 } // rounded down to 5 min
 
+/* an added stop (audit batch 3): one line, as a planned stop is: its time, the dashed knot, its name with who added it,
+   and a chevron. Opened in place, it says where it is, its hours that day when the page knows them, how far it is from
+   the stop before, the time to leave on the leaving day, its actions as labelled icons (Map, Directions, Add after,
+   Change time, Remove) and the drinks and toilets near it, all in the text column. A clash with a fixed time, or a
+   leaving time it already runs past, stays in sight under the line */
+function mineInfo(x) {
+	const w = gwishAll().find((y) => (x.gpid && y.gpid === x.gpid) || y.name === x.name);
+	return w ? gwishInfo(w) : { ref: '', n: x.name, hours: '', week: null, closed: [], gpid: x.gpid || null };
+}
 function mineStopHTML(d, x, prevLL) {
 	const cl = mineClash(d.id, x.t);
 	const k = prevLL ? km(prevLL, x) : null;
 	const wk = prevLL ? Math.max(1, Math.round(walkMin(prevLL, x))) : 0;
-	return `<li class="stop mine" id="${esc(x.id)}" data-s="${tMin(x.t)}"><div class="stop-t">${esc(x.t)}</div><div class="stop-knot"></div><div class="stop-b">
-      <p class="stop-name">${esc(x.name)}<span class="mine-tag">${SYNC && x.by ? esc(Z(`${x.by}${/[!-~]$/.test(x.by) ? ' ' : ''}加的`, `Added by ${x.by}`)) : Z('我加的', 'Added')}</span></p>
-      ${x.addr ? `<p class="stop-note">${esc(x.addr)}</p>` : ''}
+	const who = SYNC && x.by ? esc(Z(`${x.by}${/[!-~]$/.test(x.by) ? ' ' : ''}加的`, `Added by ${x.by}`)) : Z('我加的', 'Added');
+	let leave = '';
+	let late = false;
+	if (d.id === ROLE.leave) {
+		const D = leaveDeadline(x);
+		late = tMin(x.t) + 30 > D.by;
+		leave = `<p class="${late ? 'warn' : 'stop-note'}">${icon(late ? 'alert' : 'clock')} ${esc(Z(`最晚 ${hm(D.by)} 离开这里（回酒店约${D.t}分钟，${hm(D.back)}拿行李）`, `Leave here by ${hm(D.by)} (~${D.t} min back to the hotel, bags at ${hm(D.back)})`))}</p>`;
+	}
+	const go = (href, ic, label) => `<a class="ibtn" href="${esc(href)}" target="_blank" rel="noopener">${ibtn(ic, label)}</a>`;
+	const acts = [
+		go(gmSearch(x.q, x.gpid), 'pin', Z('地图', 'Map')),
+		go(gmDir(x.q, 'transit', undefined, x.gpid), 'route', Z('路线', 'Directions')),
+		addAfter(d, x.id),
+		canEditStop(x)
+			? `<button type="button" class="ibtn" data-mine-edit="${esc(x.id)}">${ibtn('clock', Z('改时间', 'Change time'))}</button><button type="button" class="ibtn" data-mine-del="${esc(x.id)}">${ibtn('x', Z('删除', 'Remove'))}</button>`
+			: '',
+	].join('');
+	const inner = [
+		x.addr ? `<p class="stop-note">${icon('pin')} ${esc(x.addr)}</p>` : '',
+		hoursLine(mineInfo(x), d.date),
+		prevLL
+			? `<p class="stop-note">${icon(wk > 20 ? 'car' : 'walk')} ${esc(wk > 20 ? Z(`从上一站 ${distLabel(k)}：计程车约${Math.round(taxiMin(k))}分钟，或搭${METRO[0]}`, `${distLabel(k)} from the stop before: taxi ~${Math.round(taxiMin(k))} min, or the ${METRO[1]}`) : Z(`从上一站 ${distLabel(k)} · 走路约${wk}分钟`, `${distLabel(k)} from the stop before · ~${wk} min walk`))}</p>`
+			: '',
+		late ? '' : leave,
+		`<div class="stop-acts"><div class="ibtns">${acts}</div></div>`,
+		nearDrinks(d, { place: x.id, t: x.t }),
+	].join('');
+	const sid = esc(x.id);
+	const name = `<span class="stop-name">${esc(x.name)}<span class="mine-tag">${who}</span></span>`;
+	return `<li class="stop mine" id="${sid}" data-s="${tMin(x.t)}"><div class="stop-t">${esc(x.t)}</div><div class="stop-knot"></div><div class="stop-b">
+      <details class="stop-x" data-stop="${sid}"${stopIsOpen(x.id) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>
       ${cl ? `<p class="warn">${icon('alert')}${esc(Z(`接近固定行程：${L(cl.t)} ${L(cl.what).replace(/\*\*/g, '')}`, `Close to a fixed time: ${L(cl.t)} ${L(cl.what).replace(/\*\*/g, '')}`))}</p>` : ''}
-      ${
-				d.id === ROLE.leave
-					? (() => {
-							const D = leaveDeadline(x);
-							const late = tMin(x.t) + 30 > D.by;
-							return `<p class="${late ? 'warn' : 'stop-note'}">${icon(late ? 'alert' : 'clock')} ${esc(Z(`最晚 ${hm(D.by)} 离开这里（回酒店约${D.t}分钟，${hm(D.back)}拿行李）`, `Leave here by ${hm(D.by)} (~${D.t} min back to the hotel, bags at ${hm(D.back)})`))}</p>`;
-						})()
-					: ''
-			}
-      ${prevLL ? `<p class="stop-note">${icon(wk > 20 ? 'car' : 'walk')} ${esc(wk > 20 ? Z(`从上一站 ${distLabel(k)}：计程车约${Math.round(taxiMin(k))}分钟，或搭${METRO[0]}`, `${distLabel(k)} from the stop before: taxi ~${Math.round(taxiMin(k))} min, or the ${METRO[1]}`) : Z(`从上一站 ${distLabel(k)} · 走路约${wk}分钟`, `${distLabel(k)} from the stop before · ~${wk} min walk`))}</p>` : ''}
-      <div class="stop-links">${extI(gmSearch(x.q, x.gpid), Z('地图', 'Map'), 'pin')}${extI(gmDir(x.q, 'transit', undefined, x.gpid), Z('路线', 'Directions'), 'route')}${addAfter(d, x.id, true)}${canEditStop(x) ? `<button type="button" class="mlink" data-mine-edit="${esc(x.id)}">${icon('clock')}<span>${Z('改时间', 'Change')}</span></button><button type="button" class="mlink" data-mine-del="${esc(x.id)}" aria-label="${Z('删除', 'Remove')}">${icon('x')}<span class="dlbl">${Z('删除', 'Remove')}</span></button>` : ''}</div>
-      ${nearDrinks(d, { place: x.id, t: x.t })}
+      ${late ? leave : ''}
     </div></li>`;
 }
 /* a day that splits (DAYS[].split, trip-format.md): part of the group takes its own plan for a few hours. It hangs,
@@ -864,12 +890,10 @@ function syncAddNote() {
 }
 // add a stop right after this one: a labelled button in the opened stop (an added stop: in its row of links), never a
 // "+" on the string between every stop (ADR-20261128-progressive-disclosure); the day's own Add a stop sits at its end
-const addAfter = (d, key, mine) =>
+const addAfter = (d, key) =>
 	d.id === ROLE.flight
 		? ''
-		: mine
-			? `<button type="button" class="mlink" data-add-gap="${d.id}|${esc(key)}">${icon('plus')}<span>${Z('之后加一站', 'Add after')}</span></button>`
-			: `<button type="button" class="ibtn" data-add-gap="${d.id}|${esc(key)}">${ibtn('plus', Z('之后加一站', 'Add after'))}</button>`;
+		: `<button type="button" class="ibtn" data-add-gap="${d.id}|${esc(key)}">${ibtn('plus', Z('之后加一站', 'Add after'))}</button>`;
 function gapContext(dayId, key) {
 	// suggested time + the stop before, for the add sheet: a time that lands the new stop right after this knot
 	const d = dayById[dayId];

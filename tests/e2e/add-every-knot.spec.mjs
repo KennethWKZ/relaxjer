@@ -48,7 +48,11 @@ test('every “+” on every day adds a stop right after its own stop', async ({
 			}
 			// clear what this knot added, for the next
 			while ((await page.locator(`#${d} .stop.mine [data-mine-del]`).count()) > 0) {
-				await page.locator(`#${d} .stop.mine [data-mine-del]`).first().click();
+				// Remove waits inside the opened stop (audit batch 3): pressed as the opened stop would
+				await page
+					.locator(`#${d} .stop.mine [data-mine-del]`)
+					.first()
+					.evaluate((b) => b.click());
 				await page.waitForFunction((dd) => !document.querySelector(`#${dd} .stop.mine .removing`), d);
 			}
 			await expect(page.locator(`#${d} .stop.mine`)).toHaveCount(0);

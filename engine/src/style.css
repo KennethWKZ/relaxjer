@@ -4326,18 +4326,6 @@ details.wl-g > summary > .fold-n {
 .sched:not(.folded) .stop-fold .chev {
 	transform: rotate(180deg);
 }
-/* phones: the meal options use the full width (under the time column too), so 2–3 chips fit per row */
-@media (max-width: 599px) {
-	.stop-eat {
-		margin-left: calc(-4.6rem - 28px);
-	}
-}
-@media (max-width: 599px) {
-	.stop-eat {
-		position: relative;
-		z-index: 1;
-	}
-} /* above the timeline line it now overlaps */
 
 /* route leg: Google's time and lines under the destination */
 .l-leg-s {
@@ -4495,15 +4483,6 @@ details.wl-g > summary > .fold-n {
 .sn-list[hidden] {
 	display: none;
 }
-@media (max-width: 599px) {
-	.stop-near {
-		margin-left: calc(-4.6rem - 28px);
-		position: relative;
-		z-index: 1;
-		background: var(--paper);
-		padding: 2px 0;
-	}
-}
 
 /* drinks nearby a stop */
 .stop-drink {
@@ -4545,21 +4524,10 @@ details.wl-g > summary > .fold-n {
 	text-align: center;
 }
 @media (max-width: 599px) {
-	.stop-drink {
-		display: grid;
-		grid-template-columns: 1fr 1fr;
-		margin-left: calc(-4.6rem - 28px);
-		position: relative;
-		z-index: 1;
-		background: var(--paper);
-		padding: 2px 0;
-	}
+	/* in the stop's text column (audit batch 3: nothing reaches across the string), the pills wrap at their own width */
 	.near-pill {
 		justify-content: center;
 		padding: 4px 8px;
-	}
-	.near-pill:only-child {
-		grid-column: 1 / -1;
 	}
 }
 .spots-h {
@@ -4861,12 +4829,16 @@ svg.i.flip {
 	color: var(--ink-2);
 }
 @media (max-width: 599px) {
-	.stop-drink:has(> :nth-child(3)) {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
+	.stop-drink {
+		gap: 6px;
 	}
-	.stop-drink:has(> :nth-child(3)) .near-pill {
-		padding: 4px 4px;
+	/* a little tighter, so two sit side by side in the stop's text column on a phone */
+	.stop-drink .near-pill {
 		gap: 4px;
+		padding: 4px 6px;
+	}
+	.stop-drink .near-pill b {
+		padding: 1px 4px;
 	}
 	.stop-drink .near-pill span {
 		white-space: nowrap;
@@ -5576,14 +5548,7 @@ dialog.toc {
 	text-align: left;
 	font-weight: 650;
 }
-/* phones: the open card uses the full width (under the time column too), like the meal options */
-@media (max-width: 599px) {
-	.split-card {
-		margin-left: calc(-4.6rem - 28px);
-		position: relative;
-		z-index: 1;
-	}
-}
+
 .split-seg {
 	display: flex;
 	width: 100%;
@@ -5616,13 +5581,6 @@ dialog.toc {
 }
 .add-btn {
 	color: var(--mine-ink);
-}
-/* an added stop's own buttons: "Change" keeps its word (a clock alone doesn't say "change the time"), and the ✕
-   (a conventional "remove") is a full 44 px square */
-.stop-links [data-mine-del] {
-	min-width: 44px;
-	padding: 4px;
-	justify-content: center;
 }
 .add-name {
 	margin: 4px 0 0;
@@ -7282,13 +7240,6 @@ dialog.bsheet :is([id], li, p, td, figure, .block) {
 	}
 	.bsheet-head {
 		touch-action: auto;
-	}
-}
-
-/* in the row, a phone's meal and drink options reach under the time column; in the stop's sheet they have its width */
-@media (max-width: 599px) {
-	dialog.ssheet :is(.stop-eat, .stop-near, .stop-drink) {
-		margin-left: 0;
 	}
 }
 

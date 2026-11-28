@@ -281,9 +281,11 @@ same; only the colours and the drawings change. Without one, the page is the sky
 - **It checks the rest:** the going-home deadline on the leaving day ("leave here by HH:MM, bags at …", shown even next
   to a fixed-time note), a clash with a fixed time, and, on
   a day that already has four added stops, a word before one more.
-- **On the day:** an added stop shows "Added" (or "Added by …" with group sync), its address, any warning, the distance
-  and walk or taxi time from the stop before, Change and Remove, and the drinks, rest spots, toilets and refill points
-  near it. It appears on the map too, with Change on its card.
+- **On the day:** an added stop is one line, as a planned stop is: its time, a dashed knot, its name and "Added" (or
+  "Added by …" with group sync). A warning (too close to a fixed time, too late on the leaving day) stays in sight
+  under it. Tap it to open it in place: its address, its hours that day when the page knows them, the distance and
+  walk or taxi time from the stop before, Map, Directions, Add after, Change time and Remove, and the drinks, rest
+  spots, toilets and refill points near it. It appears on the map too, with Change on its card.
 - **Undo.** Removing a stop asks first, then shows Undo on the toast for 8 seconds.
 - **Share without sync.** In a day's ⋯ sheet, under "My changes", "Share my added stops" makes a link ("Share my
   changes" once you've skipped a stop: the skips go in the link too); opening it on another phone offers "N shared stops

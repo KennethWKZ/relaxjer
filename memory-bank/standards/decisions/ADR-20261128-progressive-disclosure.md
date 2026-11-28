@@ -235,3 +235,11 @@ total). A sheet now says its name once, in its head: a day's card in a sheet (`r
 draws no heading, and a part shows its summary line in the sheet only when it says what the body doesn't lead with
 (`sheetSum`: the option the group chose, how many ticks are done). The line stays where it is the only text, in More's
 list of every part. An e2e opens every tile's sheet on Today, each day, the airport, entry and the budget and checks it.
+
+## Amendment 2026-11-28
+
+An added stop was always open (about 230 px a stop at 390 px), its Remove an icon alone, and the drinks and toilets
+under it, a day's split card, a stop's meal and nearby options and a long drive's rest stops reached under the time
+column on a phone, across the string (audit batch 3). An added stop is now one line in the planned stop's shape, opened
+in place, its actions labelled icons; and nothing opened under a stop leaves its text column, so the string reads
+unbroken from the first stop to the last. A clash or a missed leave-by time stays in sight under the line.

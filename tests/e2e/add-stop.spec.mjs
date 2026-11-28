@@ -42,8 +42,19 @@ test.describe('your own stops', { tag: '@demo' }, () => {
 		await sheet.locator('[data-add-save]').click();
 		const mine = page.locator('#d2 .stop.mine');
 		await expect(mine.locator('.mine-tag')).toHaveCSS('color', 'rgb(241, 154, 184)');
-		await expect(mine.locator('[data-mine-edit]')).toContainText('Change');
-		await expect(mine.locator('[data-mine-edit] span')).toBeVisible();
+		// one line, as a planned stop (audit batch 3): its actions wait behind a tap on it
+		await expect(mine.locator('[data-mine-edit]')).toBeHidden();
+		expect((await mine.boundingBox()).height, 'one line').toBeLessThan(80);
+		await mine.locator('summary').click();
+		await expect(mine.locator('[data-mine-edit]')).toContainText('Change time');
+		await expect(mine.locator('[data-mine-del]'), 'Remove says so, not an ✕ alone').toContainText('Remove');
+		await expect(mine.locator('[data-mine-edit] .ibtn-l')).toBeVisible();
+		// nothing opened under it crosses the string: the pills sit right of the knot
+		const pills = mine.locator('.stop-drink');
+		if (await pills.count()) {
+			const knot = await mine.locator('.stop-knot').boundingBox();
+			expect((await pills.boundingBox()).x, 'in the text column').toBeGreaterThan(knot.x + knot.width);
+		}
 		for (const b of ['[data-mine-edit]', '[data-mine-del]']) {
 			const box = await mine.locator(b).boundingBox();
 			expect(box.width, b).toBeGreaterThanOrEqual(44);
