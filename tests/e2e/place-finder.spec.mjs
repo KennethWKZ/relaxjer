@@ -190,11 +190,27 @@ test('without a key: no Google parts on stops or cards, and details from the tri
 	await show(page, q); // the map view
 	await q.fill(food.name);
 	await page.locator(F.result(food.pid)).click();
+	// Details opens the page's own card for it, which says more than the pane: its dish, its address (audit batch 9)
 	await page.locator(F.detailsBtn).click();
-	const card = page.locator(`${F.sheet} ${F.detailsCard}`);
+	const card = page.locator(`${F.sheet} article.hang`);
 	await expect(card.locator('.hang-name')).toHaveText(food.name);
+	await expect(card.locator('.hang-meta')).not.toBeEmpty();
 	await expect(card.locator(F.googleBox)).toHaveCount(0);
 	await expect(card.locator('[data-add]')).toBeVisible();
+});
+
+// a place the page has no card for, without a key: Details would show less than the pane, so there is none (the pane
+// shows the place's address itself when the trip has one; audit batch 9)
+test('without a key, a place with no card of its own has no Details; Map and Directions stay @demo', async ({ page }) => {
+	await beforeTrip(page);
+	const q = page.locator(F.query);
+	await show(page, q);
+	await q.fill('Thermal Valley');
+	await page.locator(F.result('thermal')).click();
+	const panel = page.locator(F.panel);
+	await expect(panel.locator('.hang-name')).toContainText('Thermal Valley');
+	await expect(page.locator(F.detailsBtn)).toHaveCount(0);
+	await expect(panel.locator('.links-row a.mlink')).toHaveCount(2);
 });
 
 test.describe('with the planner’s key (a stand-in, Google stubbed in the page)', () => {

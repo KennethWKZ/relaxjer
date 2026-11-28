@@ -1526,12 +1526,12 @@ function secDay(d, today) {
 		const cls = ['stop', it.fixed && 'fixed', it.key && 'key', it.todo && 'todo'].filter(Boolean).join(' ');
 		const sid = `${d.id}-s${i}`;
 		// the stop's sheet: what's near it (food, the wishlist, drinks and rest spots), its shop box, its local words, a
-		// photo, and its map and directions again; the opened row has the few actions used on the way
+		// photo, Google's details and its website; the opened row has the few actions used on the way (Map, Directions,
+		// Show driver), so the sheet doesn't repeat them (audit batch 9)
+		const links = `${it.place ? placeExtras(it.place) : ''}${it.link ? `<a class="mlink" href="${SITES[it.link] ? SITES[it.link].url : it.link}">${icon('arrow')}${Z('看详情', 'Details')}</a>` : ''}`;
 		const more = [
 			stopNative(it),
-			it.place || it.link
-				? `<div class="stop-links">${it.place ? placeLinks(it.place, { noSite: false, noNative: true }) : ''}${it.link ? `<a class="mlink" href="${SITES[it.link] ? SITES[it.link].url : it.link}">${icon('arrow')}${Z('看详情', 'Details')}</a>` : ''}</div>`
-				: '',
+			links ? `<div class="stop-links">${links}</div>` : '',
 			it.shops ? shopBoxHTML() : '',
 			mealEats(d, it),
 			nearWish(d, it),

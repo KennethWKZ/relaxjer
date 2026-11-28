@@ -9,8 +9,10 @@ const norm = (s) =>
 		.toLowerCase()
 		.replace(/[一-鿿]/g, (c) => t2s.get(c) || c);
 const searchState = { q: '', hits: [], idx: -1 };
-// a stop's name and its must-do note are their own hits: they sit in the stop's one-line summary, not in a paragraph
-const CAND = 'h2,h3,p,li,dt,dd,th,td,figcaption,.tag,.chip,.method-name,.bar-lab,.route,.wr-name,.stop-name,.stop-do';
+// a stop's name and its must-do note are their own hits: they sit in the stop's one-line summary, not in a paragraph;
+// a place's name and its line in a row or a chip, a checklist item's words and a budget line's name likewise
+const CAND =
+	'h2,h3,p,li,dt,dd,th,td,figcaption,.tag,.chip,.method-name,.bar-lab,.route,.wr-name,.wr-order,.stop-name,.stop-do,.eat-chip,.fr-name,.fr-dish,.idea-n,.idea-m,.check-text,.bd-rn';
 const textOf = (el) => (el.matches('figcaption') ? (el.firstChild ? el.firstChild.textContent : '') : el.textContent);
 const hay = (el) => norm(textOf(el) + ' ' + (el.dataset.alt || ''));
 // shown, or would be once its view is on screen, its sheet open or its list unfolded: nothing on the way up to there hides it
@@ -22,6 +24,112 @@ const shown = (el) => {
 	}
 	return false;
 };
+/* One result a thing (Kenneth, step 4 batch 9): a find belongs to what it's about — a stop, a place's row or chip, a
+   checklist item, a way to the airport, a budget line, a pin, the hotel — else the sheet or the fold it sits in, else
+   its view. A stop's own sheet ("Nearby & more") is the stop's. A place listed in several spots (a day's food, a stop's
+   chips, the map's list) is one thing, by its name */
+const S_ROW = 'li.stop[id], li.skip-row[id], .food-row, .eat-chip, li.wish-row, li.idea, li.ck, article.method, .bd-row, .pinbtn, .hotel-card';
+const S_PLACE = '.food-row, .eat-chip, li.wish-row, li.idea, .pinbtn';
+const S_NAME = '.stop-name, .skip-line, .fr-name, .wr-name, .idea-n, .check-text, .method-name, .bd-rn, .hc-name, .bsheet-h, .fold-h';
+// words that aren't the name: a flag, a count, a sheet's subtitle, words for screen readers only
+const S_NOT = '.flag-slot, .flag, .sr-only, .must-b, .mine-tag, .split-who, .eat-r, .fold-n, small, .chev';
+function searchTarget(el) {
+	for (let a = el; a && a.id !== 'app'; a = a.parentElement) {
+		if (a.matches(S_ROW)) return a;
+		if (a.matches('dialog.ssheet')) continue; // a stop's own sheet: the stop
+		if (a.matches('dialog.bsheet, details.fold, #app > [data-sec]')) return a;
+	}
+	return el;
+}
+/** an element's words as one line: a space where a block or a small subtitle ends and the next begins (a sheet's
+ *  heading and its date read "…hotel Day 3", not "…hotelDay 3"), none inside a sentence's bold */
+function searchWords(el, skip = '.sr-only') {
+	let s = '';
+	let box = null;
+	const boxOf = (n) => {
+		for (let a = n.parentElement; a && a !== el; a = a.parentElement) {
+			const cs = getComputedStyle(a);
+			// a block, a subtitle, or a word set apart by a margin (a cost after an option's name)
+			if (a.matches('small, br') || cs.display !== 'inline' || parseFloat(cs.marginLeft) > 0) return a;
+		}
+		return el;
+	};
+	const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+	for (let n = w.nextNode(); n; n = w.nextNode()) {
+		const c = skip && n.parentElement.closest(skip);
+		if (c && c !== el && el.contains(c)) continue;
+		const bx = boxOf(n);
+		if (box && bx !== box && s && !/\s$/.test(s) && !/^\s/.test(n.data)) s += ' ';
+		s += n.data;
+		box = bx;
+	}
+	return s.replace(/\s+/g, ' ').trim();
+}
+function searchName(t) {
+	const sec = t.matches('#app > [data-sec]') && t.id;
+	if (sec) {
+		// a day: its title (found in its title, it needs no sentence); another view: its name
+		const d = dayById[sec];
+		const v = NAV.find((n) => n.id === sec);
+		return d ? { el: t.querySelector('.l-title'), text: L(d.title) } : { el: null, text: v ? L(v.label) : '' };
+	}
+	const el = t.matches('.pinbtn, .eat-chip') ? t : t.querySelector(S_NAME);
+	return { el, text: el ? searchWords(el, S_NOT) : '' };
+}
+/** where a thing is: its day's number and short name, else its view and the sheet or fold it sits in */
+function searchWhere(t) {
+	const sec = t.closest('#app > [data-sec]');
+	const d = sec && dayById[sec.id];
+	if (d) return { d, text: t === sec ? `Day ${d.n}` : `Day ${d.n} · ${dayShort(d)}` };
+	if (t === sec) return { text: '' };
+	const v = sec && NAV.find((n) => n.id === sec.id);
+	const box = t.parentElement && t.parentElement.closest('dialog.bsheet, details.fold');
+	const bt = box && sec && sec.contains(box) ? searchName(box).text : '';
+	return { text: [v ? L(v.label) : '', bt].filter(Boolean).join(' · ') };
+}
+// a CJK character takes about two Latin letters' width: the snippet's budget counts so
+const sWide = (c) => /[⺀-鿿가-힯＀-￯]/.test(c);
+const sUnits = (s) => [...s].reduce((n, c) => n + (sWide(c) ? 2 : 1), 0);
+/** the sentence the words were found in, about 60 letters around them, "…" where it's cut, the find marked */
+function searchSnippet(line, at, len) {
+	let a = 0;
+	let b = line.length;
+	for (const m of line.matchAll(/[。！？!?；;]|\.\s|\s·\s/g)) {
+		if (m.index + m[0].length <= at) a = m.index + m[0].length;
+		else if (m.index >= at + len) {
+			b = m.index + (/[。！？!?]|\./.test(m[0][0]) ? 1 : 0);
+			break;
+		}
+	}
+	while (a < at && line[a] === ' ') a++;
+	// up to ~18 letters before the find, the rest of ~60 after it; a Latin cut moves to the next space
+	let s = at;
+	for (let u = 0; s > a && u + (sWide(line[s - 1]) ? 2 : 1) <= 18; s--) u += sWide(line[s - 1]) ? 2 : 1;
+	if (s > a && !sWide(line[s])) {
+		const sp = line.indexOf(' ', s);
+		if (sp > -1 && sp < at) s = sp + 1;
+	}
+	let e = at + len;
+	for (let u = sUnits(line.slice(s, e)); e < b && u + (sWide(line[e]) ? 2 : 1) <= 60; e++) u += sWide(line[e]) ? 2 : 1;
+	if (e < b && !sWide(line[e - 1])) {
+		const sp = line.lastIndexOf(' ', e);
+		if (sp > at + len) e = sp;
+	}
+	return `${s > a ? '…' : ''}${esc(line.slice(s, at))}<mark>${esc(line.slice(at, at + len))}</mark>${esc(line.slice(at + len, e).trimEnd())}${e < b ? '…' : ''}`;
+}
+/** a find's words with the query marked, when they hold it */
+function searchMark(text, q) {
+	const at = norm(text).indexOf(q);
+	return at < 0 ? esc(text) : `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, at + q.length))}</mark>${esc(text.slice(at + q.length))}`;
+}
+// a note says the most; a label (a fare's name, a bar's) next; a heading, a route or a title least (Kenneth: a note
+// beats the route title)
+const sScore = (el) =>
+	el.matches('h2,h3,.route,.l-title,.rl-p,.bsheet-h,.wr-name,.fold-h *')
+		? 1
+		: el.matches('dt,th,.tag,.chip,.bar-lab,.method-name,figcaption')
+			? 2
+			: 3;
 function runSearch(raw) {
 	searchState.q = raw;
 	const x = $('#searchClear');
@@ -43,21 +151,10 @@ function runSearch(raw) {
 	}
 	lazyAll(); // closed lists are built on first open; search needs their text
 	const els = $$(CAND, $('#app')).filter(
-		(el) => !el.closest('.credits') && hay(el).includes(q) && !$$(CAND, el).some((c) => hay(c).includes(q)) && shown(el),
+		// not the day's route list or the list of days: their places and names are the days' own, found as themselves
+		(el) => !el.closest('.credits, .rl-p, ol.week, .eat-more') && hay(el).includes(q) && !$$(CAND, el).some((c) => hay(c).includes(q)) && shown(el),
 	);
 	const todayId = (DAYS.find((d) => d.date === tpNow().date) || {}).id;
-	const groups = new Map();
-	els.forEach((el) => {
-		const sec = el.closest('[data-sec]');
-		const k = sec ? sec.id : '_';
-		const line = textOf(el).replace(/\s+/g, ' ').trim();
-		const g = groups.get(k) || { k, items: [], seen: new Set() };
-		groups.set(k, g);
-		if (!g.seen.has(line)) {
-			g.seen.add(line);
-			g.items.push(el);
-		}
-	});
 	const rank = (k) =>
 		k === todayId
 			? -1
@@ -68,8 +165,67 @@ function runSearch(raw) {
 						0,
 						NAV.findIndex((n) => n.id === k),
 					);
-	const ordered = [...groups.values()].sort((a, b) => rank(a.k) - rank(b.k));
-	searchState.hits = ordered.flatMap((g) => g.items);
+	// the finds by the thing they're about, in page order; a thing found on today's day first, then by day, then by view
+	const things = new Map();
+	const keyOf = new WeakMap();
+	let seq = 0;
+	els.forEach((el, i) => {
+		const t = searchTarget(el);
+		let k = keyOf.get(t);
+		if (!k) {
+			k = t.matches(S_PLACE) ? `p:${norm(searchName(t).text)}` : t.id ? `#${t.id}` : `t${++seq}`;
+			keyOf.set(t, k);
+		}
+		const sec = t.closest('#app > [data-sec]');
+		const r = rank(sec ? sec.id : '_');
+		const g = things.get(k);
+		if (!g) things.set(k, { t, r, i, finds: [el] });
+		else {
+			g.finds.push(el);
+			if (r < g.r) Object.assign(g, { t, r }); // a place listed on several days: where it's found first
+		}
+	});
+	const ordered = [...things.values()].sort((a, b) => a.r - b.r || a.i - b.i);
+	const rows = ordered.map((g) => {
+		const name = searchName(g.t);
+		const nameN = norm(name.text);
+		// a find that is the thing's name (its row's name, its sheet's heading) needs no sentence under it
+		const isName = (el) => {
+			if (name.el && (el === name.el || el.contains(name.el) || name.el.contains(el))) return true;
+			if (!el.matches('.bsheet-h, summary, summary *')) return false;
+			const line = norm(searchWords(el));
+			return !!nameN && line.startsWith(nameN) && line.indexOf(q) < nameN.length;
+		};
+		const seen = new Set();
+		let best = null;
+		let named = false;
+		g.finds.forEach((el) => {
+			if (isName(el)) {
+				named = true;
+				seen.add('#name');
+				return;
+			}
+			const line = searchWords(el);
+			const k = norm(line);
+			if (seen.has(k)) return;
+			seen.add(k);
+			const sc = sScore(el) + (g.t.contains(el) ? 0 : -0.5);
+			if (!best || sc > best.sc) best = { el, line, sc };
+		});
+		// the name holds the words in the other language only (a place found by its Chinese name in English): the other
+		// name is the sentence that shows why
+		const altHit = named && !nameN.includes(q) && name.el && name.el.dataset.alt && norm(name.el.dataset.alt).includes(q) ? name.el.dataset.alt : '';
+		let snip = '';
+		if (!named && best) {
+			const at = norm(best.line).indexOf(q);
+			snip = at > -1 ? searchSnippet(best.line, at, q.length) : '';
+			const alt = best.el.dataset.alt || '';
+			if (!snip && norm(alt).includes(q)) snip = searchSnippet(alt, norm(alt).indexOf(q), q.length);
+		} else if (altHit) snip = searchSnippet(altHit, norm(altHit).indexOf(q), q.length);
+		const jump = named ? g.finds.find(isName) : best ? best.el : g.finds[0];
+		return { g, name, where: searchWhere(g.t), snip, more: seen.size - 1, jump };
+	});
+	searchState.hits = rows.map((r) => r.jump);
 	searchState.idx = -1;
 	const ranges = [];
 	if (window.Highlight && CSS.highlights) {
@@ -89,46 +245,24 @@ function runSearch(raw) {
 		});
 		CSS.highlights.set('tp-hit', new Highlight(...ranges));
 	}
-	const hits = searchState.hits;
-	count.textContent = `${hits.length}`;
-	let gi = -1;
-	inner.innerHTML = hits.length
-		? hits
+	count.textContent = `${rows.length}`;
+	// a result: the thing's name · where it is, then the sentence the words were found in (none when they're its name),
+	// and how many more places in it hold them. Two lines at most, the whole row one tap
+	inner.innerHTML = rows.length
+		? rows
 				.slice(0, 80)
-				.map((el, i) => {
-					const sec = el.closest('[data-sec]');
-					const d = sec && dayById[sec.id];
-					const where = d
-						? `Day ${d.n} · ${dateLabel(d.date, d.dow)}`
-						: NAV.find((n) => n.id === (sec && sec.id))
-							? L(NAV.find((n) => n.id === sec.id).label)
+				.map(({ name, where, snip, more }, i) => {
+					const d = where.d;
+					const nm = name.text || Z('这里', 'Here');
+					const l2 =
+						snip || more
+							? `<span class="result-l2">${snip ? `<span class="result-text">${snip}</span>` : ''}${more ? `<span class="result-more">${Z(`+${more} 处`, `+${more} more`)}</span>` : ''}</span>`
 							: '';
-					const own = textOf(el).replace(/\s+/g, ' ').trim();
-					const hitOwn = norm(own).includes(q);
-					const txt = hitOwn ? own : `${own} · ${el.dataset.alt || ''}`;
-					const nt = norm(txt);
-					const at = nt.indexOf(q, hitOwn ? 0 : own.length);
-					const a = Math.max(0, at - 28),
-						b = Math.min(txt.length, at + q.length + 60);
-					const snip =
-						(a > 0 ? '…' : '') +
-						esc(txt.slice(a, at)) +
-						'<mark>' +
-						esc(txt.slice(at, at + q.length)) +
-						'</mark>' +
-						esc(txt.slice(at + q.length, b)) +
-						(b < txt.length ? '…' : '');
-					const g = ordered.findIndex((x) => x.items.includes(el));
-					const head =
-						g !== gi
-							? ((gi = g),
-								`<p class="result-h" style="${d ? colorVars(d.c) : ''}">${d ? '<span class="result-dot" aria-hidden="true"></span>' : ''}${esc(where || Z('其他', 'Other'))}${d ? ` · ${esc(L(d.title))}` : ''}${ordered[g].k === todayId ? `<b class="flag">${Z('今天', 'Today')}</b>` : ''}<span class="result-n">${ordered[g].items.length}</span></p>`)
-							: '';
-					return `${head}<button type="button" class="result" data-hit="${i}" style="${d ? colorVars(d.c) : ''}"><span class="result-text">${snip}</span></button>`;
+					return `<button type="button" class="result" data-hit="${i}" style="${d ? colorVars(d.c) : ''}"><span class="result-dot${d ? ' is-day' : ''}" aria-hidden="true"></span><span class="result-l1"><b class="result-name">${searchMark(nm, q)}</b>${where.text ? `<span class="result-where">· ${esc(where.text)}</span>` : ''}</span>${l2}</button>`;
 				})
 				.join('') +
-			(hits.length > 80
-				? `<p class="results-empty">${Z(`还有 ${hits.length - 80} 个结果，请输入更精确的字。`, `${hits.length - 80} more; try a more specific word.`)}</p>`
+			(rows.length > 80
+				? `<p class="results-empty">${Z(`还有 ${rows.length - 80} 个结果，请输入更精确的字。`, `${rows.length - 80} more; try a more specific word.`)}</p>`
 				: '')
 		: `<p class="results-empty">${Z('没有找到。试试别的字，或切换到 EN 用英文搜索。', 'Nothing found. Try another word or switch to 中 for Chinese.')}</p>`;
 	res.dataset.state = 'open';

@@ -243,6 +243,26 @@ const addrLine = (info) =>
 // Google's live part of a place can come only with the key, for a place with a Google id or a position to look one up
 const gCan = (info) => !!(GM && info && (info.gpid || info.lat != null));
 
+/** the page's own card for a place the finder shows (a meal, a wishlist place, a drink, a shop on a list, an optional
+ *  plan), whose Details opens it: it says more than the pane (audit batch 9). '' for none (a shop box shop, an added
+ *  stop, a Google result) */
+function finderCardId(info) {
+	const m = /^([pfwdsmg]):(.+)$/.exec(String((info && info.ref) || ''));
+	if (!m) return '';
+	const [, k, id] = m;
+	const f = k === 'f' && (EXTRA.food || [])[+id];
+	const ids =
+		k === 'f'
+			? [f && foodId(f)]
+			: k === 'w'
+				? [`wish-${id.split(':')[0]}`]
+				: k === 'd'
+					? [id]
+					: k === 'p'
+						? [`shop-${id}`, ...OPTIONAL.filter((o) => o.place === id).map((o) => o.id)]
+						: [];
+	return ids.find((x) => x && placeCardHTML(x)) || '';
+}
 /** one place, in full: the shared details view (a sheet over the page) */
 function placeDetailsHTML(info) {
 	const date = infoDate();
@@ -571,9 +591,16 @@ function finderHTML(info) {
 			: `<li><div class="pf-day is-off">${body}</div></li>`;
 	};
 	// Directions (the real way there: the map draws no line) and the details sit right under the name, in sight at the
-	// sheet's half height on a small phone
+	// sheet's half height on a small phone. Details only when they say more than the pane: the page's own card, or
+	// Google's hours, photos and reviews with the key; without either the pane shows the address and nothing hides
+	const card = finderCardId(info);
+	const det =
+		card || gCan(info)
+			? `<button type="button" class="mlink" data-find-detail>${icon('info')}${Z('详情', 'Details')}${!card && gCan(info) ? `<span class="dlbl">${Z(' · 营业时间、照片、评价', ' · hours, photos, reviews')}</span>` : ''}</button>`
+			: '';
 	return `<div class="pf-body">${placeHead(info, 'h3')}
-      <div class="links-row"><button type="button" class="mlink" data-find-detail>${icon('info')}${Z('详情', 'Details')}${gCan(info) ? `<span class="dlbl">${Z(' · 营业时间、照片、评价', ' · hours, photos, reviews')}</span>` : ''}</button>${extI(gmSearch(info.q || info.n, info.gpid), Z('地图', 'Map'), 'pin')}${extI(gmDir(info.q || info.n, 'transit', undefined, info.gpid), Z('路线', 'Directions'), 'route')}</div>
+      <div class="links-row">${det}${extI(gmSearch(info.q || info.n, info.gpid), Z('地图', 'Map'), 'pin')}${extI(gmDir(info.q || info.n, 'transit', undefined, info.gpid), Z('路线', 'Directions'), 'route')}</div>
+      ${det ? '' : addrLine(info)}
       <p class="pf-way" hidden></p>
       ${hoursLine(info, date)}
       ${inPlan.length ? `<p class="pf-in">${icon('calendar')}<span>${esc(Z('已在行程：', 'In the plan: '))}${inPlan.map((d) => `<a class="mlink" href="#${d.id}">Day ${d.n}</a>`).join(' ')}</span></p>` : ''}

@@ -209,6 +209,16 @@ function placeLinks(pid, opts = {}) {
 	if (!opts.noDriver) out.push(`<button type="button" class="mlink" data-driver="${pid}">${icon('car')}${Z('给司机看', 'Show driver')}</button>`);
 	return out.join('');
 }
+/** what a stop's sheet adds to the opened stop's buttons (Map, Directions and Show driver are there already): Google's
+ *  details and the place's website, each with its word (audit batch 9: the sheet repeated the three as bare icons) */
+function placeExtras(pid) {
+	const p = PLACES[pid];
+	if (!p) return '';
+	const s = siteFor(pid);
+	return [GEO && GEO.places && GEO.places[pid] ? gBtn(GEO.places[pid].gpid || p.gpid, `p:${pid}`) : '', s ? ext(s, Z('官网', 'Website')) : ''].join(
+		'',
+	);
+}
 /* labelled icon buttons (ADR-20261128-progressive-disclosure): a place's few actions on the way, each an icon over its
    word at the Label size, 56 px tall: map, directions, show the driver, call, copy the local name, website. On the hotel
    card and an opened stop; the words stay at every width (seniors read them; affordances rule 9) */

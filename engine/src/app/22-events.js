@@ -95,6 +95,11 @@ document.addEventListener('click', (e) => {
 	if (t.matches('[data-find-detail]')) {
 		const info = finderAt && finderAt.info;
 		if (!info) return;
+		const card = finderCardId(info);
+		if (card) {
+			openSheet(placeCardHTML(card), card); // the page's own card says more than the pane
+			return;
+		}
 		openSheet(placeDetailsHTML(info));
 		const box = $('#placeSheet .pdet .gplace');
 		// once Google's hours are in, the finder can say which days it's closed

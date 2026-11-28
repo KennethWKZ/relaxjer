@@ -251,3 +251,16 @@ days): today says so where its weekday goes and is ringed, the days gone by are 
 rail lists the days, the list steps aside. The band says the trip and its dates; the Now card says which day it is, not
 both. A row of labelled buttons takes its columns from how many it holds, so none sits alone on a last row. In a sky's
 band the day's wear line opens the day's wear card, which then has no tile (`noTile`): the tile said what the band said.
+
+## Amendment 2026-11-29
+
+Search and a stop's sheet (audit batch 9). Search listed every element that held the words, grouped under section
+headings: a stop came back three times (its row, its sheet's heading, a note), and a day's full title stood in for
+where. A result is now one thing (a stop, a place, a checklist item, a way to the airport, a budget line, else the
+sheet, fold or view it sits in; a stop's own sheet is the stop's, and a place listed on several days is one, by name),
+saying its name and where it is (Day N · the day's short name, or the view and card), then the sentence the words were
+found in, about 60 letters around them with them marked, none when they are its name, and how many more places hold
+them. A note beats a heading or a route for the sentence; the day's route list and the list of days aren't searched
+(their names are the stops' and days' own). A stop's sheet no longer repeats the opened stop's Map, Directions and Show
+driver as bare icons: it holds what the row doesn't (the website, Google's details). The map finder's Details opens
+the page's own card for the place, or Google's details with the key, and is gone when it would show less than the pane.

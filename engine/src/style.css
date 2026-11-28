@@ -595,14 +595,18 @@ svg.i {
 	margin: 0 auto;
 	padding: 4px 16px 12px;
 }
+/* a result (step 4 batch 9): the thing's name · where it is (its day's colour on the dot), then the sentence the words
+   were found in and how many more places hold them; two lines at most, each one line, the whole row one 44 px tap */
 .result {
 	display: grid;
-	grid-template-columns: 10px 1fr;
-	gap: 4px 10px;
-	align-items: start;
+	grid-template-columns: 10px minmax(0, 1fr);
+	gap: 2px 10px;
+	align-items: center;
+	align-content: center;
 	width: 100%;
+	min-height: 44px;
 	text-align: left;
-	padding: 12px 4px;
+	padding: 8px 4px;
 	border: 0;
 	background: none;
 	cursor: pointer;
@@ -610,25 +614,65 @@ svg.i {
 	border-radius: 0;
 }
 .result-dot {
+	grid-row: 1;
 	width: 10px;
 	height: 10px;
 	border-radius: 3px;
-	margin-top: 6px;
-	background: var(--c, var(--ink-3));
+	background: var(--rule);
 }
+.result-dot.is-day {
+	background: var(--c);
+}
+.result-l1,
+.result-l2 {
+	grid-column: 2;
+	display: flex;
+	align-items: baseline;
+	gap: 8px;
+	min-width: 0;
+	white-space: nowrap;
+}
+.result-l1 {
+	gap: 0;
+	font-size: var(--fs-sm);
+	line-height: 1.4;
+}
+.result-name {
+	flex: 0 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-weight: 700;
+	color: var(--ink);
+}
+/* where gives way first: the name keeps its room */
 .result-where {
-	font-size: var(--fs-2xs);
-	color: var(--ink-3);
-	font-weight: 650;
+	flex: 0 4 auto;
+	min-width: 3em;
+	margin-left: 0.35em;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: var(--fs-xs);
+	color: var(--ink-2);
+	font-weight: 600;
 }
 .result-text {
-	grid-column: 2;
-	font-size: var(--fs-sm);
-	color: var(--ink);
-	line-height: 1.45;
-	overflow-wrap: anywhere;
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: var(--fs-xs);
+	color: var(--ink-2);
+	line-height: 1.4;
 }
-.result-text mark {
+.result-more {
+	flex: none;
+	margin-left: auto;
+	font-size: var(--fs-2xs);
+	font-weight: 650;
+	color: var(--ink-3);
+}
+.result mark {
 	background: var(--hl);
 	color: #111;
 	border-radius: 3px;
@@ -4461,27 +4505,6 @@ details.wl-g > summary > .fold-n {
 	font-weight: 650;
 	opacity: var(--cm, 0.85);
 	line-height: 1.25;
-}
-/* search results grouped by day / section */
-.result-h {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 12px 4px 4px;
-	font-size: var(--fs-xs);
-	font-weight: 800;
-	color: var(--ink-2);
-}
-.result-h:first-child {
-	margin-top: 2px;
-}
-.result-h .flag {
-	margin-left: 0;
-}
-.result-n {
-	margin-left: auto;
-	font-weight: 700;
-	color: var(--ink-3);
 }
 
 /* must-go (e.g. the Chiikawa shops) */

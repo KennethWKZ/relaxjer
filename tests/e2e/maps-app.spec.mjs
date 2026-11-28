@@ -3,10 +3,11 @@
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import { fillAll, openSections } from '../support/page.mjs';
 
-// a stop's links sit in its sheet, built the first time it opens (and again after each redraw): fill them first
+// a stop's Map and Directions sit on the opened stop (its sheet doesn't repeat them: audit batch 9); a redraw draws the
+// page again, so fill it first as before
 async function mapLinks(page) {
 	await fillAll(page);
-	return page.locator('.stop-links a.mlink').evaluateAll((as) => as.map((a) => a.href).filter((h) => /maps\.apple\.com|google\.com\/maps/.test(h)));
+	return page.locator('.stop-acts a.ibtn').evaluateAll((as) => as.map((a) => a.href).filter((h) => /maps\.apple\.com|google\.com\/maps/.test(h)));
 }
 
 async function pickApple(page) {

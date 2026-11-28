@@ -85,9 +85,14 @@ two of them seniors.
   phone it sits just above the bottom bar: a home-screen iPhone app has no Back button of its own), and the phone's own
   Back closes an open sheet, dialog or full-screen map before it steps back a view. Whatever floats at the foot of the
   screen (a message, the Back pill, the full-screen map's controls) sits above the bottom bar; a sheet opens over it.
-- **Search** (the magnifier) finds any stop, place, note or list item across the whole plan, grouped by section with
-  today first. It finds names in the language that isn't on screen, and a Traditional character finds its Simplified
-  form (臺 finds 台). Matches are highlighted on the page, with previous / next and a count; Enter jumps to the first.
+- **Search** (the magnifier) finds any stop, place, note or list item across the whole plan, closed folds and sheets
+  included: one result a thing (a stop, a place, a checklist item, a budget line, else the card or view it's in), today's
+  day first. Each result says the thing's name and where it is (Day 2 · its short name, or the view and card), then the
+  sentence the words were found in, about 60 letters around them with them marked; none when the words are its name. A
+  thing that holds them in more places says "+2 more", and a place listed on several days is one result. Two lines at
+  most, the whole row one tap. It finds names in the language that isn't on screen (the result shows that name), and a
+  Traditional character finds its Simplified form (臺 finds 台). Matches are highlighted on the page, with previous /
+  next and a count; Enter jumps to the first.
   The **✕** in the field (there while it holds words) clears them, the count and every highlight, and keeps the field
   ready for a new word. **Done** (or Esc) closes the row and leaves the page plain, no highlight left; the words stay
   in the field, so opening Search again finds them again. A jump opens the match's view (and its sheet, when it's in
@@ -164,7 +169,8 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   show, a booked table) keeps its red 定 seal and its whole time on a second line. A note the group must act on (wear a
   hat, book ahead: the stop's `todo`) stays as a short second line. Tap a stop to open it: its whole time, its note and
   longer note, its Map, Directions and Show driver as labelled icons, **Nearby and more** for its sheet (the local
-  words, a photo where there is one, the shop box, and the food, drinks, rest spots and toilets near it), and **Skip**
+  words, a photo where there is one, the shop box, the food, drinks, rest spots and toilets near it, and the place's
+  website and Google details; never Map, Directions or Show driver again), and **Skip**
   (below). Search finds what's inside a stop and opens it. On the stop under way and the next one, **Show driver**
   stays under the row, so it's one tap in a taxi. On a trip day the stops on now and next are tagged, past ones dim, and two or more done stops
   fold into "N done" (Hide done folds them again). A free day can number its steps instead of giving times.
@@ -420,7 +426,9 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   time after that stop; never a day it's closed, a day that already has it, or a day that's over), how far that stop
   is and the walk or taxi there (walking at the group's pace), and a warning when it's far from every day. Below, the other days'
   nearest stops, each one tap from adding. "Add to Day N" opens the add sheet on that day, right after that stop.
-  Details opens the place's own view. "Back to results" (or the phone's Back) returns to the list where it was.
+  Details opens the page's own card for the place (a meal, a wishlist place, a drink, a shop on a list, an optional
+  plan), or with a Google key Google's hours, photos and reviews; a place with neither has no Details, and the pane
+  shows its address. "Back to results" (or the phone's Back) returns to the list where it was.
   The days' distances are in a straight line and their times are estimates. Only the line by road asks Google, once
   for each place you open ([Google Maps: what it costs](google-maps.md#what-it-costs)).
 - **Place details:** our photo, its kind, the rating the trip has (and where it's from), today's hours on a trip day,

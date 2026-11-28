@@ -172,6 +172,7 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   - a language switch that keeps your place, a currency switch beside it that does the same, and a theme switch
     (light, dark, follow the phone);
   - search in both languages (a Traditional character finds its Simplified form), with highlights and previous / next;
+    one result a thing, saying its name, where it is (its day's short name) and the sentence the words were found in;
   - location asked for only from a card that explains a refusal, a forgotten answer or an approximate position.
 - **Speed and build:**
   - closed lists built only when opened, late-loaded images, section skipping only where the browser has scroll
