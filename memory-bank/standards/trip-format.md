@@ -140,20 +140,20 @@ A leg without its own time sets off at the nearest earlier time in the option's 
 option with no time at all takes the day route's defaults (09:30 first leg, 20:30 last, 13:30 between). The schedule's
 drive times don't apply: an option has no schedule. The whole-minutes element works as on a day leg.
 
-| `type`        | Shows                                                                                           | Fields                                                                        |
-| ------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `text`        | paragraphs, an optional total with its per-person share                                         | `p: [[zh, en], …]`, `total: { amt, per, min, max }`, `link: [href, [zh, en]]` |
-| `list`        | a bullet list                                                                                   | `list`, `note`                                                                |
-| `kv`, `costs` | label / value rows (`costs` for prices)                                                         | `rows: [[[zh, en], [zh, en]], …]`, `note`                                     |
-| `table`       | a table                                                                                         | `cols`, `rows`                                                                |
-| `route`       | a line of stations or stops, with metro line colours                                            | `stops: [{ name, line, code, isLine }]`, `note`, `total`, `note2`, `plain`    |
-| `decide`      | options A / B to pick on the day, each with its cost and rule, and its own place and site links | `opts: [{ k, mark, name, cost, when, list, place, site, route }]`, `pick`     |
-| `weather`     | go / wait / stop rows for a weather-dependent plan                                              | `opts: [{ k: 'go' \| 'wait' \| 'stop', name, list, body }]`, `flow`           |
-| `wear`        | what to wear and bring                                                                          | `main`, `bring`, `note`                                                       |
-| `budget`      | the day's costs, each with its share, and a total                                               | `rows: [[[zh, en], amount, …]]`, `total`, `min`, `max`, `est`, `note`         |
-| `rain`        | the rain plan                                                                                   | `list`, or `groups: [{ h, list }]`                                            |
-| `checklist`   | ticks kept on the phone                                                                         | `id`, `items: [[zh, en], …]`                                                  |
-| `groups`      | two side-by-side lists                                                                          | `groups: [{ h, list }]`, `note`                                               |
+| `type`        | Shows                                                                                           | Fields                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `text`        | paragraphs, an optional total with its per-person share                                         | `p: [[zh, en], …]`, `total: { amt, per, min, max }`, `link: [href, [zh, en]]`          |
+| `list`        | a bullet list                                                                                   | `list`, `note`                                                                         |
+| `kv`, `costs` | label / value rows (`costs` for prices)                                                         | `rows: [[[zh, en], [zh, en]], …]`, `note`                                              |
+| `table`       | a table                                                                                         | `cols`, `rows`                                                                         |
+| `route`       | a line of stations or stops, with metro line colours                                            | `stops: [{ name, line, code, isLine }]`, `note`, `total`, `note2`, `plain`             |
+| `decide`      | options A / B to pick on the day, each with its cost and rule, and its own place and site links | `opts: [{ k, mark, name, cost, when, list, place, site, route }]`, `pick`              |
+| `weather`     | go / wait / stop rows for a weather-dependent plan                                              | `opts: [{ k: 'go' \| 'wait' \| 'stop', name, list, body }]` (an old `flow` is ignored) |
+| `wear`        | what to wear and bring                                                                          | `main`, `bring`, `note`                                                                |
+| `budget`      | the day's costs, each with its share, and a total                                               | `rows: [[[zh, en], amount, …]]`, `total`, `min`, `max`, `est`, `note`                  |
+| `rain`        | the rain plan                                                                                   | `list`, or `groups: [{ h, list }]`                                                     |
+| `checklist`   | ticks kept on the phone                                                                         | `id`, `items: [[zh, en], …]`                                                           |
+| `groups`      | two side-by-side lists                                                                          | `groups: [{ h, list }]`, `note`                                                        |
 
 Days can be any number, ids `d1`…`dN` in order. The engine reads each day's role from the data (`Plan.dayRoles`):
 the first day is the arrival; the day the group leaves for the airport is the evening before an after-midnight

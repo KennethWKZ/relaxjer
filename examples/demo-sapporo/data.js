@@ -535,7 +535,6 @@ const DAYS = [
 				type: 'weather',
 				icon: 'cloud',
 				h: ['下雪还去吗', 'Snow: still go?'],
-				flow: true,
 				opts: [
 					{
 						k: 'go',

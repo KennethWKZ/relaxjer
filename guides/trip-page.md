@@ -165,7 +165,7 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   fold into "N done" (Hide done folds them again). A free day can number its steps instead of giving times.
 - **The cards**, as the plan needs them: option A, B or more to decide on the day (each with its cost, when
   to pick it, and its own map or website link, such as a hotel or a van to book; an option that goes somewhere can
-  show its own route line, like Today's route, with each leg's minutes), and any card's website links under it, go / wait / stop rules for a weather-dependent plan (with a "should we ride?" flowchart), a route of
+  show its own route line, like Today's route, with each leg's minutes), and any card's website links under it, go / wait / stop rules for a weather-dependent plan (one row each, its mark and its tone), a route of
   stations in their line colours, tables and lists, the day's budget with each person's share, what to wear, the rain
   plan, ticks for the day, and two-column lists.
 - **Tickets and how to book** (a tile, like the cards): folded cards with the steps, the price, the hours and the official link, marked when

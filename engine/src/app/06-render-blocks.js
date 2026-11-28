@@ -42,7 +42,7 @@ function renderBlock(b, day) {
 		case 'decide':
 			return `<div class="block">${blockH(b.icon, b.h)}<div class="decide">${b.opts.map((o) => `<div class="opt ${o.k}"><span class="opt-mark" aria-hidden="true">${esc(o.mark)}</span><p class="opt-name">${fmt(o.name)}<span class="opt-cost">${fmt(o.cost)}</span></p><p class="opt-body">${fmt(o.when)}</p>${o.list ? list(o.list) : ''}${o.route ? optRoute(day, o) : ''}${o.place || o.site ? `<div class="links-row opt-body">${o.place ? placeLinks(o.place, { noDriver: true }) : ''}${o.site ? ext(SITES[o.site].url, L(SITES[o.site].name), 'ext') : ''}</div>` : ''}</div>`).join('')}</div>${places}${sites}</div>`;
 		case 'weather':
-			return `<div class="block" id="${day.id}-ride">${blockH(b.icon, b.h)}${b.flow ? rideFlow() : ''}<div class="decide">${b.opts.map(optRow).join('')}</div></div>`;
+			return `<div class="block" id="${day.id}-ride">${blockH(b.icon, b.h)}<div class="decide">${b.opts.map(optRow).join('')}</div></div>`;
 		case 'wear':
 			return `<div class="block">${blockH('shirt', b.h)}<div class="wear"><p class="wear-main">${fmt(b.main)}</p>${b.bring ? `<div class="pills">${b.bring.map((x) => `<span class="tag">${fmt(x)}</span>`).join('')}</div>` : ''}${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}</div></div>`;
 		case 'budget': {
@@ -120,25 +120,6 @@ function checkList(items) {
 			return `<li class="ck has-more"><label class="ck-tick" for="ck-${id}">${input(true)}${CK_BOX}</label><details class="ck-x" id="ckx-${id}"><summary><span class="check-text" id="ckt-${id}">${fmt(it.t)}</span>${due}${icon('chev', 'chev')}</summary><div class="ck-more">${more}</div></details></li>`;
 		})
 		.join('')}</ul>`;
-}
-
-/* bike-share weather decision, drawn as a flowchart (diagram-design rules: orthogonal, labelled exits) */
-function rideFlow() {
-	const T = (zh, en) => esc(Z(zh, en));
-	return `<figure class="diagram" style="margin:0 0 12px"><svg viewBox="0 0 344 368" role="img" aria-labelledby="ride-title ride-desc">
-      <title id="ride-title">${T(`要不要骑${BIKES[0]}`, 'Should we ride?')}</title>
-      <desc id="ride-desc">${T('先看有无危险天气：有就取消改走Plan B；否则若只是上午阵雨，午餐后再决定，不然照常骑车。', 'Unsafe weather: cancel, Plan B. Else only morning showers: decide after lunch; otherwise ride.')}</desc>
-      <path class="dg-line" d="M120 44V68"/><path class="dg-line" d="M200 112H232"/><path class="dg-line" d="M120 152V192"/><path class="dg-line" d="M200 236H232"/><path class="dg-line" d="M120 276V308"/>
-      <path d="M116 64l4 6 4-6M228 108l6 4-6 4M116 188l4 6 4-6M228 232l6 4-6 4M116 304l4 6 4-6" fill="none" stroke="var(--ink-3)" stroke-width="1.5"/>
-      <rect x="14" y="8" width="212" height="36" rx="18" class="dg-box"/><text x="120" y="31" text-anchor="middle" class="dg-text" font-size="14" font-weight="600">${T('早上看天气', 'Morning weather check')}</text>
-      <path d="M120 72L200 112L120 152L40 112Z" class="dg-dia"/><text x="120" y="117" text-anchor="middle" class="dg-text" font-size="14" font-weight="700">${T('危险天气？', 'Unsafe?')}</text>
-      <text x="216" y="104" text-anchor="middle" class="dg-muted" font-size="12" font-weight="700">${T('是', 'Yes')}</text><text x="132" y="176" class="dg-muted" font-size="12" font-weight="700">${T('否', 'No')}</text>
-      <rect x="236" y="84" width="104" height="56" rx="8" class="dg-stop"/><text x="288" y="108" text-anchor="middle" class="dg-text" font-size="14" font-weight="700">${T('取消骑车', 'Cancel ride')}</text><text x="288" y="126" text-anchor="middle" class="dg-muted" font-size="12">${T('改走 Plan B', 'Take Plan B')}</text>
-      <path d="M120 196L200 236L120 276L40 236Z" class="dg-dia"/><text x="120" y="233" text-anchor="middle" class="dg-text" font-size="13" font-weight="700">${T('只是上午', 'Only morning')}</text><text x="120" y="250" text-anchor="middle" class="dg-text" font-size="13" font-weight="700">${T('阵雨？', 'showers?')}</text>
-      <text x="216" y="228" text-anchor="middle" class="dg-muted" font-size="12" font-weight="700">${T('是', 'Yes')}</text><text x="132" y="296" class="dg-muted" font-size="12" font-weight="700">${T('否', 'No')}</text>
-      <rect x="236" y="208" width="104" height="56" rx="8" class="dg-wait"/><text x="288" y="232" text-anchor="middle" class="dg-text" font-size="14" font-weight="700">${T('午餐后', 'Decide after')}</text><text x="288" y="250" text-anchor="middle" class="dg-text" font-size="14" font-weight="700">${T('再决定', 'lunch')}</text>
-      <rect x="40" y="312" width="160" height="48" rx="8" class="dg-focal"/><text x="120" y="334" text-anchor="middle" class="dg-text" font-size="14" font-weight="700">${T('照常骑车', 'Ride as planned')}</text><text x="120" y="351" text-anchor="middle" class="dg-muted" font-size="12">${T('先确认5辆好车', 'Check 5 good bikes')}</text>
-    </svg></figure>`;
 }
 
 /* Airport route strip (vertical transit diagram) */

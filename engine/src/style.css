@@ -2104,26 +2104,6 @@ details.more > .more-body {
 	stroke-width: 1.5;
 	fill: none;
 }
-.dg-focal {
-	fill: color-mix(in srgb, var(--good) 12%, var(--paper));
-	stroke: var(--good);
-	stroke-width: 1.6;
-}
-.dg-stop {
-	fill: color-mix(in srgb, var(--bad) 10%, var(--paper));
-	stroke: var(--bad);
-	stroke-width: 1.4;
-}
-.dg-wait {
-	fill: color-mix(in srgb, var(--warn) 12%, var(--paper));
-	stroke: var(--warn);
-	stroke-width: 1.4;
-}
-.dg-dia {
-	fill: var(--paper-2);
-	stroke: var(--ink-2);
-	stroke-width: 1.2;
-}
 
 /* priorities */
 .tiers {

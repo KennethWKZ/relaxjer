@@ -219,3 +219,10 @@ from the pack) is that vehicle; a ride verb (搭, 坐, 出发, take, leave for) 
 the way; then a meal (never a bare 饭), the hotel, the day's `mealAt`, a walk, a move (到, 回, to: a ride only by the
 day's route, else on the way; never a bare 去), shopping, and a sight. A stop the words can't tell (a line name such
 as a rail company's, a gondola with tea) gets the data's `icon`: trip-intake and trip-customize write it.
+
+## Amendment 2026-11-28
+
+A weather decision (`type: 'weather'` with `flow: true`) drew a fixed flowchart over its rows: "Should we ride?", cancel
+the ride, check five good bikes. It was one trip's bike-share rule, drawn on any trip's rain or snow decision (audit
+batch 4). It is gone, not redrawn from the options: the go / wait / stop rows already say each branch once, with its
+mark and tone, and a chart of the same names would say them twice. `flow` is ignored; the demos no longer set it.
