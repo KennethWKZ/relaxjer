@@ -54,7 +54,9 @@ requirements. No demo content may survive: its hotel, stalls and prices are inve
   long leg suggests a taxi first. Give each day a `short` name, `[zh, en]`, 2–8 characters saying what the day is
   ("小樽一日" / "Otaru day", "滑雪 + 温泉" / "Ski + hot spring"): it is the day's one line in the week, Days, the rail and
   the map's list, while `title` keeps the whole route for the day itself. A stop note the group must act on gets
-  `todo: true` so it stays in sight.
+  `todo: true` so it stays in sight. The page reads a stop's kind (its mark on the day's string) from its words; give
+  a stop `icon` (one of `Plan.stopKinds`) when they can't tell: a line named only by its company ("JR"), a ride that
+  is the sight (a gondola), a meal at the hotel without a meal word, a leave-the-hotel stop that isn't a ride.
 - Money: group figures as `"<sym>a–b / 五人"` (zh, with the Chinese numeral up to ten) and `"<sym>a–b for 5"` (en).
   The page adds the per-person share. In `BUDGET.rows`, what's already booked is a payment: `paid` (the date), `cur:
 'home'` for anything paid at home (flights, often the hotel), `via` (where) and, if the planner wants it on the page,

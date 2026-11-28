@@ -305,7 +305,7 @@ const DAYS = [
 				place: 'music',
 				note: ['室内，有暖气', 'Indoors and warm'],
 			},
-			{ t: '16:00–16:40', what: ['JR 回札幌', 'JR back to Sapporo'], place: 'sapStn', note: ['车上可以休息', 'Rest on the train'] },
+			{ t: '16:00–16:40', what: ['JR 回札幌', 'JR back to Sapporo'], place: 'sapStn', icon: 'train', note: ['车上可以休息', 'Rest on the train'] },
 			{ t: '17:00', what: ['回酒店休息', 'Back to the hotel to rest'], place: 'hotel', note: ['晚上的安排在下面选', 'Pick the evening plan below'] },
 			{
 				t: '18:30',

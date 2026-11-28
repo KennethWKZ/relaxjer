@@ -405,6 +405,34 @@ test('Plan: one hotel for the trip, or one per night', () => {
 	assert.deepEqual(Plan.hotelsByDay(days, 'inn'), { d1: 'inn', d2: 'inn', d3: 'onsen', d4: 'onsen' });
 });
 
+test('Plan: a stop’s kind is read with a ride first, and no bare 饭 or 去', () => {
+	const k = Plan.stopKind;
+	// 饭店 is a hotel, not a meal: back at the hotel is the bed, a taxi back to it a ride
+	assert.equal(k('回饭店休息', 'Back to the hotel to rest', { hotel: true }), 'bed');
+	assert.equal(k('坐出租车回饭店', 'Taxi back to the hotel', { hotel: true }), 'car');
+	assert.equal(k('出发去机场', 'Leave for the airport', { hotel: true, rideMode: 'train' }), 'train');
+	assert.equal(k('出发去机场', 'Leave for the airport', { hotel: true }), 'route');
+	// a meal still reads as a meal, at the hotel too, and 去 doesn't make 去吃饭 a ride
+	assert.equal(k('酒店早餐', 'Breakfast at the hotel', { hotel: true }), 'food');
+	assert.equal(k('去吃牛肉面', 'Go for beef noodles', { rideMode: 'car' }), 'food');
+	assert.equal(k('午饭', 'Lunch'), 'food');
+	// a named vehicle says its kind; the city's own metro name too
+	assert.equal(k('机场捷运直达车到 A1', 'Airport MRT express to A1'), 'train');
+	assert.equal(k('捷运到中正纪念堂', 'MRT to the memorial hall', { metro: ['捷运', 'MRT'] }), 'train');
+	assert.equal(k('包车在酒店门口接', 'Charter pickup at the hotel door', { hotel: true }), 'car');
+	assert.equal(k('搭巴士上山', 'Bus up the hill'), 'bus');
+	// a move is a ride only on a leg the route rides, else on the way; a bare 去 says nothing
+	assert.equal(k('到九份', 'Up to Jiufen', { rideMode: 'bus' }), 'bus');
+	assert.equal(k('到九份', 'Up to Jiufen'), 'route');
+	assert.equal(k('去看夜景', 'Night view'), 'sight');
+	assert.equal(k('步行到河边', 'Walk to the river', { rideMode: 'car' }), 'walk');
+	// a booked stop at a terminal is the flight; shopping is the bag; the rest is a sight
+	assert.equal(k('起飞', 'Take off', { terminal: true, booked: true }), 'plane');
+	assert.equal(k('逛街买伴手礼', 'Shop for gifts'), 'bag');
+	assert.equal(k('故宫博物院', 'Palace Museum'), 'sight');
+	assert.equal(k('午后自由', 'Free afternoon', { mealHere: true }), 'food');
+});
+
 test('Plan: an added stop’s time is checked against getting there and getting on', () => {
 	// a shop in Ximending at 17:00, during 16:00–19:30 there: reached from 16:00, a 6-min walk: fine
 	const shop = Plan.legCheck({ at: 1020, from: { start: 960, end: 1170 }, go: { walk: 6, taxi: 12 }, next: null });

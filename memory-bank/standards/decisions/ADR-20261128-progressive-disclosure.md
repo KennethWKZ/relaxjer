@@ -209,3 +209,13 @@ card in the place sheet over the page (`placeCardHTML`: `opt-…`, `shop-…`, `
 and the sheet's "Show in the list" comes back to the row; the rows carry the cards' ids, so an address lands on the row
 with its fold opened. No card is drawn in these views. What the planner wrote about a view or a list is one quiet line
 at its foot, not a sentence over it, and a plan's cost is written once (`cost`), not again in its list.
+
+## Amendment 2026-11-28
+
+A stop's kind read from its words got rides and meals wrong (audit batch 6): 饭店 (a hotel) read as a meal, a stop at
+the hotel read as the bed before its ride ("Leave for the airport"), and a bare 去 made 去吃饭 a ride. The reading is
+now one pure function, `Plan.stopKind`, with a ride first: a named vehicle (地铁, 巴士, taxi, the city's own metro name
+from the pack) is that vehicle; a ride verb (搭, 坐, 出发, take, leave for) is the mode of the day's leg there, else on
+the way; then a meal (never a bare 饭), the hotel, the day's `mealAt`, a walk, a move (到, 回, to: a ride only by the
+day's route, else on the way; never a bare 去), shopping, and a sight. A stop the words can't tell (a line name such
+as a rail company's, a gondola with tea) gets the data's `icon`: trip-intake and trip-customize write it.

@@ -1377,28 +1377,23 @@ function wxLine(d, wear) {
 }
 /* ── the glance layer of a day (ADR-20261128-progressive-disclosure): its card says three things in one line of icon
    facts, its stops are one line each, and everything else waits behind a tile or an opened stop ── */
-// a stop's kind, drawn as the mark on its string: the data's own `icon`, else read from the stop (a meal, the hotel, a
-// ride to its place, a walk, shopping), else a sight. Words of the page's own two languages only, never a place's name
+// a stop's kind, drawn as the mark on its string: the data's own `icon`, else read from its words (Plan.stopKind: a
+// named vehicle or a ride first, then a meal, the hotel, a walk, a move, shopping), else a sight
 const STOP_ICONS = new Set(Plan.stopKinds);
-const MEAL_RE = /餐|饭|吃|夜市|breakfast|lunch|dinner|supper|meal|\beat\b|food|market/i;
-const GO_RE = /去|到|回|往|搭|坐|乘|\bto\b|\bride\b|\btake\b/i;
 function stopIcon(d, it) {
 	if (STOP_ICONS.has(it.icon)) return it.icon;
 	const zh = Array.isArray(it.what) ? it.what[0] : String(it.what || '');
 	const en = Array.isArray(it.what) ? it.what[1] : '';
-	const terminal = (AIRPORT.terminals || []).some((t) => t.place === it.place);
-	if (terminal && (it.fixed || it.rel)) return 'plane';
-	if (MEAL_RE.test(zh) || MEAL_RE.test(en)) return 'food';
-	if (it.place && isHotel(it.place)) return 'bed';
-	if ((MEAL_AT[d.id] || []).some(([re]) => re.test(zh))) return 'food';
-	if (GO_RE.test(zh) || GO_RE.test(en)) {
-		// a ride: the mode of the day's leg that reaches or leaves its place, else simply "on the way"
-		const leg = (LEGS[d.id] || []).find((l) => (l[1] === it.place || l[0] === it.place) && l[2] !== 'walking');
-		return leg ? MODES[leg[2]][2] : 'route';
-	}
-	if (/散步|走走|步行|walk|stroll/i.test(zh + en)) return 'walk';
-	if (/购物|买|逛街|shop/i.test(zh + en)) return 'bag';
-	return 'sight';
+	// the mode of the day's leg (not on foot) that reaches or leaves its place
+	const leg = it.place && (LEGS[d.id] || []).find((l) => (l[1] === it.place || l[0] === it.place) && l[2] !== 'walking');
+	return Plan.stopKind(zh, en, {
+		terminal: (AIRPORT.terminals || []).some((t) => t.place === it.place),
+		booked: !!(it.fixed || it.rel),
+		hotel: !!(it.place && isHotel(it.place)),
+		mealHere: (MEAL_AT[d.id] || []).some(([re]) => re.test(zh)),
+		rideMode: leg && MODES[leg[2]] ? MODES[leg[2]][2] : null,
+		metro: METRO,
+	});
 }
 // a time range's start ("10:30–12:00" → "10:30"); the whole range shows when the stop opens
 const tStart = (t) => String(t).replace(/^(\D*\d{1,2}:\d{2})\s*[–-]\s*\d{1,2}:\d{2}$/, '$1');
