@@ -451,7 +451,7 @@ function leaveStep(T, x) {
 	const text = L(x.what)
 		.replace(/\{latest\}/g, () => hm(T.leave))
 		.replace(/\{-(\d+)\}/g, (m, n) => hm(T.dep - +n));
-	return `<li><b>${x.by ? `${Z('最晚', 'By')} ` : ''}${at}</b> ${esc(text)}</li>`;
+	return `<li><b>${x.by ? `${Z('最晚', 'By')} ` : ''}${at}</b> ${keepRanges(esc(text))}</li>`; // "30–45 分钟" stays whole
 }
 const toHotelMin = (ll) => {
 	const H = placeLL(hotelOf(ROLE.leave)); // back to where the bags are, on the airport evening

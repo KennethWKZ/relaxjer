@@ -7845,6 +7845,13 @@ dialog.gl-sheet,
 	color: var(--ink-2);
 	text-wrap: pretty;
 }
+/* a day in the rail reads as a Day row everywhere does: its short name on one line, giving way to an ellipsis */
+#rail a.rl[data-rail] .rl-t small {
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
 /* a choice's value, and a day's forecast, on the right before the mark at the end */
 .rl-v {
 	max-width: 11em;
