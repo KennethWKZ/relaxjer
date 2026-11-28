@@ -65,10 +65,12 @@ test('Money: a budget tallies what was paid (in the home currency) and what is s
 });
 
 test('Money: a budget row for part of the group, read from its label', () => {
-	assert.equal(Money.forPart(['滑雪课（四人）', 'Ski lesson (four of us)'], 6), true);
-	assert.equal(Money.forPart(['包车', 'Charter for 4'], 6), true);
-	assert.equal(Money.forPart(['机票（来回）', 'Flights, return'], 6), false);
-	assert.equal(Money.forPart(['门票', 'Tickets for 5'], 5), false, 'the whole group is not a part of it');
+	// how many of the group it's for (truthy), else 0
+	assert.equal(Money.forPart(['滑雪课（四人）', 'Ski lesson (four of us)'], 6), 4);
+	assert.equal(Money.forPart(['包车', 'Charter for 4'], 6), 4);
+	assert.equal(Money.forPart(['温泉（两人）', 'Onsen (two of us)'], 6), 2);
+	assert.equal(Money.forPart(['机票（来回）', 'Flights, return'], 6), 0);
+	assert.equal(Money.forPart(['门票', 'Tickets for 5'], 5), 0, 'the whole group is not a part of it');
 });
 
 test("Plan: a day's one-line name falls back to the first place of its route and how many", () => {
@@ -1009,6 +1011,19 @@ test('Drives: the next stop on a drive under way is the first still ahead by the
 	assert.equal(Drives.nextStop(stops, 200, 130), -1, 'should long have arrived');
 	assert.equal(Drives.nextStop(stops, null, 130), -1, 'no set-off time');
 	assert.deepEqual(Drives.kinds, ['sa', 'pa', 'roadside', 'fuel', 'store']);
+});
+
+test('Money: a figure is counted for the group, each, in another currency, or plainly (audit batch 5)', () => {
+	const k = (t) => Money.figureKind(t, 'NT$', 5);
+	assert.equal(k('NT$3,000–4,000 / 五人'), 'group');
+	assert.equal(k('NT$3,000 for 5'), 'group');
+	assert.equal(k('每人 NT$600'), 'each');
+	assert.equal(k('NT$600 each'), 'each');
+	assert.equal(k('NT$600–800 / 人'), 'each');
+	assert.equal(k('NT$1,200'), 'plain');
+	assert.equal(k('RM 120 at home'), 'home');
+	assert.equal(k('2 hours, Day 4'), '', 'numbers that are no money');
+	assert.equal(k(''), '');
 });
 
 test('Opening: a week of hours from Google’s week or the refresh’s English line, and open at a moment', () => {

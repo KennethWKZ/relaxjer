@@ -55,7 +55,7 @@ function renderBlock(b, day, { inSheet = false } = {}) {
 					if (r[2] === 'airportMrt' && AIRPORT.mrtFare) v = AIRPORT.mrtFare; // the trip's airport-rail fare for the group
 					// the row's tag, where it names a budget kind, draws that kind's icon, as in the budget's By kind sheet
 					const k = Money.kindOfTag(r[2]);
-					return `<div><dt>${k ? `<span class="bud-ic" aria-hidden="true">${icon(BUD_KIND[k][0])}</span>` : ''}${fmt(r[0])}</dt><dd>${escText(v).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}${ddEach(v)}</dd></div>`;
+					return `<div><dt>${k ? `<span class="bud-ic" aria-hidden="true">${icon(BUD_KIND[k][0])}</span>` : ''}${fmt(r[0])}</dt><dd>${escText(v).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}${ddEach(v, r[0])}</dd></div>`;
 				})
 				.join('');
 			return `<div class="block" id="${day.id}-budget">${blockH_('money', b.h)}<dl class="kv kv-each">${rows}</dl><div style="margin-top:10px">${totalBox(
@@ -178,8 +178,11 @@ function airportStrip() {
    more: each is a summary button under the view's title, saying in one line what's inside, and the part itself opens in
    a sheet. The line is read from the block's own data (never a trip's names); a block may carry its own, `sum`. */
 const plainText = (x) => L(x).replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
-// the lowest and highest amount written in some texts, or null
+// the lowest and highest amount written in some texts, or null. Only across figures counted the same way: options for
+// the group and a price each, or a figure in another currency, never merge into one range (audit batch 5)
 function amountSpan(texts) {
+	const kinds = new Set(texts.map((t) => Money.figureKind(L(t), CUR.sym, PAX)).filter(Boolean));
+	if (kinds.size > 1 || kinds.has('home')) return null;
 	let lo = Infinity;
 	let hi = -Infinity;
 	for (const t of texts) {
@@ -224,7 +227,8 @@ function blockSum(b) {
 			return `${sumB(nItems(b.list.length, '条', 'item', 'items'))} · ${escText(plainText(b.list[0]))}`;
 		case 'costs':
 		case 'kv':
-			return withSpan(sumB(nItems(b.rows.length, '项', 'item', 'items')), amountSpan(b.rows.map((r) => r[1])));
+			// different things, not options: the lowest and the highest of them is no range of anything; the count says it
+			return sumB(nItems(b.rows.length, '项', 'item', 'items'));
 		case 'text':
 			return b.total ? `${sumB(money(b.total.min, b.total.max))} ${esc(Z(GROUP[0], GROUP[1]))}` : escText(plainText(b.p[0]));
 		case 'route':

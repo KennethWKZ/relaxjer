@@ -2017,6 +2017,73 @@ details.more > .more-body {
 	background: var(--c, var(--ink));
 	min-width: 6px;
 }
+/* each day's forecast (audit batch 5): the low, a bar on one scale of degrees, the high, the chance of rain */
+.fc-rows {
+	display: grid;
+	gap: 6px;
+	margin-top: 8px;
+}
+.fc-row {
+	display: grid;
+	grid-template-columns: 4.75rem 2.25rem minmax(0, 1fr) 2.25rem 3.75rem;
+	align-items: center;
+	gap: 6px;
+	min-height: 36px;
+}
+.fc-row .bar-lab small {
+	display: block;
+}
+.fc-t {
+	font-size: var(--fs-sm);
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+.fc-t + .bar-track + .fc-t {
+	text-align: start;
+}
+.fc-rain {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	justify-content: flex-end;
+	color: var(--ink-2);
+	font-size: var(--fs-sm);
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+.fc-rain svg.i {
+	width: 16px;
+	height: 16px;
+}
+.fc-none-t {
+	grid-column: 2 / -1;
+	color: var(--ink-3);
+	font-size: var(--fs-sm);
+	font-weight: 650;
+}
+/* the airport's ways (audit batch 5): a wider name column for each person's share, and the pick in words */
+.air-bars .bar-row2 {
+	grid-template-columns: 6.25rem minmax(0, 1fr);
+}
+.air-bars + .bar-axis {
+	grid-template-columns: 6.25rem minmax(0, 1fr);
+}
+.air-bars .bar-lab small {
+	white-space: nowrap;
+}
+.bar-lab small.bar-pick {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	margin-top: 2px;
+	color: var(--good);
+	font-weight: 800;
+}
+.bar-pick svg.i {
+	width: 12px;
+	height: 12px;
+}
 .bar-range.est {
 	background: color-mix(in srgb, var(--c) 22%, var(--paper));
 	outline: 2px dashed var(--c);

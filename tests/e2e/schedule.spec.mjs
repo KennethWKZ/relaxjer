@@ -2,7 +2,7 @@
 // the next fixed item.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import { fillAll, optRoute, setStored, show } from '../support/page.mjs';
-/* global DAYS, GEO, SITES */
+/* global DAYS, GEO, SITES, AIRPORT */
 
 // tagged @demo: stop ids, times and dates are the demo trip's
 test.describe('timeline rules', { tag: '@demo' }, () => {
@@ -85,6 +85,50 @@ test('the Weather section says where the forecast comes from and when it was che
 	const line = page.locator('#weather [data-fc-checked]');
 	await expect(line).toHaveCount(1);
 	await expect(line).toContainText('Open-Meteo');
+});
+
+// audit batch 5: each day's forecast as a row (its low, a bar on one scale, its high, the chance of rain); a day outside
+// the forecast says so in words, and with no forecast at all one line says when it comes
+test('the Weather view draws each day’s low–high and rain, and says when a day has no forecast yet', async ({ page }) => {
+	await openTrip(page, '#weather');
+	const real = await page.evaluate(() => !!(window.FORECAST && Object.keys(window.FORECAST.days || {}).length));
+	if (!real) await expect(page.locator('#weather .fc-none')).toContainText(/No forecast yet|预报还没出/);
+	// a forecast for the first day only, as the refresh writes once the trip comes inside the 16 days
+	const first = await page.evaluate(() => DAYS[0].date);
+	await page.addInitScript((d) => {
+		const day = new Proxy({}, { get: () => ({ tmin: -6, tmax: -1, rain: 60, mm: 2, code: 73 }) });
+		let fc = { checked: d, days: { [d]: day } };
+		Object.defineProperty(window, 'FORECAST', {
+			configurable: true,
+			get: () => fc,
+			set: (v) => {
+				if (v && v.days && Object.keys(v.days).length) fc = v;
+			},
+		});
+	}, first);
+	await page.reload();
+	const rows = page.locator('#weather .fc-row');
+	await expect(rows.first()).toContainText('-6°');
+	await expect(rows.first()).toContainText('-1°');
+	await expect(rows.first()).toContainText('60%');
+	await expect(rows.first().locator('.bar-range')).toHaveCount(1);
+	const none = page.locator('#weather .fc-row.is-none');
+	expect(await none.count(), 'the other days wait').toBe((await rows.count()) - 1);
+	await expect(none.first()).toContainText(/No forecast yet|预报还没出/);
+});
+
+// audit batch 5: the ways from the airport, cheapest first; the recommended one says so in words, each its share
+test('the airport chart runs cheapest first, says which is the pick in words, and each person’s share', async ({ page }) => {
+	await openTrip(page, '#airport');
+	const ms = await page.evaluate(() => (typeof AIRPORT !== 'undefined' && AIRPORT.methods) || []);
+	test.skip(ms.length < 2, 'no ways to compare');
+	const rows = page.locator('#airport-bars .bar-row2');
+	await expect(rows).toHaveCount(ms.length);
+	const order = [...ms].sort((a, b) => a.min - b.min || a.max - b.max).map((m) => m.short[1]);
+	const labs = await rows.locator('.bar-lab').allInnerTexts();
+	labs.forEach((l, i) => expect(l, `row ${i}`).toContain(order[i]));
+	if (ms.some((m) => m.pick)) await expect(page.locator('#airport-bars .is-pick .bar-pick')).toContainText(/Pick|建议/);
+	for (const l of labs) expect(l).toMatch(/each|每人/);
 });
 
 test("a day card's site links show, on its cards and on each option of a choice", async ({ page }) => {

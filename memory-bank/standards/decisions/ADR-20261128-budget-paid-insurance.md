@@ -147,3 +147,13 @@ the days gone by quieter; its key names only the marks it draws (no Paid).
 Cash & cards is the one exception to the view's one currency: shared cash is the notes the group carries, so it says the
 trip's currency first and about how much that is at home after it, on the shared figure and on each person's share,
 whichever currency the phone reads.
+
+## Amendment 2026-11-28
+
+Honest figures and charts (audit batch 5). A summary line never merges figures counted differently into one range: a
+group total with a price each, or a figure in another currency (`Money.figureKind`); a list of costs says how many
+things it holds, not the lowest and the highest of them. A day's spend row for part of the group ("Ski lesson (four of
+us)") shows each share among those it's for ("each of 4"), not the whole group (`Money.forPart` now says how many). The
+airport's ways run cheapest first, each with each person's share, the recommended one marked in words beside its
+darker bar. The Weather view draws each day's low and high on one scale with its chance of rain, and says "No forecast
+yet" for a day outside the forecast.

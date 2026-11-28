@@ -110,7 +110,4 @@ Step 2 re-audit and the live check of a Google place:
 - **One row.** The wishlist's places use the place row of Optional's plans and the shop lists (a kind's tile, the name
   in two lines at most, a tag, ›).
 
-**Google's terms:** keeping a Google place's hours and rating on the phones and in the planner's database (sealed) is
-the same open risk the data refresh already carries (ADR-20260930-google-keys, `guides/google-maps.md` § Google's
-terms): Places content other than ids may not be stored. A private page for the planner's own group is the planner's
-call under their own agreement with Google.
+Personal use only: storing Google place details is accepted (planner's decision, 2026-11-29).

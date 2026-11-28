@@ -209,10 +209,20 @@ export function forPart(label, pax) {
 	const t = (Array.isArray(label) ? label.join(' ') : String(label || '')).toLowerCase();
 	for (let n = 1; n < pax; n++) {
 		const zh = [CN[n], n === 2 ? '两' : null, String(n)].filter(Boolean).map((x) => `${x}人`);
-		if (zh.some((w) => t.includes(w))) return true;
-		if (new RegExp(`\\b(?:for ${n}|${EN_N[n]} of us|${n} of us)\\b`).test(t)) return true;
+		if (zh.some((w) => t.includes(w))) return n;
+		if (new RegExp(`\\b(?:for ${n}|${EN_N[n]} of us|${n} of us)\\b`).test(t)) return n;
 	}
-	return false;
+	return 0;
+}
+
+/** what a figure in a text is counted per: 'group' (the trip's group figure, "NT$3,000 / 五人"), 'each' (每人, each, per
+ *  person), 'home' (written in another currency than the trip's) or 'plain'; '' when it holds no figure */
+export function figureKind(text, sym, pax) {
+	const t = String(text || '');
+	if (!amountsIn(t, sym)) return /(?:\b[A-Z]{2,3}\$?|[$¥€£₩])\s?\d/.test(t) ? 'home' : '';
+	if (groupFigureRe(sym, pax).test(t)) return 'group';
+	if (/每人|每位|人均|\beach\b|per person|\bpp\b|\/\s*人(?![数次])/i.test(t)) return 'each';
+	return 'plain';
 }
 
 /** can the page show its figures in the home currency? Only with a home currency that isn't the trip's own, and a rate */

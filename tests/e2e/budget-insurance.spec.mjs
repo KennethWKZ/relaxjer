@@ -194,6 +194,26 @@ test('Cash & cards says the shared cash in the trip’s currency first, about ho
 	}
 });
 
+// audit batch 5: a day's spend row for part of the group ("Ski lesson (four of us)") is shared by those it's for, never
+// divided by the whole group; a row for everyone says each person's share. The day with such a row, else the first
+test('a day’s spend rows share each figure among those it’s for: the whole group, or the part a row names', async ({ page }) => {
+	await openTrip(page);
+	const t = await page.evaluate(() => ({ days: DAYS, pax: TRIP.pax })); // eslint-disable-line no-undef
+	const spends = t.days.flatMap((d) => d.blocks.map((b, i) => ({ d, b, part: `${d.id}-p-b${i}` })).filter((x) => x.b.type === 'budget'));
+	test.skip(!spends.length, 'no day spend on this trip');
+	const pick = spends.find((x) => x.b.rows.some((r) => forPart(r[0], t.pax))) || spends[0];
+	await (await show(page, `#${pick.d.id} [data-part="${pick.part}"]`)).click();
+	const rows = page.locator(`#${pick.part} .kv-each > div`);
+	await expect(rows).toHaveCount(pick.b.rows.length);
+	for (const [i, r] of pick.b.rows.entries()) {
+		const each = rows.nth(i).locator('.dd-each');
+		if (!(await each.count())) continue; // a small figure says no share
+		const n = forPart(r[0], t.pax);
+		if (n) await expect(each, r[0][1]).toContainText(`each of ${n}`);
+		else await expect(each, r[0][1]).toHaveText(/^each /);
+	}
+});
+
 // any trip: By kind ranks the kinds, biggest first, each with a bar drawn as the whole is; the kinds add up to the
 // view's totals (ADR-20261128-budget-paid-insurance, amended)
 test('By kind ranks each kind of spend, biggest first, with a bar, adding up to the totals', async ({ page }) => {

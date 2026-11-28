@@ -1766,16 +1766,24 @@ function secMap() {
 
 // the airport options' chart: each one's total for the group, in the trip's currency or the home currency (its scale
 // too) as the phone reads amounts. Redrawn on its own when the rate changes
+/* the ways from the airport as range bars (audit batch 5): cheapest first; each bar the whole group's cost, each
+   person's share under its name; the recommended way says so in words beside its darker bar, two cues */
 function airportBars() {
 	const A = AIRPORT;
 	const hv = (v) => (homeFirst ? v / rate : v);
 	const ax = Chart.axis(Math.max(0, ...A.methods.map((m) => hv(m.max))));
 	const maxv = ax.top;
-	return `<div class="bars" role="img" aria-label="${esc(A.methods.map((m) => `${L(m.name)} ${cvPlain(m.cost)}`).join('; '))}">${A.methods
+	const ms = [...A.methods].sort((a, b) => a.min - b.min || a.max - b.max);
+	return `<div class="bars air-bars" role="img" aria-label="${esc(
+		ms
+			.map((m) => `${L(m.name)}${m.pick ? Z('（建议）', ' (recommended)') : ''} ${cvPlain(tripText(m.min, m.max))} ${Z(GROUP[0], GROUP[1])}`)
+			.join('; '),
+	)}">${ms
 		.map((m) => {
 			const l = (hv(m.min) / maxv) * 100,
 				w = Math.max(((hv(m.max) - hv(m.min)) / maxv) * 100, 1.2);
-			return `<div class="bar-row2"><span class="bar-lab">${esc(L(m.short))}</span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${l}%;width:${w}%;--c:${m.pick ? 'var(--ink)' : 'var(--ink-3)'}"></div><span class="bar-val" style="${l + w > 70 ? `right:calc(${100 - l}% + 6px)` : `left:calc(${l + w}% + 6px)`}">${cvHtml(esc(m.cost), false)}</span></div></div>`;
+			const pick = m.pick ? `<small class="bar-pick">${icon('check')}${Z('建议', 'Pick')}</small>` : '';
+			return `<div class="bar-row2${m.pick ? ' is-pick' : ''}"><span class="bar-lab">${esc(L(m.short))}${pick}<small>${Z('每人', 'each')} ${eachText(m.min, m.max)}</small></span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${l}%;width:${w}%;--c:${m.pick ? 'var(--ink)' : 'var(--ink-3)'}"></div><span class="bar-val" style="${l + w > 70 ? `right:calc(${100 - l}% + 6px)` : `left:calc(${l + w}% + 6px)`}">${money(m.min, m.max)}</span></div></div>`;
 		})
 		.join('')}</div>
       ${axisHTML(ax)}`;
@@ -1789,7 +1797,7 @@ function secAirport() {
       <h2 class="sec-title">${icon('train')}${Z('机场交通', 'Airport transfer')}</h2>
       <p class="sec-lede">${fmt(A.lede)}</p>
       <dl class="facts">${A.facts.map((f) => `<div class="fact"><dt>${esc(L(f.k))}</dt><dd>${fmt(f.v)}</dd></div>`).join('')}</dl>
-      <h3 class="sub">${icon('money')}${Z(`Day 1 到酒店：${GROUP[0]}总价`, `Day 1 to the hotel: total ${GROUP[1]}`)}</h3>
+      <h3 class="sub">${icon('money')}${Z(`Day 1 到酒店：${GROUP[0]}总价，便宜的在前`, `Day 1 to the hotel: total ${GROUP[1]}, cheapest first`)}</h3>
       <div id="airport-bars">${airportBars()}</div>
       ${airportParts(A, TERM)}
     </section>`;

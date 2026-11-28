@@ -507,11 +507,32 @@ function fcLine() {
 	const span = days.length > 1 ? `${dateLabel(days[0])}–${dateLabel(days[days.length - 1])}` : dateLabel(days[0]);
 	return `<p class="small muted" data-fc-checked="${esc(FC.checked)}">${icon('info')} ${esc(Z(`每天卡片上的预报：Open-Meteo，${dateLabel(FC.checked)} 查，涵盖 ${span}。百分比是当天任何时候下雨的机会，图标是当天最差的天气（哪怕只有一阵）。`, `The forecast on each day: Open-Meteo, checked ${dateLabel(FC.checked)}, for ${span}. The % is the chance of rain at any time that day; the icon is the worst weather expected, even briefly.`))}</p>`;
 }
+/* each day's forecast as a chart (audit batch 5): a row a day, its low and high either side of a bar on one shared
+   scale of degrees, and its chance of rain with the day's worst weather as an icon. A day still outside the forecast
+   says so in words ("预报还没出"); with none yet at all, one line says when it comes */
+function fcChart() {
+	const rows = DAYS.filter((d) => d.id !== ROLE.flight).map((d) => ({ d, f: fcOf(d) }));
+	const have = rows.filter((r) => r.f);
+	if (!have.length)
+		return `<p class="small muted fc-none">${icon('cloud')} ${Z('每天的预报还没出：出发前 16 天内才有。', 'No forecast yet: each day’s comes within 16 days of it.')}</p>`;
+	const lo = Math.floor(Math.min(...have.map((r) => r.f.tmin)) / 5) * 5;
+	const span = Math.max(5, Math.ceil(Math.max(...have.map((r) => r.f.tmax)) / 5) * 5 - lo);
+	const x = (t) => ((t - lo) / span) * 100;
+	const row = ({ d, f }) => {
+		const lab = `<span class="bar-lab">Day ${d.n}<small>${dateTag(d.date, d.dow, false)}</small></span>`;
+		if (!f) return `<div class="fc-row is-none">${lab}<span class="fc-none-t">${Z('预报还没出', 'No forecast yet')}</span></div>`;
+		const w = Sky.wordFor(f.code, false);
+		const said = `Day ${d.n}: ${L(w.name)}, ${f.tmin}–${f.tmax}°, ${Z('降水', 'rain')} ${f.rain}%`;
+		return `<div class="fc-row" role="img" aria-label="${esc(said)}">${lab}<span class="fc-t">${f.tmin}°</span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${x(f.tmin).toFixed(1)}%;width:${Math.max(x(f.tmax) - x(f.tmin), 2).toFixed(1)}%;--c:var(--ink-2)"></div></div><span class="fc-t">${f.tmax}°</span><span class="fc-rain">${icon(fcIcon(f.code))}${f.rain}%</span></div>`;
+	};
+	return `<h3 class="sub">${icon('cloud')}${Z('每天的预报', 'Each day’s forecast')}</h3><div class="fc-rows">${rows.map(row).join('')}</div>`;
+}
 function secWeather() {
 	const W = WEATHER;
 	return `<section class="sec" id="weather" data-sec="weather">
       <h2 class="sec-title">${icon('cloud')}${Z('天气和穿着', 'Weather & what to wear')}</h2>
       <p class="sec-lede">${fmt(W.lede)}</p>
+      ${fcChart()}
       ${fcLine()}
       <h3 class="sub">${icon('calendar')}${Z('什么时候看天气', 'When to check')}</h3>
       <dl class="kv">${W.when.map((w) => `<div><dt>${fmt(w.t)}</dt><dd class="wrap">${fmt(w.v)}</dd></div>`).join('')}</dl>

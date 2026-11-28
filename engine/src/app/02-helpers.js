@@ -81,9 +81,15 @@ const fmt = (x, orig = true) =>
 	);
 const eachLine = (min, max) =>
 	`<span class="each">${Z('每人约', 'Each ≈')} <b>${eachText(min, max)}</b> <span class="rm-i" data-rm="${each(min)},${each(max)}">${rmText(each(min), each(max))}</span></span>`;
-const ddEach = (v) => {
+const ddEach = (v, label) => {
 	const n = numsIn(v);
-	return n && n[1] >= 100 ? `<small class="dd-each">${Z('每人', 'each')} ${eachText(n[0], n[1])}</small>` : '';
+	if (!n || n[1] < 100) return '';
+	// a row for part of the group ("Ski lesson (four of us)") is shared by those it's for (audit batch 5)
+	const part = Money.forPart(label, PAX);
+	if (!part) return `<small class="dd-each">${Z('每人', 'each')} ${eachText(n[0], n[1])}</small>`;
+	const share = (x) => Money.share(x, part);
+	const fig = homeFirst ? cvSpan(share(n[0]), share(n[1])) : tripText(share(n[0]), share(n[1]));
+	return `<small class="dd-each">${Z(`${part}人每人`, `each of ${part}`)} ${fig}</small>`;
 };
 const icon = (n, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const num = (n) => Math.round(n).toLocaleString('en-US');
