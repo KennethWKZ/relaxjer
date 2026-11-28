@@ -206,13 +206,15 @@ export function homeText(min, max, rate, home) {
  */
 const EN_N = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 // "for 2" counts people, not "for 2 hours" or "for 3 days" (step 3 re-audit M2: a parking row read as two of the group)
-const EN_SPAN = String.raw`\s*(?:hours?|hrs?|h\b|minutes?|mins?|days?|nights?|weeks?|months?|times?|stops?|km|kg|bags?|cars?|seats?)`;
+// (step 4 re-audit L1: also "for 2-hour parking", "for 3 rooms", "for 2 tickets")
+const EN_SPAN = String.raw`\s*-?\s*(?:hours?|hrs?|h\b|minutes?|mins?|days?|nights?|weeks?|months?|times?|stops?|km|kg|bags?|cars?|seats?|rooms?|tickets?|beds?|portions?)`;
 export function forPart(label, pax) {
 	const t = (Array.isArray(label) ? label.join(' ') : String(label || '')).toLowerCase();
 	for (let n = 1; n < pax; n++) {
-		// 四人, 两人, 4人; not the 2 in 12人, 十二人 or 二十人, and not a car's seats (12人座)
+		// 四人, 两人, 4人; not the 2 in 12人, 十二人 or 二十人, and not what a thing holds: a car's seats (12人座), a room (2人房,
+		// 三人间), a portion (4人份, 一人一份) or a ride's load (5人乘车)
 		const zh = [CN[n], n === 2 ? '两' : null, String(n)].filter(Boolean).join('|');
-		if (new RegExp(`(?<![\\d零一二两三四五六七八九十百])(?:${zh})人(?!座)`).test(t)) return n;
+		if (new RegExp(`(?<![\\d零一二两三四五六七八九十百])(?:${zh})人(?!座|房|间|份|乘|用|一份)`).test(t)) return n;
 		if (new RegExp(`\\b(?:for ${n}(?!${EN_SPAN})|${EN_N[n]} of us|${n} of us)\\b`).test(t)) return n;
 	}
 	return 0;

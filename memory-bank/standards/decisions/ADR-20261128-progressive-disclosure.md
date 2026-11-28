@@ -294,3 +294,12 @@ than the flight allows says so on the day, since the group must act on it. The m
 shops, named by the trip's shop lists, and the hotel), drawn by the map's own pin code, no fixed colours; its Filters
 button names the day and the kind without the date when a kind is picked. A suggestions note goes before its list,
 outfit cards carry a chevron, and the budget's notes say the shared pot once.
+
+## Amendment 2026-11-29
+
+The last grey boxes (step 4 re-audit). A ticket on its own (a way to the hotel's, the transit card's, a plan's, a day's
+only one) is its sheet's content under its name; several in a day's sheet are folds with the count of their steps. The
+shop box's other shops and a place card's other branches are folds with their counts; a wishlist place's note is a
+line. While you were away's earlier changes are a fold. No `details.more` is left, and an e2e opens every sheet and
+place card to keep it so. Search counts a control's words (Show driver, Directions, a link's label) as an action, not as
+what a thing says; the map's list of places folds into the stop or the hotel card that is the same place.

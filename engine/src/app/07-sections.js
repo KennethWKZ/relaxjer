@@ -87,7 +87,7 @@ function hotelCard(pid) {
 			? `<p class="xsmall">${icon('info')} ${Z(`Google 地图仍用旧名「${esc(p.gname)}」（同地址、电话）。搜新名字会出现别家酒店，请用这里的按钮或地址。`, `Google Maps still lists old name 「${esc(p.gname)}」 (same address/phone). New-name search finds other hotels; use buttons/address here.`)}</p>`
 			: '',
 	].join('');
-	return `<article class="hotel-card" id="hotel-card"><div class="hc-head"><span class="hc-ic" aria-hidden="true">${icon('bed')}</span><div class="hc-t"><h2 class="hc-name">${esc(L(p.name))}</h2>${span ? `<p class="hc-sub">${span}</p>` : ''}</div></div>
+	return `<article class="hotel-card" id="hotel-card" data-place="${esc(pid)}"><div class="hc-head"><span class="hc-ic" aria-hidden="true">${icon('bed')}</span><div class="hc-t"><h2 class="hc-name"${altX(L(p.name), p.name, p.trad)}>${esc(L(p.name))}</h2>${span ? `<p class="hc-sub">${span}</p>` : ''}</div></div>
       ${placeActs(pid, { copyName: true, noSite: true })}
       ${more ? `<details class="hc-more"><summary>${icon('info')}<span>${Z('地址和说明', 'Address and notes')}</span>${icon('chev', 'chev')}</summary><div class="hc-more-b">${more}</div></details>` : ''}</article>`;
 }
@@ -545,7 +545,7 @@ function shopBoxHTML() {
 	const N = 4;
 	return `<div class="stop-eat stop-shops" id="free-shops"><p class="eat-h">${icon('bag')}${Z('买东西 · 点＋加入行程', 'Shopping · tap ＋ to add')}</p>
       <ul class="ideas">${rows.slice(0, N).join('')}</ul>
-      ${rows.length > N ? `<details class="more idea-g" data-lazy="${lazyKey(() => rows.slice(N).join(''))}"><summary>${icon('bag')}<span>${Z(`再看 ${rows.length - N} 间`, `${rows.length - N} more`)}</span>${icon('chev', 'chev')}</summary><ul class="ideas" data-lazy-body></ul></details>` : ''}
+      ${rows.length > N ? foldHTML('free-shops-more', 'bag', ['更多商店', 'More shops'], rows.length - N, '<ul class="ideas" data-lazy-body></ul>', { tag: 'h4', cls: 'sfold idea-g', lazy: lazyKey(() => rows.slice(N).join('')) }) : ''}
       ${taxHTML()}</div>`;
 }
 function freeIdeasHTML() {
@@ -1641,7 +1641,7 @@ function secDay(d, today) {
 			? `<details class="stop-x" data-stop="${sid}"${stopIsOpen(sid) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>`
 			: `<div class="stop-sum">${name}</div>`;
 		const knot = it.fixed ? '' : `<span class="knot-ic" aria-hidden="true">${icon(stopIcon(d, it))}</span>`;
-		return `<li class="${cls}${it._sh ? ' shifted' : ''}${more ? ' has-more' : ''}" id="${sid}" ${pt.s != null ? `data-s="${pt.s}"` : ''}><div class="stop-t${/^[~≈约]/.test(tStart(t)) ? ' is-approx' : ''}">${tStart(t) === t ? esc(t) : `<span aria-hidden="true">${esc(tStart(t))}</span><span class="sr-only">${esc(t)}</span>`}${it._sh ? `<span class="t-was">${esc(Z(`原 ${tStart(L(it._base))}`, `was ${tStart(L(it._base))}`))}</span>` : ''}</div><div class="stop-knot">${knot}</div><div class="stop-b">
+		return `<li class="${cls}${it._sh ? ' shifted' : ''}${more ? ' has-more' : ''}" id="${sid}" ${pt.s != null ? `data-s="${pt.s}"` : ''}${it.place && PLACES[it.place] ? ` data-place="${esc(it.place)}"` : ''}><div class="stop-t${/^[~≈约]/.test(tStart(t)) ? ' is-approx' : ''}">${tStart(t) === t ? esc(t) : `<span aria-hidden="true">${esc(tStart(t))}</span><span class="sr-only">${esc(t)}</span>`}${it._sh ? `<span class="t-was">${esc(Z(`原 ${tStart(L(it._base))}`, `was ${tStart(L(it._base))}`))}</span>` : ''}</div><div class="stop-knot">${knot}</div><div class="stop-b">
         ${head}
         ${it._clash ? `<p class="warn stop-clash">${icon('alert')}<span>${esc(Z(`推迟后会撞到 ${L(it._clash.t)}「${stopName(it._clash)}」：这一项缩短或跳过`, `Now runs into the fixed ${L(it._clash.t)} ${stopName(it._clash)}: shorten or skip this`))}</span>${canSkip(d, it) ? `<button type="button" class="mlink" data-skip="${d.id}|${i}">${icon('skip')}<span>${Z('跳过', 'Skip')}</span></button>` : ''}</p>` : ''}
         ${skipShutHTML(d, it, i, isToday)}
@@ -1658,7 +1658,7 @@ function secDay(d, today) {
 	const foodSlots = d.foodSlots || []; // the day's researched food slots (extra.json food[].slot)
 	const tickets = d.tickets || []; // the day's ticket/booking cards (ids in extra.json tickets)
 	const tixOk = tickets.map((t) => (EXTRA.tickets || []).find((x) => x.id === t)).filter(Boolean);
-	const tix = tixOk.map((t) => ticketBlock(t.id)).join('');
+	const tix = tixOk.map((t) => ticketBlock(t.id, tixOk.length > 1 && d.id)).join('');
 	const food = foodBlock(foodSlots);
 	const foodN = (EXTRA.food || []).filter((f) => foodSlots.includes(f.slot)).length;
 	const wishD = wishForDay(d);
@@ -1998,7 +1998,9 @@ function entryLinks(E) {
 	return links ? `<div class="links-row">${links}</div>` : '';
 }
 function luckyHTML(lk) {
-	const sites = (lk.sites || []).map((k) => siteLink(k)).join('');
+	// a site named as the draw is its registration (step 4 re-audit L4: the sheet's first link said the sheet's name again)
+	const same = (k) => !!SITES[k] && plainText(SITES[k].name).toLowerCase() === plainText(lk.name).toLowerCase();
+	const sites = (lk.sites || []).map((k) => (same(k) ? siteLink(k, 'ext', ['登记', 'Register']) : siteLink(k))).join('');
 	return `<p>${fmt(lk.period)}</p>${sites ? `<div class="links-row">${sites}</div>` : ''}
       <p class="callout">${icon('alert')}<span>${fmt(lk.deadline)}</span></p>
       <div class="block">${blockH('list', ['谁可以参加', 'Who can join'])}${list(lk.who)}</div>

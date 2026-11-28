@@ -13,7 +13,20 @@ const searchState = { q: '', hits: [], idx: -1 };
 // a place's name and its line in a row or a chip, a checklist item's words and a budget line's name likewise
 const CAND =
 	'h2,h3,p,li,dt,dd,th,td,figcaption,.tag,.chip,.method-name,.bar-lab,.route,.wr-name,.wr-order,.stop-name,.stop-do,.eat-chip,.fr-name,.fr-dish,.idea-n,.idea-m,.check-text,.bd-rn';
-const textOf = (el) => (el.matches('figcaption') ? (el.firstChild ? el.firstChild.textContent : '') : el.textContent);
+// controls inside a find: their words are actions (Map, Directions, Show driver, a near-me pill, a link's label), not
+// what the thing says (step 4 re-audit H1: "driver" listed every stop). A place's own chip (.pinbtn, .eat-chip) is content
+const S_CTRL = 'button:not(.pinbtn, .eat-chip, .tag, .chip), .ibtn, .near-pill, .mlink';
+const textOf = (el) => {
+	if (el.matches('figcaption')) return el.firstChild ? el.firstChild.textContent : '';
+	if (!el.querySelector(S_CTRL)) return el.textContent;
+	let s = '';
+	const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+	for (let n = w.nextNode(); n; n = w.nextNode()) {
+		const c = n.parentElement.closest(S_CTRL);
+		if (!c || c === el || !el.contains(c)) s += n.data;
+	}
+	return s;
+};
 const hay = (el) => norm(textOf(el) + ' ' + (el.dataset.alt || ''));
 // shown, or would be once its view is on screen, its sheet open or its list unfolded: nothing on the way up to there hides it
 const shown = (el) => {
@@ -32,7 +45,7 @@ const S_ROW = 'li.stop[id], li.skip-row[id], .food-row, .eat-chip, li.wish-row, 
 const S_PLACE = '.food-row, .eat-chip, li.wish-row, li.idea, .pinbtn';
 const S_NAME = '.stop-name, .skip-line, .fr-name, .wr-name, .idea-n, .check-text, .method-name, .bd-rn, .hc-name, .bsheet-h, .fold-h';
 // words that aren't the name: a flag, a count, a sheet's subtitle, words for screen readers only
-const S_NOT = '.flag-slot, .flag, .sr-only, .must-b, .mine-tag, .split-who, .eat-r, .fold-n, .part-pick, small, .chev';
+const S_NOT = `.flag-slot, .flag, .sr-only, .must-b, .mine-tag, .split-who, .eat-r, .fold-n, .part-pick, small, .chev, ${S_CTRL}`;
 function searchTarget(el) {
 	for (let a = el; a && a.id !== 'app'; a = a.parentElement) {
 		if (a.matches(S_ROW)) return a;
@@ -43,7 +56,7 @@ function searchTarget(el) {
 }
 /** an element's words as one line: a space where a block or a small subtitle ends and the next begins (a sheet's
  *  heading and its date read "…hotel Day 3", not "…hotelDay 3"), none inside a sentence's bold */
-function searchWords(el, skip = '.sr-only') {
+function searchWords(el, skip = `.sr-only, ${S_CTRL}`) {
 	let s = '';
 	let box = null;
 	const boxOf = (n) => {
@@ -80,7 +93,8 @@ function searchName(t) {
 function searchWhere(t) {
 	const sec = t.closest('#app > [data-sec]');
 	const d = sec && dayById[sec.id];
-	if (d) return { d, text: t === sec ? `Day ${d.n}` : `Day ${d.n} · ${dayShort(d)}` };
+	// a day found as itself: its number and short name, unless the name shown is that short name (step 4 re-audit L2)
+	if (d) return { d, text: t === sec && norm(dayShort(d)) === norm(L(d.title)) ? `Day ${d.n}` : `Day ${d.n} · ${dayShort(d)}` };
 	if (t === sec) return { text: '' };
 	const v = sec && NAV.find((n) => n.id === sec.id);
 	const box = t.parentElement && t.parentElement.closest('dialog.bsheet, details.fold');
@@ -169,11 +183,20 @@ function runSearch(raw) {
 	const things = new Map();
 	const keyOf = new WeakMap();
 	let seq = 0;
+	const targets = els.map(searchTarget);
+	// a place the page has as a stop or the hotel card is that result: the map list's chip for it folds into it, as "+N
+	// more" (step 4 re-audit M2: Sample Inn and Beitou were found twice). The hotel card first, then the first stop there
+	const home = new Map();
+	targets.forEach((t) => {
+		const pl = t.dataset.place;
+		if (pl && !home.has(pl)) home.set(pl, t.id ? `#${t.id}` : `pl:${pl}`);
+	});
 	els.forEach((el, i) => {
-		const t = searchTarget(el);
+		const t = targets[i];
 		let k = keyOf.get(t);
 		if (!k) {
-			k = t.matches(S_PLACE) ? `p:${norm(searchName(t).text)}` : t.id ? `#${t.id}` : `t${++seq}`;
+			const pick = t.matches('.pinbtn[data-pick]') && t.dataset.pick;
+			k = pick && home.has(pick) ? home.get(pick) : t.matches(S_PLACE) ? `p:${norm(searchName(t).text)}` : t.id ? `#${t.id}` : `t${++seq}`;
 			keyOf.set(t, k);
 		}
 		const sec = t.closest('#app > [data-sec]');
@@ -190,8 +213,12 @@ function runSearch(raw) {
 		const name = searchName(g.t);
 		const nameN = norm(name.text);
 		// a find that is the thing's name (its row's name, its sheet's heading) needs no sentence under it
+		const alt = name.el && name.el.dataset.alt ? norm(name.el.dataset.alt) : '';
+		const nameHas = (!!nameN && nameN.includes(q)) || alt.includes(q);
 		const isName = (el) => {
-			if (name.el && (el === name.el || el.contains(name.el) || name.el.contains(el))) return true;
+			if (name.el && (el === name.el || name.el.contains(el))) return true;
+			// a row holding the name is found by it only when the name holds the words (step 4 re-audit H1)
+			if (name.el && el.contains(name.el) && nameHas) return true;
 			if (!el.matches('.bsheet-h, summary, summary *')) return false;
 			const line = norm(searchWords(el));
 			return !!nameN && line.startsWith(nameN) && line.indexOf(q) < nameN.length;

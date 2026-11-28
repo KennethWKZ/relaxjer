@@ -71,7 +71,7 @@ function renderBlock(b, day, { inSheet = false } = {}) {
 				],
 				b.min,
 				b.max,
-				dayParts(b) ? `<span class="each">${partShares(dayParts(b))}</span>` : eachLine(b.min, b.max),
+				dayParts(b) ? `<span class="each">${partShares(dayParts(b), b.est, true)}</span>` : eachLine(b.min, b.max),
 			)}</div>${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}</div>`;
 		}
 		case 'rain':

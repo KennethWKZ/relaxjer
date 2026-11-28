@@ -1479,7 +1479,7 @@ function syncAwayHTML() {
 	return `<div class="away-card" id="syncAway" role="region" aria-labelledby="syncAway-h">
       <h2 class="sub" id="syncAway-h">${icon('users')}<span>${Z('你不在时的改动', 'While you were away')}</span><span class="wg-n">${n}</span></h2>
       <ul class="sync-list">${log.slice(0, shown).map(row).join('')}</ul>
-      ${more.length ? `<details class="more away-more"><summary>${icon('list')}<span>${Z(`再看 ${more.length} 处`, `${more.length} more`)}</span>${icon('chev', 'chev')}</summary><ul class="sync-list more-body">${more.map(row).join('')}</ul></details>` : ''}
+      ${foldHTML('sync-away-more', 'list', ['更早的改动', 'Earlier changes'], more.length, `<ul class="sync-list">${more.map(row).join('')}</ul>`, { tag: 'h4', cls: 'sfold away-more' })}
       <div class="links-row"><button type="button" class="mlink" data-sync-away-ok>${icon('check')}${Z('知道了', 'Got it')}</button></div>
     </div>`;
 }

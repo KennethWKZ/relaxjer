@@ -293,6 +293,45 @@ test('no part’s sheet repeats its head as a heading, and a summary over it onl
 	expect(opened, 'sheets opened').toBeGreaterThan(5);
 });
 
+// step 4 re-audit M1: one disclosure, the fold. No grey "more" box is left: not on the page, not in a part's sheet (built
+// on first open: a day's tickets, the airport's ways and transit card), not in a place's card (a wishlist place's other
+// branches, a plan's ticket)
+test('no grey box is left: the page, every part’s sheet and every place card', async ({ page }) => {
+	test.setTimeout(90_000);
+	await openTrip(page);
+	await page.evaluate(() => window.RJ_FILL && window.RJ_FILL());
+	await expect(page.locator('details.more'), 'on the page and in the part sheets').toHaveCount(0);
+	const sheet = page.locator('#placeSheet');
+	const cards = async (view, links) => {
+		await goToView(page, view);
+		await page.evaluate((v) => document.querySelectorAll(`#${v} details`).forEach((d) => (d.open = true)), view);
+		const n = await page.locator(links).count();
+		for (let i = 0; i < n; i++) {
+			await page.locator(links).nth(i).click();
+			await expect(sheet).toBeVisible();
+			await expect(sheet.locator('details.more'), `${view}: card ${i + 1}`).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			await expect(sheet).toBeHidden();
+		}
+		return n;
+	};
+	const n = (await cards('wish', '#wish a.wl-row')) + (await cards('optional', '#optional a.ln-row'));
+	expect(n, 'place cards opened').toBeGreaterThan(0);
+});
+
+// step 4 re-audit L4: the lucky draw's sheet doesn't say its name again on its first link: the draw's own site is where
+// to register
+test('the lucky draw’s sheet names its site for what it does, not the sheet’s name again', async ({ page }) => {
+	await openTrip(page);
+	await goToView(page, 'entry');
+	const btn = page.locator('#entry [data-part="entry-p-lucky"]');
+	if (!(await btn.count())) return; // a country with no lucky draw: nothing to check
+	const sheet = await openPart(page, btn);
+	const head = (await sheet.locator('.bsheet-h').innerText()).replace(/\s+/g, ' ').trim().toLowerCase();
+	for (const t of await sheet.locator('.bsheet-body a.mlink').allInnerTexts())
+		expect(t.trim().toLowerCase(), 'a link saying the sheet’s name').not.toBe(head);
+});
+
 // audit batch 11: a button under the entry view's tiles never says what a tile's sheet holds (it did for a rule's site
 // and the lucky draw's)
 test('the entry view’s buttons are only the sites no tile’s sheet links', async ({ page }) => {

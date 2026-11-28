@@ -35,7 +35,10 @@ const thumb = (id) =>
 		: '';
 const blockH = (ic, h, extra = '') => `<h3 class="block-h">${ic ? icon(ic) : ''}${fmt(h)}${extra}</h3>`;
 
-function ticketBlock(id, open) {
+/* a ticket or booking: what it is, the steps, price and hours, where to book. On its own (a way's, the transit card's, a
+   plan's, a day's only one) it is the content, under its name; one of several in a day's sheet (scope: the day's id) is
+   a fold with the count of its steps (step 4 re-audit M1: no grey box) */
+function ticketBlock(id, scope = '') {
 	const t = (EXTRA.tickets || []).find((x) => x.id === id);
 	if (!t) return '';
 	const steps = lang === 'en' ? t.steps_en : t.steps_zh;
@@ -43,12 +46,14 @@ function ticketBlock(id, open) {
 		[Z('价格', 'Price'), lang === 'en' ? t.price_en : t.price_zh],
 		[Z('时间', 'Hours'), lang === 'en' ? t.hours_en : t.hours_zh],
 	].filter((r) => r[1]);
-	return `<details class="more" ${open ? 'open' : ''}><summary>${icon('ticket')}${escText(lang === 'en' ? t.title_en : t.title_zh)}${icon('chev', 'chev')}</summary><div class="more-body stack">
-      ${(lang === 'en' ? t.summary_en : t.summary_zh) ? `<p class="small muted">${escText(lang === 'en' ? t.summary_en : t.summary_zh)}</p>` : ''}
+	const body = `${(lang === 'en' ? t.summary_en : t.summary_zh) ? `<p class="small muted">${escText(lang === 'en' ? t.summary_en : t.summary_zh)}</p>` : ''}
       ${steps && steps.length ? `<ol class="list">${steps.map((s) => `<li>${escText(s)}</li>`).join('')}</ol>` : ''}
       ${rows.length ? `<dl class="kv">${rows.map((r) => `<div><dt>${esc(r[0])}</dt><dd class="wrap">${escText(r[1])}</dd></div>`).join('')}</dl>` : ''}
-      <div class="links-row">${t.url ? ext(t.url, Z('官方购票 / 资讯', 'Official booking / info'), 'ticket') : ''}${t.confidence && t.confidence !== 'verified' ? `<span class="xsmall">${Z('部分资讯待确认', 'Some details unconfirmed')}</span>` : ''}</div>
-    </div></details>`;
+      <div class="links-row">${t.url ? ext(t.url, Z('官方购票 / 资讯', 'Official booking / info'), 'ticket') : ''}${t.confidence && t.confidence !== 'verified' ? `<span class="xsmall">${Z('部分资讯待确认', 'Some details unconfirmed')}</span>` : ''}</div>`;
+	const title = [t.title_zh, t.title_en || t.title_zh];
+	if (scope)
+		return foldHTML(`tkt-${scope}-${t.id}`, 'ticket', title, (steps && steps.length) || rows.length || 1, body, { tag: 'h4', cls: 'sfold tkt' });
+	return `<div class="tkt stack"><p class="tkt-h">${icon('ticket')}<span>${escText(L(title))}</span></p>${body}</div>`;
 }
 
 /* meal stops in a day's route → that meal's researched options (open that day) + wishlist food that suits the meal and is close by or planned that day */

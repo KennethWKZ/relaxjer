@@ -89,8 +89,9 @@ two of them seniors.
   included: one result a thing (a stop, a place, a checklist item, a budget line, else the card or view it's in), today's
   day first. Each result says the thing's name and where it is (Day 2 · its short name, or the view and card), then the
   sentence the words were found in, about 60 letters around them with them marked; none when the words are its name. A
-  thing that holds them in more places says "+2 more", and a place listed on several days is one result. Two lines at
-  most, the whole row one tap. It finds names in the language that isn't on screen (the result shows that name), and a
+  thing that holds them in more places says "+2 more", and a place listed on several days is one result (the map's list
+  of places folds into the stop or the hotel it is). A day found by its title says its number and short name too. Words
+  that are only on a button (Show driver, Directions) find nothing. Two lines at most, the whole row one tap. It finds names in the language that isn't on screen (the result shows that name), and a
   Traditional character finds its Simplified form (臺 finds 台). Matches are highlighted on the page, with previous /
   next and a count; Enter jumps to the first.
   The **✕** in the field (there while it holds words) clears them, the count and every highlight, and keeps the field

@@ -149,11 +149,21 @@ function partShareTexts(parts, plain = false) {
 			: Z(`${p.n} 人${e(L0(w))} 每人约 ${f}`, `${p.n} ${e(L1(w))} ≈ ${f} each`);
 	});
 }
-// a phone's line may wrap between parts, at the " · ", never inside one
-const partShares = (parts, est = false) =>
-	`<span class="part-shares">${partShareTexts(parts)
-		.map((t) => `<span class="pshare">${t}</span>`)
-		.join('<span class="pshare-sep"> · </span>')}${est ? Z('（估）', ' (est.)') : ''}</span>`;
+// a phone's line may wrap between parts, at the " · ", never inside one. home (the day's total box): each part a line of
+// its own with its share in the other currency after it, as a day's single figure has (step 4 re-audit M3: the box
+// dropped it), the estimate said on the last
+function partShares(parts, est = false, home = false) {
+	const e = est ? Z('（估）', ' (est.)') : '';
+	const texts = partShareTexts(parts);
+	if (!home)
+		return `<span class="part-shares">${texts.map((t) => `<span class="pshare">${t}</span>`).join('<span class="pshare-sep"> · </span>')}${e}</span>`;
+	return `<span class="part-shares is-rows">${texts
+		.map(
+			(t, i) =>
+				`<span class="pshare-row"><span class="pshare">${t}</span><span class="rm-i" data-rm="${parts[i].lo},${parts[i].hi}">${rmText(parts[i].lo, parts[i].hi)}</span>${i === texts.length - 1 && e ? `<span class="pshare-est">${e.trim()}</span>` : ''}</span>`,
+		)
+		.join('<span class="pshare-sep"> · </span>')}</span>`;
+}
 const ddEach = (v, label) => {
 	const n = numsIn(v);
 	if (!n || n[1] < 100) return '';

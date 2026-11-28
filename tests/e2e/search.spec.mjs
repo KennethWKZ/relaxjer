@@ -2,7 +2,7 @@
 // every highlight go, the field keeping the focus; Done (and Escape) closes the row and leaves no highlight on the page,
 // the words kept for the next search. Any trip: the word is the trip's own "Day".
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-/* global DAYS -- the trip data, read inside the page */
+/* global DAYS, PLACES, TRIP -- the trip data, read inside the page */
 
 const hits = (page) => page.evaluate(() => (window.CSS && CSS.highlights ? CSS.highlights.has('tp-hit') : null));
 
@@ -127,8 +127,77 @@ test('a stop found by its name is one result, with no sentence under it', async 
 	expect(Math.round((await hit.boundingBox()).height), 'a 44 px row').toBeGreaterThanOrEqual(44);
 });
 
+// step 4 re-audit H1: a word only on a stop's buttons (Show driver, Directions) is an action, not what the stop says: no
+// result names a thing without the word in its name or a sentence under it ("driver" listed every stop)
+for (const word of ['driver', 'directions']) {
+	test(`"${word}", only on buttons, lists no stop by its bare name`, async ({ page }) => {
+		await openTrip(page);
+		await search(page, word);
+		const bare = await page
+			.locator('#results-inner .result[data-hit]')
+			.evaluateAll(
+				(rs, w) =>
+					rs
+						.filter((r) => !r.querySelector('.result-text') && !r.querySelector('.result-name').textContent.toLowerCase().includes(w))
+						.map((r) => r.textContent),
+				word,
+			);
+		expect(bare).toEqual([]);
+	});
+}
+
+// step 4 re-audit M2: a place a day visits is one result; the map's list of places doesn't give it again
+test('a place the day visits is one result, not again from the map’s list', async ({ page }) => {
+	await openTrip(page);
+	await page.evaluate(() => window.RJ_FILL && window.RJ_FILL()); // the map's list is built on first open
+	// a place one stop visits, named in that stop's own words (Beitou's hot spring museum), and the map's list has it too
+	const f = await page.evaluate(() => {
+		const clean = (e) => {
+			const c = e.cloneNode(true);
+			c.querySelectorAll('.flag-slot, .flag, .mine-tag, .sr-only').forEach((x) => x.remove());
+			return c.textContent.replace(/\s+/g, ' ').trim();
+		};
+		for (const li of document.querySelectorAll('#app li.stop[data-place]')) {
+			const pl = li.dataset.place;
+			if (document.querySelectorAll(`#app li.stop[data-place="${pl}"], #app [data-place="${pl}"]:not(li)`).length !== 1) continue;
+			const pin = document.querySelector(`#maplist .pinbtn[data-pick="${pl}"]`);
+			const stop = li.querySelector('.stop-name') && clean(li.querySelector('.stop-name'));
+			if (pin && stop && stop.toLowerCase().includes(pin.textContent.trim().toLowerCase())) return { pin: pin.textContent.trim(), stop };
+		}
+		return null;
+	});
+	expect(f, 'a stop named as the place the map lists').not.toBeNull();
+	await search(page, f.pin);
+	const rows = page.locator('#results-inner .result[data-hit]');
+	await expect(rows.first()).toBeVisible();
+	const names = (await rows.locator('.result-name').allInnerTexts()).map((t) => t.trim());
+	expect(names.filter((n) => n === f.pin || n === f.stop).length, `${f.pin}: ${names.join(' | ')}`).toBe(1);
+});
+
+// step 4 re-audit L2: a day found as itself says its short name, as a find inside it does. Tagged @demo: its days' short
+// names
+test('a day found by its title says its number and short name @demo', async ({ page }) => {
+	await openTrip(page);
+	const d = await page.evaluate(() => {
+		const x = DAYS.find((y) => y.short && y.short[1] !== y.title[1]);
+		return { n: x.n || DAYS.indexOf(x) + 1, title: x.title[1], short: x.short[1] };
+	});
+	await search(page, d.title);
+	await expect(result(page, d.title).locator('.result-where')).toHaveText(`· Day ${d.n} · ${d.short}`);
+});
+
 test.describe('in Chinese', () => {
 	test.use({ tripLang: 'zh' });
+
+	// step 4 re-audit L3: the hotel's other-language name finds its card, and the result says why
+	test('the hotel’s English name finds the hotel', async ({ page }) => {
+		await openTrip(page);
+		const en = await page.evaluate(() => PLACES[TRIP.hotel || 'hotel'].name[1]);
+		await search(page, en);
+		const hits = page.locator('#results-inner .result[data-hit]');
+		await expect(hits.first()).toBeVisible();
+		await expect(hits.filter({ has: page.locator('.result-text mark') }).first()).toContainText(en, { ignoreCase: true });
+	});
 
 	// simplified and traditional are one search, and the other language's name finds the place too
 	test('a stop is found by its name in simplified, in traditional and in English', async ({ page }) => {

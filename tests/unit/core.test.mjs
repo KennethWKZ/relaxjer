@@ -85,7 +85,20 @@ test('Money: a budget row for part of the group, read from its label', () => {
 	assert.equal(Money.forPart('Charter for 3 days', 6), 0, 'days');
 	assert.equal(Money.forPart('包车（12人座）', 6), 0, 'a 12-seater');
 	assert.equal(Money.forPart('十二人', 6), 0, 'twelve, not two');
+	// what a thing holds, not who it's for (step 4 re-audit L1)
+	assert.equal(Money.forPart('Parking, for 2-hour stays', 6), 0, 'a hyphenated span');
+	assert.equal(Money.forPart('for 2-hour parking', 6), 0, 'a hyphenated span first');
+	assert.equal(Money.forPart('Hotel for 3 rooms', 6), 0, 'rooms');
+	assert.equal(Money.forPart('Museum for 2 tickets', 6), 0, 'tickets');
+	assert.equal(Money.forPart('Hotel 2人房', 6), 0, 'a room for two');
+	assert.equal(Money.forPart('三人间', 6), 0, 'a three-bed room');
+	assert.equal(Money.forPart('火锅 4人份', 6), 0, 'a portion for four');
+	assert.equal(Money.forPart('一人一份', 6), 0, 'one portion each');
+	assert.equal(Money.forPart('5人乘车', 6), 0, "a ride's load");
 	// still part of the group
+	assert.equal(Money.forPart('9人座车 for 5 of us', 6), 5, 'a 9-seater for five of us');
+	assert.equal(Money.forPart('Tour for 3 people', 6), 3);
+	assert.equal(Money.forPart('Ferry for 2 adults', 6), 2);
 	assert.equal(Money.forPart('滑雪课（四人）', 6), 4);
 	assert.equal(Money.forPart('Lesson for 4', 6), 4);
 	assert.equal(Money.forPart('Lesson for 4 people', 6), 4);

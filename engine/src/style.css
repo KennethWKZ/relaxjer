@@ -825,22 +825,9 @@ ul.list li::marker {
 	margin-left: auto;
 	background: var(--paper);
 }
-.away-card details.away-more {
-	background: transparent;
-	border-radius: 0;
-	border-top: 1px solid color-mix(in srgb, var(--rule) 60%, transparent);
-}
-.away-card details.away-more > summary {
-	padding: 0;
-	font-size: var(--fs-sm);
-}
 /* Got it lines up with the rows' text: the link's own padding would push it 12 px in */
 .away-card > .links-row > .mlink {
 	margin-left: -12px;
-}
-.away-card details.away-more > .more-body {
-	margin: 0;
-	padding: 0;
 }
 .now-count {
 	display: flex;
@@ -1664,34 +1651,23 @@ li.stop {
 	margin: 2px 0 0;
 }
 
-/* details */
-details.more {
-	border-radius: var(--r-md);
-	background: var(--paper-2);
+/* a ticket on its own: its name over its steps (several in a day's sheet are folds); after other content (the transit
+   card's lines, a way's best-when) a hairline sets it apart */
+* + .tkt {
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px solid var(--rule);
 }
-details.more > summary {
-	list-style: none;
-	cursor: pointer;
+.tkt-h {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	min-height: 48px;
-	padding: 0 14px;
-	font-weight: 700;
+	margin: 0;
+	font-weight: 750;
 }
-details.more > summary::-webkit-details-marker {
-	display: none;
-}
-details.more > summary .chev {
-	margin-left: auto;
-	transition: transform 200ms var(--ease-out);
+.tkt-h svg.i {
+	flex: none;
 	color: var(--ink-3);
-}
-details.more[open] > summary .chev {
-	transform: rotate(180deg);
-}
-details.more > .more-body {
-	padding: 0 14px 14px;
 }
 
 /* checklist */
@@ -3534,11 +3510,15 @@ html.page-zoomed .map-stage.is-full {
 .tag.pinbtn:active {
 	transform: scale(0.96);
 }
-details.wnote {
+.note.wnote {
+	display: flex;
+	gap: 6px;
 	margin-top: 8px;
 }
-details.wnote .note {
-	margin: 0;
+.note.wnote svg.i {
+	flex: none;
+	margin-top: 0.2em;
+	color: var(--ink-3);
 }
 .wg-n {
 	flex: none;
@@ -4877,6 +4857,27 @@ svg.i.flip {
 }
 .lf.lf-parts > .part-shares {
 	min-width: 0;
+}
+/* the day's total box: a part a line, its home figure after it, or under it when the line is full (step 4 re-audit M3) */
+.part-shares.is-rows {
+	display: grid;
+	gap: 2px;
+}
+.part-shares.is-rows > .pshare-sep {
+	display: none;
+}
+.pshare-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: 6px;
+}
+.total .each .pshare-row > .rm-i {
+	margin-left: 0;
+}
+.pshare-est {
+	color: var(--ink-3);
+	font-size: var(--fs-sm);
 }
 .total .each .rm-i {
 	white-space: nowrap;

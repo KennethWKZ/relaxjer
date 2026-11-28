@@ -244,6 +244,11 @@ test.describe('the Sapporo demo’s split day', { tag: '@demo' }, () => {
 		}
 		await (await show(page, `#d3 [data-part="${t.part}"]`)).click();
 		await expect(page.locator(`#${t.part} .total .each .pshare`)).toHaveText([SKI, ONSEN]);
+		// each part's share in the home currency too, as a single figure has it, and the day's estimate said (step 4 re-audit M3)
+		const each = page.locator(`#${t.part} .total .each`);
+		await expect(each.locator('.rm-i')).toHaveCount(2);
+		for (const r of await each.locator('.rm-i').allInnerTexts()) expect(r).toMatch(/^≈ [A-Z]{2,3} [\d,]+(–[\d,]+)?$/);
+		await expect(each).toContainText('(est.)');
 	});
 
 	test('in Chinese too: 4 人滑雪, 2 人泡汤', async ({ page }) => {
