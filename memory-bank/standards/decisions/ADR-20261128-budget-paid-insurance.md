@@ -113,3 +113,12 @@ The insurance sheet is glance first too: each policy one line (who runs it, the 
 first number to call as the big Call and WhatsApp buttons, in sight without scrolling; what it covers, the other
 numbers and the app with its notes fold under it, shut; what to keep for a claim is a fold of events, one line each,
 its list on a tap.
+
+## Amendment 2026-11-28
+
+The insurance sheet's buttons say what they do, not the number (Kenneth, the same day): Call (致电) with the phone glyph
+and WhatsApp with its own, beside each other, under the row's label that says who answers (the 24-hour line, the charter
+company). The number stays in the `tel:` and `wa.me` link and in each button's accessible name ("Call the 24-hour
+emergency line: +1 …"), so a screen reader reads it and a long-press shows it. A printed number was the longest thing on
+the card, pushed WhatsApp onto its own line at 390 px, and told the group nothing the label didn't; nobody dials it by
+hand when the button dials it.

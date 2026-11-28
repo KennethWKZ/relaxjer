@@ -119,11 +119,14 @@ function topParts() {
 const insPolicies = () => (typeof INSURANCE !== 'undefined' && INSURANCE && Array.isArray(INSURANCE.policies) ? INSURANCE.policies : []);
 const telHref = (t) => String(t).replace(/[^\d+]/g, '');
 function insuranceHTML() {
+	// the buttons say what they do, not the number (Kenneth, 2026-11-28): the row's label says who answers; the number
+	// stays in the link and in the button's name, so a screen reader and a long-press still give it
 	const wa = (c) =>
 		c.wa
-			? `<a class="ins-wa" href="https://wa.me/${telHref(c.wa).replace('+', '')}" target="_blank" rel="noopener">${icon('chat')}<span>WhatsApp</span></a>`
+			? `<a class="ins-wa" href="https://wa.me/${telHref(c.wa).replace('+', '')}" target="_blank" rel="noopener" aria-label="${esc(Z(`WhatsApp ${L(c.label)}：${c.wa}`, `WhatsApp ${L(c.label)}: ${c.wa}`))}">${icon('chat')}<span>WhatsApp</span></a>`
 			: '';
-	const call = (c) => `<a class="go-btn ins-tel" href="tel:${telHref(c.tel)}">${icon('phone')}<span>${esc(c.tel)}</span></a>`;
+	const call = (c) =>
+		`<a class="go-btn ins-tel" href="tel:${telHref(c.tel)}" aria-label="${esc(Z(`致电${L(c.label)}：${c.tel}`, `Call ${L(c.label)}: ${c.tel}`))}">${icon('phone')}<span>${Z('致电', 'Call')}</span></a>`;
 	// a number to call: its label and when, then the call and WhatsApp buttons, 44 px each
 	const contact = (c) =>
 		`<div class="ins-c"><span class="ins-c-t"><b>${esc(L(c.label))}</b>${c.when ? `<small>${esc(L(c.when))}</small>` : ''}</span><span class="ins-c-a">${call(c)}${wa(c)}</span></div>`;

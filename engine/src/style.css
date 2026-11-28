@@ -9059,7 +9059,6 @@ details.bd-row > summary:focus-visible {
 	}
 }
 .ins-tel span {
-	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 

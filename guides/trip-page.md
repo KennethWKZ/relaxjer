@@ -121,8 +121,9 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   the forecast, nothing after. One line each: a long name ends in "…", never the forecast. The full route is on the day.
 - **Bookings and info:** tiles for the flights (a sheet with both) and, going to their own views, the airport, entry,
   the checklist and the budget; and **Insurance** when the trip has a policy (More has the same tiles). Each policy is
-  one line (who runs it, the plan, the dates, who it covers) and its first number to call, a big Call button and
-  WhatsApp where there is one, in sight as the sheet opens; what it covers, the other numbers and its app fold under it,
+  one line (who runs it, the plan, the dates, who it covers) and its first number to call: who answers, then a big
+  Call button and WhatsApp where there is one, in sight as the sheet opens (the buttons don't print the number; a
+  long-press on one shows it, and a screen reader reads it); what it covers, the other numbers and its app fold under it,
   and what to keep for a claim is a fold of events (a flight delay, luggage, a doctor), one line each, its list on a
   tap. The page never holds anyone's ID number, address or birth date.
 - **Trip facts** (a fold): the dates, the group and the planner's other facts.

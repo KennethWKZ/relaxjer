@@ -189,6 +189,16 @@ test('the Insurance tile shows only when the trip has a policy; the first number
 	await expect(first).toBeVisible();
 	await expect(first).toBeInViewport();
 	expect(await tall(first), 'a 44 px target').toBeGreaterThanOrEqual(44);
+	// the buttons say what they do, not the number; the number is in the link and the button's name (Kenneth, 2026-11-28).
+	// Its words as written (textContent): the buttons in shut folds aren't drawn, so they have no rendered text yet
+	const digits = (t) => (t.match(/\d/g) || []).length;
+	for (const a of await s.locator('a[href^="tel:"], a[href*="wa.me"]').all()) {
+		const shown = await a.evaluate((e) => e.textContent);
+		expect(digits(shown), `"${shown}" prints no number`).toBe(0);
+		expect(shown.trim()).toMatch(/^(Call|致电|WhatsApp)$/);
+		const num = (await a.getAttribute('href')).replace(/\D/g, '');
+		expect((await a.getAttribute('aria-label')).replace(/\D/g, ''), 'the number is in its name').toContain(num);
+	}
 	// the rest waits in folds, all shut
 	const folds = s.locator('details.sfold');
 	expect(await folds.evaluateAll((ds) => ds.filter((d) => d.open).length), 'every fold shut').toBe(0);
