@@ -1011,3 +1011,54 @@ test('Reach: a walk under 1.2 km, the metro when both ends have a station, a dri
 	assert.equal(Reach.reach({ km: null }), null);
 	assert.equal(Reach.WALK_KM, 1.2);
 });
+
+// ADR-20261128-map-trip-area: the trip's area is its places' box and a margin; a phone outside it is far, and the map
+// stays on the trip. Synthetic boxes, the size of a city trip and of a road trip
+test("Fit: the trip's area, how far a point is from it, and a day's box", () => {
+	const city = [121.18, 24.95, 121.9, 25.22]; // about 72 × 30 km
+	const road = [140.9, 42.7, 142.55, 43.82]; // about 135 × 125 km
+	assert.equal(Fit.areaMargin(city), Fit.AREA_MIN, 'a small box keeps the least margin');
+	assert.ok(Fit.areaMargin(road) > Fit.AREA_MIN && Fit.areaMargin(road) < Fit.AREA_MAX, 'a wide one a quarter of its diagonal');
+	assert.equal(Fit.areaMargin([0, 0, 40, 40]), Fit.AREA_MAX, 'never more than the most');
+	assert.equal(Fit.toBox({ lat: 25.05, lng: 121.5 }, city), 0, 'inside the box: 0');
+	assert.equal(Fit.outsideArea({ lat: 25.05, lng: 121.5 }, city), false);
+	// a point 15 km past the box's east edge is still in the area; one 3,000 km away is far
+	assert.equal(Fit.outsideArea({ lat: 25.05, lng: 122.05 }, city), false, 'just past the edge, inside the margin');
+	assert.equal(Fit.outsideArea({ lat: 3.139, lng: 101.6869 }, city), true, 'another country');
+	assert.ok(Math.abs(Fit.toBox({ lat: 3.139, lng: 101.6869 }, city) - 3150) < 150, 'measured to the box, not its middle');
+	assert.equal(Fit.outsideArea({ lat: 25, lng: 121 }, null), null, 'no box: no answer, the caller keeps its own rule');
+	assert.equal(Fit.outsideArea({ lat: NaN, lng: 121 }, city), null);
+	// a far distance as the page says it
+	assert.equal(Fit.roundKm(5283), 5300);
+	assert.equal(Fit.roundKm(12345), 12000);
+	assert.equal(Fit.roundKm(437), 440);
+	assert.equal(Fit.roundKm(42.4), 42);
+	assert.equal(Fit.roundKm(0), 0);
+	// a day's box: its stops, nothing else; none without any
+	assert.deepEqual(
+		Fit.boxOf([
+			{ lat: 25.1, lng: 121.5 },
+			{ lat: 25.13, lng: 121.52 },
+			{ lat: null, lng: 121 },
+		]),
+		[121.5, 25.1, 121.52, 25.13],
+	);
+	assert.equal(Fit.boxOf([]), null);
+});
+
+// a coupon's card shows its best discount only when the coupon prints a percent (its English lines; 折 counts the other
+// way and isn't read), never a made-up one (ADR-20261128-tax-refund, amended)
+test('Tax: a coupon’s best discount, from what it prints', () => {
+	const c = {
+		h: ['外国旅客优惠', 'A tourist discount'],
+		items: [
+			['满 NT$3,000 打 95 折', '5% off from NT$3,000'],
+			['满 NT$10,000 打 93 折', '7% off from NT$10,000'],
+		],
+	};
+	assert.equal(Tax.couponBest(c), 7);
+	assert.equal(Tax.couponBest({ h: ['10% 折扣', '10% off everything'] }), 10, 'the offer line counts too');
+	assert.equal(Tax.couponBest({ items: [['满 ¥5,000 减 ¥500', '¥500 off from ¥5,000']] }), null, 'an amount off: no percent');
+	assert.equal(Tax.couponBest({ items: [['打 95 折', '']] }), null, 'Chinese 折 alone is not read');
+	assert.equal(Tax.couponBest(null), null);
+});

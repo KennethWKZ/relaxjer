@@ -68,3 +68,54 @@ export function fitDays(place, days) {
 	const best = rows.filter((r) => r.ok).sort((a, b) => band(a.km) - band(b.km) || b.roomy - a.roomy || a.km - b.km)[0] || null;
 	return { rows, best, far: !!best && band(best.km) === BANDS.length };
 }
+
+/* The trip's area on the map (ADR-20261128-map-trip-area): the box around every place the trip has (GEO.bbox, [west,
+   south, east, north]) grown by a margin. A point outside it is far: the phone still at home, a stopover, anywhere the
+   trip never goes. Far, the map keeps to the trip's area and says how far away the phone is, its locate button stays
+   put, and near me counts from where the plan has the group. */
+const okBox = (b) => Array.isArray(b) && b.length === 4 && b.every((v) => Number.isFinite(v)) && b[2] >= b[0] && b[3] >= b[1];
+const okLL = (p) => !!p && Number.isFinite(p.lat) && Number.isFinite(p.lng);
+
+/** the margin around the box, in km: a quarter of its diagonal, never under AREA_MIN (a day out of town, the airport
+ *  past the city's edge) nor over AREA_MAX (a road trip's box is wide enough already) */
+export const AREA_MIN = 25;
+export const AREA_MAX = 80;
+export function areaMargin(bbox) {
+	if (!okBox(bbox)) return AREA_MIN;
+	const diag = distKm({ lat: bbox[1], lng: bbox[0] }, { lat: bbox[3], lng: bbox[2] });
+	return Math.min(AREA_MAX, Math.max(AREA_MIN, diag / 4));
+}
+
+/** km from a point to the box: 0 inside it, else to its nearest edge or corner; null without a box or a position */
+export function toBox(ll, bbox) {
+	if (!okBox(bbox) || !okLL(ll)) return null;
+	const lat = Math.min(Math.max(ll.lat, bbox[1]), bbox[3]);
+	const lng = Math.min(Math.max(ll.lng, bbox[0]), bbox[2]);
+	return distKm(ll, { lat, lng });
+}
+
+/** is the point outside the trip's area (the box and its margin)? null when the trip has no box or the point no
+ *  position: the caller keeps its own rule then */
+export function outsideArea(ll, bbox) {
+	const k = toBox(ll, bbox);
+	return k == null ? null : k > areaMargin(bbox);
+}
+
+/** a long distance as the page says it: to two figures from 1,000 km ("5,300"), to the ten below, the km below 100;
+ *  never more exact than a straight line deserves */
+export function roundKm(k) {
+	if (!(k > 0)) return 0;
+	if (k < 100) return Math.round(k);
+	if (k < 1000) return Math.round(k / 10) * 10;
+	const step = 10 ** (Math.floor(Math.log10(k)) - 1);
+	return Math.round(k / step) * step;
+}
+
+/** the box around some points, [west, south, east, north], or null without any */
+export function boxOf(points) {
+	const ps = (points || []).filter(okLL);
+	if (!ps.length) return null;
+	const lats = ps.map((p) => p.lat);
+	const lngs = ps.map((p) => p.lng);
+	return [Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)];
+}

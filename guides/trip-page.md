@@ -46,9 +46,14 @@ two of them seniors.
   or in the browser, like an app's: **Today** (its calendar shows today's date) opens Now and Next and the week;
   **Days** opens a list of every day, one line each (its date and weekday, Day number, short name and forecast, today
   flagged and the day you're on lit), with one day open showing its stops one line each and "Open Day N": the day on
-  screen, else today (before the trip the first day; after it none). A tap on another day opens it in place; **Map** opens the map; **More** opens Food and Toilets nearby, every
-  other part of the plan (Airport, Entry, Optional, Wishlist, Food, Budget, Weather, Checklist, Priorities: whatever the
-  trip has), then the settings: the theme, the snow's pause (in a look with a sky), which maps app opens, the Group sync
+  screen, else today (before the trip the first day; after it none). A tap on another day opens it in place; **Map** opens the map; **More** lists everything the trip
+  has, each only when the trip has it: **Near me** as tiles that use your location (Food, Toilets, and Refill, Drinks
+  and Sit down when the trip has places of that kind; each opens near me on its kind); **Bookings and info**, the same
+  tiles as Today's in the same order with tonight's hotel among them (Flights, Airport, Entry, Hotel, Checklist,
+  Budget, Tax refund, Insurance), each opening what Today's opens (the very sheet, and Back closes it); **Trip info**,
+  the rest of the plan as rows (Optional, the shop lists, Wishlist, Food & drinks, Weather, Priorities, Cash & cards,
+  Trip facts); with group sync, **Recently removed or skipped** and how many, into the Group sync sheet; then the
+  settings: the theme, the snow's pause (in a look with a sky), which maps app opens, the Group sync
   row, Amounts and rate, Location (while it's off), Install, and the reset. The item for what's on screen is lit, in the day's colour on a day.
 - **Lists like a phone's settings.** Days, More, the rail and the Sections menu are all drawn the same way, as an
   iPhone's Settings: rounded cards of full-width rows, one under the other. A row that opens something ends in ›; a
@@ -66,8 +71,8 @@ two of them seniors.
   heading shows its date short, after a calendar mark ("3/15 周一" in Chinese).
 - **The Sections menu** on a computer (the round button at the foot of the screen, there from the first screen of every
   view; it steps aside over the full-screen map, while Search is open, and where it would cover a day's Next day
-  button): on a trip day it opens on Now and Next (before the trip, a countdown), then Food and Toilets nearby, Today,
-  every day, every section, then the same settings as More. On a phone and a tablet the bottom bar's Today, Days and
+  button): on a trip day it opens on Now and Next (before the trip, a countdown), then the Near me tiles, Today, every
+  day, the Bookings and info tiles, the rest of the plan (the map among it), then the same settings as More. On a phone and a tablet the bottom bar's Today, Days and
   More hold all of it.
 - **Amounts and rate** (in More, or the Sections menu on a computer): the same currency choice as the header button, and the rate (1 RM =
   NT$…), the same value as the budget's rate field. Figures follow a new rate as you type it; a rate that isn't a
@@ -82,8 +87,11 @@ two of them seniors.
   screen (a message, the Back pill, the full-screen map's controls) sits above the bottom bar; a sheet opens over it.
 - **Search** (the magnifier) finds any stop, place, note or list item across the whole plan, grouped by section with
   today first. It finds names in the language that isn't on screen, and a Traditional character finds its Simplified
-  form (臺 finds 台). Matches are highlighted on the page, with previous / next and a count; Enter jumps to the first,
-  Esc closes. A jump opens the match's view (and its sheet, when it's in one) and lands it just under the header.
+  form (臺 finds 台). Matches are highlighted on the page, with previous / next and a count; Enter jumps to the first.
+  The **✕** in the field (there while it holds words) clears them, the count and every highlight, and keeps the field
+  ready for a new word. **Done** (or Esc) closes the row and leaves the page plain, no highlight left; the words stay
+  in the field, so opening Search again finds them again. A jump opens the match's view (and its sheet, when it's in
+  one) and lands it just under the header.
 - **Links:** every section, day and card has its own address (`#d3`, `#airport`, `#opt-101`), so a link in the group
   chat opens its view right there. A food, drink, wishlist or optional card opens in a sheet over the page, with "Show in the
   list", whether it's tapped or opened from a shared link.
@@ -112,9 +120,11 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   place and how many, "Maokong Gondola +1 more"), and on the right the forecast's icon and high while the day is inside
   the forecast, nothing after. One line each: a long name ends in "…", never the forecast. The full route is on the day.
 - **Bookings and info:** tiles for the flights (a sheet with both) and, going to their own views, the airport, entry,
-  the checklist and the budget; and **Insurance** when the trip has a policy: who it covers and when, what it covers,
-  its app, the numbers to call (each a big Call button, and WhatsApp where there is one), and what to keep for a claim,
-  by event (a flight delay, luggage, a doctor). The page never holds anyone's ID number, address or birth date.
+  the checklist and the budget; and **Insurance** when the trip has a policy (More has the same tiles). Each policy is
+  one line (who runs it, the plan, the dates, who it covers) and its first number to call, a big Call button and
+  WhatsApp where there is one, in sight as the sheet opens; what it covers, the other numbers and its app fold under it,
+  and what to keep for a claim is a fold of events (a flight delay, luggage, a doctor), one line each, its list on a
+  tap. The page never holds anyone's ID number, address or birth date.
 - **Trip facts** (a fold): the dates, the group and the planner's other facts.
 - **Backups if we have time** (a fold): the rain or tired-day options and optional sights, as chips.
 - **Location:** where the page could use it, a card asks: the first time in full (what it does, that the position
@@ -333,7 +343,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
 - **Food & drinks:** Find food near me, Drinks, Sit and rest, Toilets near me, Refill near me (when the trip has refill
   points), and breakfast and late-night food near the hotel. Near me picks the meal by the clock, lists what's within 2.5 km (else the nearest six), hides what's closed
   today (with a count), and gives the walk and directions. Without location it starts from the plan's current stop or
-  the hotel, and "Start from somewhere else" lets you choose.
+  the hotel, and "Start from somewhere else" lets you choose. Far from the trip (still at home), it starts from there
+  too, and says how far away you are, so nothing is ranked by a distance of thousands of km.
 - **All (全部):** the first tab near me lists every place to eat or drink at once (each meal's food and wishlist food,
   the drinks and rest spots), nearest first, with the wishlist's tag; what's shut right now by its hours is left out and
   counted ("4 closed now"), and a place whose hours can't be read stays in. Once you pick All, this phone opens on it
@@ -354,7 +365,9 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   tablet, or the map in full screen there) they sit in a panel down the map's left, with the map open beside it.
 - **Filters:** one button names what the map shows (all days or one, it opens on today; then the kind, when one is
   picked) and opens a sheet with every day, every kind and an area button for each part of the trip; a tap applies it
-  and closes the sheet. With one day picked, its pins stand out and the other days' stay on the map, quieter. The kinds
+  and closes the sheet. With one day picked, the map frames that day's own stops (not the hotel, nor the wishlist and
+  food around them), as close as street level and clear of the list and the map's buttons, the same on Google's map and
+  the free one; All days frames the trip's area. Its pins stand out and the other days' stay on the map, quieter. The kinds
   are sights, food, wishlist, drinks, rest spots, toilets, refill (a blue drop; outdoor taps shut for the winter aren't
   drawn), metro, bike share and bus. The sheet ends with what the pins
   mean: shape is the type and colour is the day.
@@ -393,7 +406,16 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   live counts.
 - **Full screen**, with one-finger drag and Exit (Back closes it too); search, the filters and the list work there the
   same way. Your live location shows as a dot with an
-  accuracy circle and a heading arrow when you move,.
+  accuracy circle and a heading arrow when you move.
+- **Far from the trip** (still at home, say: outside the box around the trip's places and a margin of 25–80 km), the
+  map stays on the trip and says so in one quiet line over it, "You're about 3,200 km away · the map shows the trip";
+  the locate button says the same instead of flying across the world, and near me counts from where the plan has the
+  group. Once you're there, it uses where you are.
+- **Pinching** on the map zooms the map, never the page. On the home screen the page itself doesn't pinch-zoom (the
+  map and the coupon viewer keep their own zoom, and the phone's text size makes every word bigger); in a browser it
+  still does, for reading. A page zoomed in anyway shows **Back to normal size** at the top over the map, a sheet or the
+  coupon viewer (where the phone keeps its zoom, it says to pinch two fingers together), and the map lets go of two
+  fingers so a pinch out zooms the page back.
 - **All places**, as a list by day, each tapping to its pin: every day one line with its count, the same day open as
   in Days.
 - **If it can't load** (offline, an ad blocker, an old phone), it says why, offers Try again and the hotel in Google
@@ -435,32 +457,38 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   options also show in the home currency, at a rate you can change on the page (in the budget or in More;
   it's remembered, and every figure follows it). The currency button turns that around: the home currency first, the
   trip's original beside or under it.
-- **The budget:** what the group has already paid, in the home currency (≈ where something was converted), and one line
-  for what's still to come and each person's share. Then tiles: **Paid** (each payment, where and when; open one for
-  its booking number), **To pay** (each estimate with each person's share, a balance still due with where it's paid,
-  and anything planned whose price isn't known yet as "price TBD", never counted), **By kind** (transport, car,
-  lodging, food, tickets, activities, insurance, other: one row a kind, biggest first, each with its big icon, its share
-  of the whole, a bar, what's paid and what's still to pay in the home currency, and each person's share; the kinds add
-  up to the totals above, and a row with no kind counts as Other), a chart of each day's costs (estimates dashed,
-  linking to each day) and the cash; then the rate, and a fold with the suggestion, which costs
-  don't shrink with fewer people (cars), the group pot (also in the home currency) and what's not included. A budget
-  with no payment yet shows its estimate total first, as before.
+- **The budget** is a small dashboard. On top, **each person's share** of the whole trip, paid and still to pay, in the
+  home currency and always "about"; under it the group's whole once (and how many rows have no price yet, never
+  counted). One bar shows that whole: what's **paid** solid from the left, what's **still to pay** hatched after it
+  (an estimate), and the end a range could reach as a dashed outline, so a range never looks exact. Under the bar,
+  **Paid** and **To pay** are two lines with their sums and counts; tap one for its rows, a line each (its name and
+  its figure, in the home currency, ≈ where converted), and tap a row for where and when it was paid, its booking
+  number and what the plan wrote. A deposit sits under Paid and its balance under To pay; a row
+  whose price isn't known yet says "Price TBD" where a figure would be. **By kind** ranks transport, car, lodging, food,
+  tickets, activities, insurance and other, biggest first: its icon, one figure and a bar drawn the same way (a row
+  with no kind counts as Other; the kinds add up to the whole). Then two tiles, **By day** (each day's costs, linking
+  to each day) and **Cash & cards**, the rate, and a fold with the suggestion, which costs don't shrink with fewer
+  people (cars), the group pot (also in the home currency) and what's not included.
 - **Cash and cards:** how much shared cash and each person's share of it, what it's for, where cards work, and the
   transit card's top-up.
 - **Tax refund:** the tag (with the minimum spend) on shops that qualify, in the add sheet and the shop box, and a
-  **Tax refund** tile in Today's bookings (the shop box links to it). Its sheet leads with the minimum spend and the
-  deadline, then the rules in short; the shops' **coupons**, each with its offer, its tiers, its last day (or "No end date shown" when the coupon prints none) and its
-  barcode image full width (tap it: full screen on white, sharp, for the cashier to scan; ✕ or Back closes it), one past
-  its last day greyed and folded to "Expired"; **how it works**, step by step; **to a card or in cash**; and **at the
-  airport**, where the customs kiosk and the cash machine are and when, with the customs Wi-Fi and a Copy button for its
-  name and password. The tile's number is how many coupons are still good.
+  **Tax refund** tile in Today's bookings and in More (the shop box links to it). Its sheet leads with the minimum
+  spend and the deadline, then a card for each **coupon** still good: its barcode small, the shop, its best discount
+  (when the coupon prints a percent) and its last day (or "No end date shown"); tap it for full screen on white, sharp,
+  for the cashier to scan (✕ or Back closes it). The rest waits in folds, one line each: **How it works** (the rules in
+  short and the steps), **To a card, or in cash**, **At the airport** (a line for each place, what · where · when, its
+  note on a tap, and the customs Wi-Fi with a Copy button for its name and password), **Coupon terms** (each coupon's
+  tiers and rules; one past its last day greyed and folded to "Expired") and **Sources**. The tile's number is how
+  many coupons are still good.
 
 ## Before you go
 
-- **The checklist:** the entry ticks (the arrival card, registrations) first, then the trip's groups of ticks with
-  notes, due dates and links, and a progress bar. With group sync, a group
-  marked Shared ticks for everyone (bookings, tickets); personal ones (passport, packing) stay on each phone. "Clear my
-  own ticks" leaves the shared ones.
+- **The checklist:** the entry ticks (the arrival card, registrations) first, then the trip's groups of ticks, and a
+  progress bar. Each item is one line: its box, its words and the date it's due by as a small chip (tinted when it's
+  within a week and not ticked yet). An item with a note or a link has a chevron: tap its words to read the note and
+  find the link; tap the box to tick it, which never opens the note. An item with nothing more ticks wherever you tap
+  it. With group sync, a group marked Shared ticks for everyone (bookings, tickets); personal ones (passport, packing)
+  stay on each phone; one line at the foot says which, beside "Clear my own ticks", which leaves the shared ones.
 - **Entry:** a button for the entry ticks (how many are done, leading to the checklist), one for each entry
   rule with its warnings (a tile each), then the sources and the date checked, and, in Taiwan, the visitor lucky
   draw with a calculator for the group (repeat visitors, companions, who can't join, the total in both currencies). Its
@@ -594,6 +622,7 @@ Everything above that isn't listed here is on every page. The fields are in
 | Stops on the way under a long drive, Next while it’s under way                             | `drive-stops.json`, from the data refresh's `drive-stops` step (`pipeline.json` `steps`, after `apply`) for each drive of 90 min or more; the searches come from the country pack's `driveStops` (Japan)                                 |
 | Share my changes and Back to the original plan in a day's ⋯                                | something this phone added or changed (a stop, a skip, a flight time, a push-back); Share only without group sync                                                                                                                        |
 | The map and its pins, Map in the bottom bar                                                | `geo.json` (from the data refresh)                                                                                                                                                                                                       |
+| A day picked on the map framing its own stops; "you're about N km away" when far           | `geo.json`'s places and its `bbox` (the trip's area: the box and a margin of 25–80 km), with each day's `schedule`                                                                                                                       |
 | The forecast                                                                               | the data refresh, for trip days within 16 days (`forecast_spots`, `forecastSpot`)                                                                                                                                                        |
 | Today's route                                                                              | `DAYS[i].route`, with the legs from the data refresh                                                                                                                                                                                     |
 | An option's own route line                                                                 | `route` on a `decide` card's option, same legs as `DAYS[i].route`, with its legs' minutes from the data refresh (`ADR-20261127-decide-option-route`)                                                                                     |

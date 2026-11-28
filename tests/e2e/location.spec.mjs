@@ -130,13 +130,13 @@ test('allowing location from "near me" clears the card at once', async ({ page }
 	await expect(card(page)).toHaveCount(0);
 });
 
-test('far from the trip, "near me" says it counts from the hotel, and the card still goes', async ({ page }) => {
+test('far from the trip, "near me" says how far away and counts from the plan, and the card still goes', async ({ page }) => {
 	await stubGeo(page, 'prompt', { latitude: 3.139, longitude: 101.6869, accuracy: 20 }); // another country
 	await openOn(page, -3);
 	const near = page.locator('#app [data-near]').first();
 	await show(page, near); // its view (food near me) on screen
 	await near.click();
-	await expect(page.locator('#near .near-far')).toContainText('distances start from the hotel');
+	await expect(page.locator('#near .near-far')).toContainText(/km from the trip, so distances count from where the plan has you/);
 	await expect(card(page)).toHaveCount(0);
 });
 

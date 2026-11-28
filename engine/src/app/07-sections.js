@@ -95,16 +95,19 @@ function topParts() {
 			t: ['退税', 'Tax refund'],
 			n: taxCoupons().good.length,
 			sum: taxSum(),
+			noSum: true, // the sheet leads with the same facts, once (the minimum spend, the coupons)
 			body: taxSheetHTML(),
 			fill: () => taxSheetHTML(), // drawn when it opens: the coupons' images arrive after the first draw (imgLoad)
 		},
 		insPolicies().length && {
 			key: 'ins',
 			icon: 'shield',
-			h: ['旅游保险', 'Travel insurance'],
+			// the sheet's name is the tile's: it holds every policy (a charter's passenger cover too), each under its own name
+			h: ['保险', 'Insurance'],
 			t: ['保险', 'Insurance'],
 			n: insPolicies().length > 1 ? insPolicies().length : 0,
 			sum: sumB([...new Set(insPolicies().map((p) => p.insurer))].map(esc).join(Z('、', ', '))),
+			noSum: true, // each policy says who runs it on its own line
 			body: insuranceHTML(),
 		},
 	].filter(Boolean);
@@ -116,32 +119,46 @@ function topParts() {
 const insPolicies = () => (typeof INSURANCE !== 'undefined' && INSURANCE && Array.isArray(INSURANCE.policies) ? INSURANCE.policies : []);
 const telHref = (t) => String(t).replace(/[^\d+]/g, '');
 function insuranceHTML() {
+	const wa = (c) =>
+		c.wa
+			? `<a class="ins-wa" href="https://wa.me/${telHref(c.wa).replace('+', '')}" target="_blank" rel="noopener">${icon('chat')}<span>WhatsApp</span></a>`
+			: '';
+	const call = (c) => `<a class="go-btn ins-tel" href="tel:${telHref(c.tel)}">${icon('phone')}<span>${esc(c.tel)}</span></a>`;
+	// a number to call: its label and when, then the call and WhatsApp buttons, 44 px each
 	const contact = (c) =>
-		`<div class="ins-c"><span class="ins-c-t"><b>${esc(L(c.label))}</b>${c.when ? `<small>${esc(L(c.when))}</small>` : ''}</span><span class="ins-c-a"><a class="go-btn ins-tel" href="tel:${telHref(c.tel)}">${icon('phone')}<span>${esc(c.tel)}</span></a>${
-			c.wa
-				? `<a class="ins-wa" href="https://wa.me/${telHref(c.wa).replace('+', '')}" target="_blank" rel="noopener">${icon('chat')}<span>WhatsApp</span></a>`
-				: ''
-		}</span></div>`;
+		`<div class="ins-c"><span class="ins-c-t"><b>${esc(L(c.label))}</b>${c.when ? `<small>${esc(L(c.when))}</small>` : ''}</span><span class="ins-c-a">${call(c)}${wa(c)}</span></div>`;
 	const site = (s) => (SITES[s] ? SITES[s].url : s);
-	const policy = (p) => `<article class="ins-card">
+	const policy = (p) => {
+		const cs = p.contacts || [];
+		// one line: who runs it and the plan, the dates, who it covers
+		const line = [
+			esc(p.insurer),
+			p.plan && esc(L(p.plan)),
+			p.from && keepRanges(esc(p.to && p.to !== p.from ? Time.rangeLabel(p.from, p.to, lang) : dateLabel(p.from))),
+			p.who && esc(L(p.who)),
+		]
+			.filter(Boolean)
+			.join(' · ');
+		const app = [
+			p.app ? `<p class="ins-line">${icon('install')}<span><b>${esc(p.app.name)}</b>${p.app.note ? ` · ${esc(L(p.app.note))}` : ''}</span></p>` : '',
+			p.note ? `<p class="note">${fmt(p.note)}</p>` : '',
+			p.site ? `<div class="links-row">${ext(site(p.site), Z('保险公司网站', "The insurer's site"))}</div>` : '',
+		].join('');
+		return `<article class="ins-card">
       <p class="ins-name">${icon('shield')}<b>${fmt(p.name)}</b></p>
-      <p class="ins-by">${esc(p.insurer)}${p.plan ? ` · ${esc(L(p.plan))}` : ''}</p>
-      ${p.who ? `<p class="ins-line">${icon('users')}<span>${esc(L(p.who))}</span></p>` : ''}
-      ${p.from ? `<p class="ins-line">${icon('calendar')}<span>${esc(p.to && p.to !== p.from ? Time.rangeLabel(p.from, p.to, lang) : dateLabel(p.from))}</span></p>` : ''}
-      ${p.covers && p.covers.length ? `<ul class="ins-covers">${p.covers.map((c) => `<li>${icon('check')}<span>${esc(L(c))}</span></li>`).join('')}</ul>` : ''}
-      ${p.note ? `<p class="note">${fmt(p.note)}</p>` : ''}
-      ${p.contacts && p.contacts.length ? `<div class="ins-contacts">${p.contacts.map(contact).join('')}</div>` : ''}
-      ${p.app ? `<p class="ins-line">${icon('install')}<span><b>${esc(p.app.name)}</b>${p.app.note ? ` · ${esc(L(p.app.note))}` : ''}</span></p>` : ''}
-      ${p.site ? `<div class="links-row">${ext(site(p.site), Z('保险公司网站', "The insurer's site"))}</div>` : ''}
+      <p class="ins-by">${line}</p>
+      ${cs.length ? `<div class="ins-contacts">${contact(cs[0])}</div>` : ''}
+      ${sheetFold('if-covers', 'check', Z('保什么', 'What it covers'), (p.covers || []).length, p.covers && p.covers.length ? `<ul class="ins-covers">${p.covers.map((c) => `<li>${icon('check')}<span>${esc(L(c))}</span></li>`).join('')}</ul>` : '')}
+      ${sheetFold('if-more', 'phone', Z('其他电话', 'Other numbers'), cs.length - 1, cs.length > 1 ? `<div class="ins-contacts">${cs.slice(1).map(contact).join('')}</div>` : '')}
+      ${sheetFold('if-app', 'install', Z('App 和说明', 'The app and notes'), 0, app)}
     </article>`;
+	};
 	const claims = (typeof INSURANCE !== 'undefined' && INSURANCE.claims) || [];
-	return `<div class="stack">${insPolicies().map(policy).join('')}</div>${
-		claims.length
-			? `<h4 class="ins-h">${icon('list')}${Z('理赔要留的文件', 'Keep these for a claim')}</h4>${claims.map((g) => `<div class="ins-claim"><p class="ins-claim-h">${esc(L(g.h))}</p>${list(g.items)}</div>`).join('')}`
-			: ''
-	}`;
+	// what to keep for a claim: an event a line, its list on a tap
+	const claim = (g) =>
+		`<details class="ins-claim" data-keep-shut><summary><span>${esc(L(g.h))}</span><span class="fold-n">${(g.items || []).length}</span>${icon('chev', 'chev')}</summary>${list(g.items || [])}</details>`;
+	return `<div class="stack">${insPolicies().map(policy).join('')}</div>${sheetFold('if-claims', 'list', Z('理赔要留什么', 'Keep these for a claim'), claims.length, claims.length ? claims.map(claim).join('') : '')}`;
 }
-
 // forecast from scripts/resync.py (Open-Meteo), for the part of Taiwan that day is in
 const FC = window.FORECAST || null;
 // which forecast spot a day reads: the day's `forecastSpot`, else the trip's
@@ -566,13 +583,13 @@ function taxSum() {
 		.filter(Boolean)
 		.join(' · ');
 }
-function couponHTML(c, gone) {
+function couponHTML(c, gone, noImg) {
 	const shop = esc(lbl(c.shop));
 	// a coupon that prints no end date never runs out, and says so rather than show a made-up one
-	const until = `<span class="coupon-until">${esc(c.until ? Z(`${dateLabel(c.until)} 前有效`, `until ${dateLabel(c.until)}`) : Z('没写有效期', 'No end date shown'))}</span>`;
+	const until = `<span class="coupon-until">${esc(couponUntil(c))}</span>`;
 	const rules = !c.rules ? '' : Array.isArray(c.rules[0]) ? list(c.rules) : `<p class="note">${fmt(c.rules)}</p>`;
 	const img =
-		c.img && COUPON_FILES[c.img]
+		c.img && COUPON_FILES[c.img] && !noImg
 			? `<button type="button" class="coupon-img" data-coupon="${esc(c.img)}" aria-label="${esc(Z(`${lbl(c.shop)}的优惠券：全屏给店员扫`, `${lbl(c.shop)} coupon: full screen for the cashier`))}"><img src="${couponSrc(c.img)}" data-img="${esc(c.img)}" alt="${esc(Z(`${lbl(c.shop)}优惠券和条码`, `${lbl(c.shop)} coupon and its barcode`))}" decoding="async"></button><p class="xsmall muted coupon-tip">${icon('expand')}<span>${Z('点图片全屏，给店员扫条码', 'Tap it for full screen, for the cashier to scan')}</span></p>`
 			: '';
 	const where = c.place && PLACES[c.place] ? `<div class="links-row">${placeLinks(c.place, { noDriver: true })}</div>` : '';
@@ -581,54 +598,87 @@ function couponHTML(c, gone) {
 		? `<details class="coupon is-gone" data-coupon-id="${esc(c.id)}" data-keep-shut><summary><span class="coupon-shop">${icon('ticket')}<b>${shop}</b></span><span class="coupon-badge">${Z('已过期', 'Expired')}</span>${icon('chev', 'chev')}</summary><div class="coupon-b">${body}</div></details>`
 		: `<article class="coupon" data-coupon-id="${esc(c.id)}"><p class="coupon-shop">${icon('ticket')}<b>${shop}</b>${until}</p>${body}</article>`;
 }
+const couponUntil = (c) => (c.until ? Z(`${dateLabel(c.until)} 前有效`, `until ${dateLabel(c.until)}`) : Z('没写有效期', 'No end date shown'));
+/** a good coupon as a card at the top of the sheet: its barcode small, the shop, its best discount (only when it prints
+ *  a percent: Tax.couponBest) and its last day. With a barcode it's a button that opens the full-screen viewer for the
+ *  cashier, as the big image did; its tiers and rules wait in the Coupon terms fold */
+function couponCard(c) {
+	const best = Tax.couponBest(c);
+	const inner = `<span class="cc-t"><b>${esc(lbl(c.shop))}</b>${best ? `<span class="cc-best">${Z(`最多 ${best}%`, `up to ${best}% off`)}</span>` : ''}<small>${esc(couponUntil(c))}</small></span>`;
+	return c.img && COUPON_FILES[c.img]
+		? `<button type="button" class="coupon-card" data-coupon="${esc(c.img)}" aria-label="${esc(Z(`${lbl(c.shop)}的优惠券：全屏给店员扫`, `${lbl(c.shop)} coupon: full screen for the cashier`))}"><span class="cc-img"><img src="${couponSrc(c.img)}" data-img="${esc(c.img)}" alt="" decoding="async"></span>${inner}${icon('expand', 'cc-x')}</button>`
+		: `<div class="coupon-card">${inner}</div>`;
+}
+/** a part of a sheet that waits behind a tap (ADR-20261128-progressive-disclosure, amended): a fold, one line with its
+ *  icon, its words, a count when it holds a list, and a chevron; shut every time the sheet opens (data-keep-shut keeps
+ *  partOpen from opening a lone one) */
+const sheetFold = (cls, ic, h, n, body) =>
+	body
+		? `<details class="fold sfold ${cls}" data-keep-shut><summary class="fold-h"><h4>${icon(ic)}<span>${h}</span></h4>${n ? `<span class="fold-n">${n}</span>` : ''}${icon('chev', 'chev')}</summary><div class="fold-body">${body}</div></details>`
+		: '';
+/* the tourist tax refund's sheet, glance first (ADR-20261128-tax-refund, amended): on top, one box with the minimum spend
+   and the deadline, and the coupons still good as cards that open full screen for the cashier. The rest waits in folds,
+   shut until tapped: how it works (the rules in short, the steps, which shops), to a card or in cash, at the airport (a
+   line a place, its note on a tap, and the customs Wi-Fi), the coupons' terms, and where it comes from. Nothing is
+   dropped, only folded */
 function taxSheetHTML() {
 	const T = TAX;
 	const { good, gone } = taxCoupons();
-	const sec = (ic, h, body) => (body ? `<h4 class="tax-h">${icon(ic)}<span>${esc(h)}</span></h4>${body}` : '');
 	const ar = T.airport && typeof T.airport === 'object' ? T.airport : null;
 	const wifi = ar && ar.wifi && ar.wifi.ssid ? ar.wifi : null;
 	const copyBtn = (text, what) =>
 		`<button type="button" class="mlink tax-copy" data-copy-text="${esc(text)}" aria-label="${esc(Z(`复制${what}`, `Copy the ${what}`))}">${icon('copy')}<span>${Z('复制', 'Copy')}</span></button>`;
-	const places =
-		ar && Array.isArray(ar.rows) && ar.rows.length
-			? `<div class="tax-places">${ar.rows
-					.map(
-						(r) =>
-							`<div class="tax-place"><p class="tax-what"><b>${fmt(r.what)}</b></p>${r.where ? `<p class="tax-line">${icon('pin')}<span>${fmt(r.where)}</span></p>` : ''}${r.when ? `<p class="tax-line">${icon('clock')}<span>${fmt(r.when)}</span></p>` : ''}${r.note ? `<p class="note">${fmt(r.note)}</p>` : ''}</div>`,
-					)
-					.join('')}</div>`
-			: '';
+	const rows = ar && Array.isArray(ar.rows) ? ar.rows : [];
+	// a place at the airport, one line: what · where · when; its note on a tap
+	const place = (r) => {
+		const line = `<span class="tax-pl"><b>${fmt(r.what)}</b>${r.where ? `<span>${fmt(r.where)}</span>` : ''}${r.when ? `<span>${icon('clock')}${fmt(r.when)}</span>` : ''}</span>`;
+		return r.note
+			? `<details class="tax-place"><summary>${line}${icon('chev', 'chev')}</summary><p class="note">${fmt(r.note)}</p></details>`
+			: `<div class="tax-place"><div class="tax-ps">${line}</div></div>`;
+	};
 	const wf = wifi
 		? `<div class="tax-wifi"><p class="tax-what">${icon('wifi')}<b>${Z('海关 Wi-Fi', 'Customs Wi-Fi')}</b></p><p class="tax-wf"><span>${Z('名称', 'Network')}</span><code>${esc(wifi.ssid)}</code>${copyBtn(wifi.ssid, Z('名称', 'network name'))}</p>${wifi.pass ? `<p class="tax-wf"><span>${Z('密码', 'Password')}</span><code>${esc(wifi.pass)}</code>${copyBtn(wifi.pass, Z('密码', 'password'))}</p>` : ''}${wifi.note ? `<p class="note">${fmt(wifi.note)}</p>` : ''}</div>`
 		: '';
+	const steps = Array.isArray(T.steps) && T.steps.length ? T.steps : [];
+	const how = [
+		Array.isArray(T.list) && T.list.length ? list(T.list) : '',
+		steps.length ? `<ol class="tax-steps">${steps.map((x) => `<li>${fmt(x)}</li>`).join('')}</ol>` : '',
+		T.shops ? `<p class="small">${fmt(T.shops)}</p>` : '',
+	].join('');
+	const methods = Array.isArray(T.methods) && T.methods.length ? T.methods : [];
+	const src = [T.note ? `<p class="small">${fmt(T.note)}</p>` : '', T.src ? `<p class="small">${icon('info')} ${fmt(T.src)}</p>` : ''].join('');
 	return [
 		trsMin() || T.deadline
 			? `<div class="tax-lead">${trsMin() ? `<p class="tax-key">${icon('money')}<span>${Z(`同一天、同一家店满 <b>${trsMin()}</b>`, `<b>${trsMin()}</b> or more in one shop, on one day`)}</span></p>` : ''}${T.deadline ? `<p class="tax-key">${icon('calendar')}<span>${fmt(T.deadline)}</span></p>` : ''}</div>`
 			: '',
-		Array.isArray(T.list) && T.list.length ? list(T.list) : '',
-		sec(
-			'ticket',
-			Z('优惠券', 'Coupons'),
-			good.length || gone.length
-				? `<div class="coupons">${good.map((c) => couponHTML(c, false)).join('')}${gone.map((c) => couponHTML(c, true)).join('')}</div>`
-				: '',
-		),
-		sec(
-			'list',
-			Z('怎么退', 'How it works'),
-			Array.isArray(T.steps) && T.steps.length ? `<ol class="tax-steps">${T.steps.map((x) => `<li>${fmt(x)}</li>`).join('')}</ol>` : '',
-		),
-		sec(
+		good.length ? `<div class="coupon-cards">${good.map(couponCard).join('')}</div>` : '',
+		sheetFold('tax-how', 'list', Z('怎么退', 'How it works'), steps.length, how),
+		sheetFold(
+			'tax-ways',
 			'card',
 			Z('退到卡，还是领现金', 'To a card, or in cash'),
-			Array.isArray(T.methods) && T.methods.length
-				? `<div class="tiers">${T.methods.map((m) => `<div class="tier"><p class="tier-h">${fmt(m.h)}</p>${list(m.items || [])}${m.note ? `<p class="note">${fmt(m.note)}</p>` : ''}</div>`).join('')}</div>`
+			methods.length,
+			methods.length
+				? `<div class="tiers two">${methods.map((m) => `<div class="tier"><p class="tier-h">${fmt(m.h)}</p>${list(m.items || [])}${m.note ? `<p class="note">${fmt(m.note)}</p>` : ''}</div>`).join('')}</div>`
 				: '',
 		),
-		sec('plane', ar && ar.h ? lbl(ar.h) : Z('在机场', 'At the airport'), places + wf),
-		T.shops ? `<p class="small">${fmt(T.shops)}</p>` : '',
-		T.note ? `<p class="xsmall muted">${fmt(T.note)}</p>` : '',
-		T.src ? `<p class="xsmall muted">${icon('info')} ${fmt(T.src)}</p>` : '',
+		sheetFold(
+			'tax-air',
+			'plane',
+			esc(ar && ar.h ? lbl(ar.h) : Z('在机场', 'At the airport')),
+			rows.length,
+			rows.length || wf ? `<div class="tax-places">${rows.map(place).join('')}</div>${wf}` : '',
+		),
+		sheetFold(
+			'tax-terms',
+			'ticket',
+			Z('优惠券细则', 'Coupon terms'),
+			good.length + gone.length,
+			good.length || gone.length
+				? `<div class="coupons">${good.map((c) => couponHTML(c, false, true)).join('')}${gone.map((c) => couponHTML(c, true)).join('')}</div>`
+				: '',
+		),
+		sheetFold('tax-src', 'info', Z('来源', 'Sources'), 0, src),
 	].join('');
 }
 // which days suit coming back with bags of shopping
@@ -1598,7 +1648,7 @@ function secMap() {
 					)
 						.map(
 							(d) =>
-								`<button type="button" class="seg-btn dayf" data-filter="${d.id}" style="${colorVars(d.c)}" aria-pressed="${d === fd}">Day ${d.n} · ${+d.date.slice(8)} ${esc(L(d.dow))}</button>`,
+								`<button type="button" class="seg-btn dayf" data-filter="${d.id}" style="${colorVars(d.c)}" aria-pressed="${d === fd}">Day ${d.n} · ${+d.date.slice(8)} ${esc(Z(`周${d.dow[0]}`, d.dow[1]))}</button>`,
 						)
 						.join('')}</div>
           <p class="sub-h" id="mapfilt-c">${Z('看哪一类', 'Show')}</p>

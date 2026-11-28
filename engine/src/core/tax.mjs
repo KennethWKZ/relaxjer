@@ -13,6 +13,17 @@ export function couponsOn(coupons, today) {
 	return { good: list.filter((c) => !expired(c.until, today)), gone: list.filter((c) => expired(c.until, today)) };
 }
 
+/** a coupon's best discount, as a whole percent, for its card in the sheet: the biggest "N%" its tiers or its offer
+ *  print in English (the trip writes each line as [zh, en]; Chinese 折 counts the other way, so it isn't read), or null
+ *  when none prints one (an amount off, a gift): the card then shows no figure rather than a made-up one */
+export function couponBest(c) {
+	if (!c || typeof c !== 'object') return null;
+	const en = (x) => (Array.isArray(x) ? String(x[1] ?? '') : typeof x === 'string' ? x : '');
+	const lines = [...(Array.isArray(c.items) ? c.items : []), c.h].map(en);
+	const pcts = lines.flatMap((t) => [...t.matchAll(/(\d{1,2}(?:\.\d+)?)\s?%/g)].map((m) => +m[1])).filter((n) => n > 0 && n < 100);
+	return pcts.length ? Math.max(...pcts) : null;
+}
+
 /** should the coupon viewer turn this image a quarter turn? Only a landscape image (wider than tall, a barcode strip) on
  *  a portrait screen, so it fills the phone's long edge without the reader turning the phone; a portrait image, a square
  *  one, or a phone already held sideways keeps it upright */

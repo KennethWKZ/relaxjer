@@ -145,3 +145,17 @@ then Amounts and rate on a card of its own, then Install and the reset row last.
 opening where the phone can install (a repeated hint); from the next opening Install is a row in More's settings, and
 the header holds the name, Search, the theme (600 px and up), the currency and the language. More's settings also hold
 Location while it's off, the location ask's home once it's put away.
+
+## Amendment 2026-11-28
+
+More lists everything the trip has, glance first (Kenneth, the same day: Tax refund, Insurance, Flights, Refill, Cash &
+cards, the shop lists and the trip's facts were only in Today or inside a section). Top to bottom: **Near me** as kind
+tiles that act (food, toilets, and water refill, drinks and a seat when the trip has places of that kind), under one
+heading that says they use the location, so the row fits a phone in both languages; **Bookings and info** as Today's own
+tiles in Today's order (Flights, Airport, Entry, the hotel, Checklist, Budget, Tax refund, Insurance; each only when the
+trip has it), each going where Today's goes: a view, or the very sheet Today opens, by its address, so Back closes it
+(no sheet code twice); **Trip info**, the rest of the plan as rows (Optional, the shop lists, Wishlist, Food & drinks,
+Weather, Priorities, Cash & cards, Trip facts; a part that's a tile above isn't a row too; several shop lists open a
+short list of them); with group sync, **Recently removed or skipped** with its count, into the Group sync sheet at that
+part; then the settings. Flights is a tile because it is one in Today. The desktop's Sections sheet keeps Now and Next,
+Today and each day, then the same parts, with the map among the rows (a desktop has no bar).

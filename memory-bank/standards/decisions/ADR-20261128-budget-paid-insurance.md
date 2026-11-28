@@ -91,3 +91,25 @@ home currency, and each person's share. `Money.budgetByKind` sums the very items
 add up to the view's totals, and the sheet's foot repeats them; a unit test and an e2e test hold it. A split is bars,
 never a donut. A day card's budget tags (`train`, `food`, `ticket`, `car`) read as the same kinds (`Money.kindOfTag`) and
 draw the kind's icon on their row; `card` (a transit card top-up) names none. The contract checks `cat` against the list.
+
+## Amendment 2026-11-28
+
+The Budget view is a small dashboard, two widgets that each answer one question (Kenneth, the same day: the Paid, To pay
+and By kind sheets were too much text; dashboards-and-charts' rules). The first: one headline, each person's share of the
+whole trip (paid and still to pay) in the home currency, always "about"; under it the group's whole once, saying how
+many rows have no price yet; one bar for that whole, paid solid from the start, still to pay hatched after it (the
+chart rule's estimate), the end a range could reach as a dashed outline, so a range never reads as exact; and its two
+halves as folds under it, each one line (a swatch, Paid or To pay, its sum, its count, a chevron). Inside, a row is one
+line, its name and its figure in the dashboard's one currency (a converted one marked ≈), so the rows add up to the sum
+over them; where and when it was paid, its booking number, and what the plan wrote in the trip's currency wait behind a
+tap on the row (no share each there: a row can be for part of the group; the headline splits the whole). A price not known yet is a dashed "Price TBD" chip where a figure would be, never a
+zero, and never counted. The second widget: the kinds as ranked bars, biggest first, each its icon, its name and one
+figure (a range where any of it is an estimate), its bar drawn as the whole is, against the biggest kind's; a kind with
+only a price TBD says so with no bar; a key under them names the three marks. The Paid, To pay and By kind tiles and
+their sheets are gone (the dashboard is them); By day and Cash & cards stay tiles. Each number shows once on the screen:
+no footer repeats a sum, and the two sheets left no longer repeat their tile's line over a body that says it.
+
+The insurance sheet is glance first too: each policy one line (who runs it, the plan, the dates, who it covers) and its
+first number to call as the big Call and WhatsApp buttons, in sight without scrolling; what it covers, the other
+numbers and the app with its notes fold under it, shut; what to keep for a claim is a fold of events, one line each,
+its list on a tap.

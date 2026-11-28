@@ -143,7 +143,12 @@ test('More opens the planning sections and the settings, and a section from it o
 				.filter((id) => id !== 'top' && id !== 'map' && !document.getElementById(id).classList.contains('day')),
 		);
 	expect(secs.length).toBeGreaterThan(0);
-	for (const id of secs) await expect(toc.locator(`a.rl[href="#${id}"] ${LIST.tile} svg.i`), `#${id} in More, with its icon`).toHaveCount(1);
+	// a row with its icon, or one of the bookings tiles (Airport, Entry, Checklist, Budget: Today's own; amended 2026-11-28)
+	for (const id of secs)
+		await expect(
+			toc.locator(`:is(a.rl[href="#${id}"] ${LIST.tile}, a.tile[href="#${id}"] .tile-ic) svg.i`),
+			`#${id} in More, with its icon`,
+		).toHaveCount(1);
 	await expect(toc.locator('a[href="#map"]')).toHaveCount(0);
 	// the settings: the theme, which maps app, and the rest the trip has
 	const settings = toc.locator('.toc-set');
@@ -168,7 +173,7 @@ test('More opens the planning sections and the settings, and a section from it o
 	if (await page.locator('#eat .sec-title').count()) {
 		const eat = (await page.locator('#eat .sec-title').first().textContent()).trim();
 		await expect(toc.locator('a.rl[href="#eat"]')).toHaveText(eat);
-		expect((await toc.locator('.toc-near[data-near]:not(.wc)').textContent()).trim()).not.toBe(eat);
+		expect((await toc.locator('.near-t[data-near=""]').getAttribute('aria-label')).trim()).not.toBe(eat);
 	}
 	const from = await viewOn(page);
 	await toc.locator(`a[href="#${secs[0]}"]`).click();

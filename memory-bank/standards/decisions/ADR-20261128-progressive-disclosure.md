@@ -181,3 +181,14 @@ offering Undo for 8 seconds. With group sync that row clears only this phone's o
 back stays a planner's, in the Group sync sheet. Both act on the whole trip, as before. The "N skipped" fold stays the
 last row under the stops, Put back inside it. The rule: what the group does rarely sits behind ⋯, never as a button on
 the glance layer.
+
+## Amendment 2026-11-28
+
+A checklist item is one line too (Kenneth, the same day): its tick, its words and the date it's due by as a chip (the
+wait tint within a week and not ticked). Its note and its link wait behind a tap on its words: the item is a native
+`details` (`details.ck-x`), so search still finds and opens it, and the tick is its own 44 px target beside it, so
+ticking never opens the note and opening never ticks. An item with nothing more stays one label: a tap anywhere ticks
+it. The ticks keep their keys (`<group>-<item>`), so every phone's ticks still match. Where the ticks are kept is one
+quiet line at the list's foot, beside clearing them, no longer a sentence over it. A part's sheet that holds several
+parts of its own (the tax refund's, the insurance's) folds them the same way: the Fold, one line with its icon, its
+words, a count and a chevron, shut each time the sheet opens (`sheetFold`, `data-keep-shut`).

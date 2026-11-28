@@ -198,7 +198,7 @@ function renderNear() {
 	);
 	box.innerHTML = `<div class="toc-head"><h2 id="near-h">${meal === 'all' ? Z('附近现在开着的', 'Open near me now') : meal === 'refill' ? Z('附近装水', 'Refill near me') : meal === 'wc' ? Z('附近厕所', 'Toilets near me') : meal === 'drink' ? Z('附近饮料', 'Drinks near me') : meal === 'rest' ? Z('附近坐下歇脚', 'Sit & rest near me') : Z('附近吃什么', 'Food near me')}</h2><button type="button" class="icon-btn" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button></div>
       ${near.from ? `<p class="small">${icon('pin')} ${Z('起点：', 'From: ')}${esc(near.label)}</p>` : ''}
-      ${near.far ? `<p class="near-far">${icon('info')}<span>${esc(Z(`你现在不在${CITY[0]}，所以距离先从酒店算。到了${CITY[0]}会自动用你的位置。`, `You’re not in ${CITY[1]} yet, so distances start from the hotel. Once you’re there, it uses where you are.`))}</span></p>` : ''}
+      ${near.far !== false && near.far != null ? `<p class="near-far">${icon('info')}<span>${esc(nearFarLine())}</span></p>` : ''}
       <div class="map-ctrl near-meals" role="group" aria-label="${Z('哪一餐', 'Which meal')}">${tabs}</div>
       ${body}
       <details class="more"><summary>${icon('pin')}${Z('换一个起点', 'Start from somewhere else')}${icon('chev', 'chev')}</summary><div class="more-body"><div class="pills">${`<button type="button" class="tag pinbtn" data-near-gps>${Z('我的位置', 'My location')}</button>`}${starts.map((pid) => `<button type="button" class="tag pinbtn" data-near-from="${pid}">${esc(L(PLACES[pid].name))}</button>`).join('')}</div></div></details>
@@ -207,6 +207,17 @@ function renderNear() {
 	const on = box.querySelector('[data-near-meal][aria-pressed="true"]');
 	if (on && on.parentElement) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - on.parentElement.offsetLeft - 16);
 }
+// far from the trip: how far, and where the distances count from instead (the start line above it names the place)
+const nearFarLine = () =>
+	near.far
+		? Z(
+				`你离行程约 ${num(near.far)} 公里，距离先按行程所在地算；到了会自动用你的位置。`,
+				`You’re about ${num(near.far)} km from the trip, so distances count from where the plan has you. Once you’re there, it uses where you are.`,
+			)
+		: Z(
+				'你还不在行程范围内，距离先按行程所在地算；到了会自动用你的位置。',
+				'You’re not near the trip yet, so distances count from where the plan has you. Once you’re there, it uses where you are.',
+			);
 function nearFrom(pid, why) {
 	near.from = placeLL(pid);
 	near.gps = false;
@@ -257,13 +268,12 @@ function nearLocate() {
 				renderNow(); // the location card in the "now" box goes as soon as the answer is yes
 			}
 			const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-			if (
-				HOTELS.map(placeLL)
-					.filter(Boolean)
-					.every((h) => km(here, h) > 60)
-			) {
-				near.far = true;
-				nearFrom(hotelNow());
+			// outside the trip's area (core/fit.mjs, ADR-20261128-map-trip-area): nothing is ranked by a distance of
+			// thousands of km; it counts from where the plan has the group (before the trip, the first night's hotel) and
+			// says how far away the phone is
+			if (farFrom(here)) {
+				near.far = GEO ? Fit.roundKm(Fit.toBox(here, GEO.bbox) || 0) : 0;
+				nearFrom(nearAnchor());
 				return;
 			}
 			near.from = here;

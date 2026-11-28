@@ -48,8 +48,10 @@ states and its feedback, as 25 testable rules with sources.
   turning chevron) or a **tile** when it's one part you open and close (`partsHTML`: an icon over a short word that opens
   its sheet; two rows at most on a phone, then More). Never a new summary button, never a sideways row of tiles. A
   stop is one line (start time, its kind on the string, its name); its note opens with it, unless it's `todo` (something
-  the group must do), which stays as a short second line. Money on the glance layer is one number, each person's share
-  (`eachOne`). Labels stay under every icon; sentences move into the sheet.
+  the group must do), which stays as a short second line. A checklist item is one line too, its note behind a tap on
+  its words and its tick a target of its own; a sheet that holds several parts folds them (`sheetFold`), shut each time
+  it opens. Money on the glance layer is one number, each person's share (`eachOne`). Labels stay under every icon;
+  sentences move into the sheet.
 - **A phone and a tablet get around by the bottom bar** ([ADR-20261124-bottom-app-bar](../decisions/ADR-20261124-bottom-app-bar.md)).
   Below 1024 px, Today, Days, Map and More (an icon over a short label) replace the date strip and the Sections button;
   a desktop keeps the rail. Nothing on a phone scrolls sideways to reach a part of the trip. Anything fixed to the foot
@@ -71,7 +73,14 @@ states and its feedback, as 25 testable rules with sources.
 - **Seal red means fixed**, a lantern colour means "this day", and a metro line colour is the region's data. None of
   them is decoration.
 - **Charts:** every bar or value labelled in both UI languages, per-person and group figures distinguished, estimates
-  drawn as a dashed 22 % tint, no colour-only meaning, and readable at 390 px.
+  drawn as a dashed 22 % tint, no colour-only meaning, and readable at 390 px. A money view is a small dashboard
+  ([ADR-20261128-budget-paid-insurance](../decisions/ADR-20261128-budget-paid-insurance.md), amended): one headline, a
+  split as a bar from zero (paid solid, still to pay hatched, a range's end dashed), ranked bars, rows folded behind
+  their sums, one currency on the screen, each number once, and a price not known yet never drawn as a zero.
+- **The page's own zoom never traps** ([ADR-20261128-map-trip-area](../decisions/ADR-20261128-map-trip-area.md)). On
+  the home screen the page doesn't pinch-zoom (the phone's text size scales it); in a tab it does, but never from the
+  map. Anything new that fills the screen and takes a gesture (a viewer, a canvas, a drag) leaves the reader a way back
+  to 1×: the pill (`zoomSync`) covers the map, sheets and the coupon viewer.
 - **No layout shift, no overflow.** Nothing may run wider than 390 px in either language (the first trip had two such
   bugs). Long words wrap with balanced lines (`text-wrap: balance`), not `nowrap`.
 - **A control never covers what it controls.** A play or pause control, a close button or a floating action sits

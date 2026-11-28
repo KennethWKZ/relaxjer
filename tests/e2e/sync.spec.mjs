@@ -385,6 +385,14 @@ test.describe('group sync', { tag: '@demo' }, () => {
 
 		await (await show(page, here.locator('[data-mine-del]'))).click();
 		await expect(there).toHaveCount(0, { timeout: 15_000 });
+		// More has a row into them, with how many, opening the Group sync sheet at that part (ADR-20261124-bottom-app-bar,
+		// amended 2026-11-28)
+		await syncRow(b.page);
+		const into = b.page.locator('#toc [data-sync-gone-open]');
+		await expect(into).toContainText('Recently removed or skipped');
+		await into.click();
+		await expect(sheet(b.page).locator('[data-sync-gone]')).toBeInViewport();
+		await sheet(b.page).locator('[data-close]').click();
 		await openSyncSheet(b.page);
 		const gone = sheet(b.page).locator('.sync-row', { hasText: 'Demo Oops Stop' });
 		await expect(gone, 'the other phone lists it, and who removed it').toContainText('removed by Lee');

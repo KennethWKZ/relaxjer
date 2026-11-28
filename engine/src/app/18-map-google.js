@@ -75,7 +75,7 @@ function mountGoogle() {
 		center: placeLL(hotelNow()), // until the first map view fits
 		zoom: 12.3,
 		colorScheme: isDark() ? g.ColorScheme.DARK : g.ColorScheme.LIGHT,
-		gestureHandling: mapFullOn ? 'greedy' : 'cooperative',
+		gestureHandling: gmGestures(), // none while the page is zoomed (19-back-button.js)
 		mapTypeControl: false,
 		fullscreenControl: false,
 		streetViewControl: true,
@@ -194,12 +194,17 @@ function mountGoogle() {
 	m.controls[g.ControlPosition.RIGHT_BOTTOM].push(loc);
 	const VIEWS = { all: GEO.bbox, ...Object.fromEntries((TRIP.mapViews || []).map((v) => [v.id, v.bbox])) };
 	const bounds = (b) => ({ west: b[0], south: b[1], east: b[2], north: b[3] });
+	// as the free map fits (21-live-location.js fitTo, DAY_FIT): room for the pane and the buttons, street zoom at most.
+	// Google's fitBounds has no maxZoom and moves the camera only once the map is idle, so the cap waits for that (read at
+	// once, the zoom was still the old one and a day at one place zoomed in to its doorstep)
 	const fitTo = (list) => {
-		if (!list.length) return;
-		const lngs = list.map((x) => x.lng),
-			lats = list.map((x) => x.lat);
-		m.fitBounds(bounds([Math.min(...lngs), Math.min(...lats), Math.max(...lngs), Math.max(...lats)]), panePad(56));
-		if (m.getZoom() > 15.5) m.setZoom(15.5);
+		const b = Fit.boxOf(list);
+		if (!b) return;
+		m.fitBounds(bounds(b), panePad(DAY_FIT.pad));
+		const cap = g.event.addListenerOnce(m, 'idle', () => {
+			if (m.getZoom() > DAY_FIT.maxZoom) m.setZoom(DAY_FIT.maxZoom);
+		});
+		setTimeout(() => g.event.removeListener(cap), 2500); // a fit that changed nothing sends no idle: never a late jump
 	};
 	map = {
 		view(k) {
@@ -225,8 +230,11 @@ function mountGoogle() {
 			$$('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === mapDay)));
 			$$('[data-cat]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cat === mapCat)));
 			mapFiltSync();
-			if (mapDay !== 'all' || mapCat !== 'all') {
-				fitTo(markers.filter((x) => show(x) && x.p.type !== 'hotel').map((x) => x.p));
+			// the camera: a day's own area, a kind's pins, or with nothing picked the trip's first area (mapAim, 16-map.js)
+			const aimAt = mapAim(markers.filter((x) => show(x) && x.p.type !== 'hotel').map((x) => x.p));
+			if (aimAt.view) map.view(aimAt.view);
+			else {
+				fitTo(aimAt.pts);
 				$$('[data-view]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
 			}
 		},
@@ -279,6 +287,7 @@ function mountGoogle() {
 		},
 		center() {
 			if (!meLL) return;
+			if (farAway()) return mapFarSay(); // far from the trip: the map stays on it and says why
 			m.panTo(meLL);
 			if (m.getZoom() < 15) m.setZoom(16);
 		},

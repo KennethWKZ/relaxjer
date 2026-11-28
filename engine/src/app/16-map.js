@@ -6,6 +6,68 @@ let mapDay = 'all';
 let mapCat = 'all';
 let mapNear = false;
 let meLL = null; // map: every pin, day scope, category, sort by distance, where the phone is
+/* a day picked on the map frames that day's area (ADR-20261128-map-trip-area), the same on both maps: its stops (the
+   plan's, less the ones skipped, and the ones this phone added), never the hotel (it's near every day's end) nor the
+   wishlist and food around them, so one far pin can't pull the camera out. Room for the map's own buttons and the
+   list pane (panePad), and street zoom at most (a day at one place doesn't zoom in to its doorstep) */
+const DAY_FIT = { pad: 56, maxZoom: 15.5 };
+function dayFitPts(id) {
+	const d = dayById[id];
+	if (!d) return [];
+	const pts = (all) =>
+		d.schedule
+			.filter((it) => (all || !it._skip) && !(it.place && isHotel(it.place)))
+			.map((it) => (it.place ? placeLL(it.place) : it.lat != null ? { lat: +it.lat, lng: +it.lng } : null))
+			.filter(Boolean);
+	const mine = mineAll()
+		.filter((x) => x.day === id && x.lat != null && x.lng != null)
+		.map((x) => ({ lat: +x.lat, lng: +x.lng }));
+	const own = pts(false);
+	return [...(own.length ? own : pts(true)), ...mine];
+}
+/* the phone far outside the trip's area (core/fit.mjs: the places' box and a margin): the map stays on the trip and says
+   so in one quiet line over it, and the locate button says it rather than flying across the world. How far, rounded as
+   a straight line deserves */
+const meAwayKm = () => (meLL && GEO ? Fit.roundKm(Fit.toBox(meLL, GEO.bbox) || 0) : 0);
+const farLine = () => Z(`你在约 ${num(meAwayKm())} 公里外 · 地图显示行程范围`, `You’re about ${num(meAwayKm())} km away · the map shows the trip`);
+function mapFarSync() {
+	const wrap = $('.map-wrap');
+	if (!wrap) return;
+	let el = wrap.querySelector('.map-far');
+	const on = !!meLL && farAway() && wrap.classList.contains('is-live');
+	if (!on) {
+		if (el) el.remove();
+		return;
+	}
+	if (!el) {
+		el = document.createElement('p');
+		el.className = 'map-far';
+		el.setAttribute('role', 'status');
+		wrap.append(el);
+	}
+	el.innerHTML = `${icon('pin')}<span>${esc(farLine())}</span>`;
+}
+/** where the camera goes once the map's filter changes, on both maps: a day picked, that day's own stops (its pins
+ *  shown, if it has none of its own); a kind alone, its pins; nothing picked, the trip's first area */
+function mapAim(shownPts) {
+	if (mapDay !== 'all') {
+		const pts = dayFitPts(mapDay);
+		return { pts: pts.length ? pts : shownPts };
+	}
+	if (mapCat !== 'all') return { pts: shownPts };
+	return { view: FIRST_VIEW };
+}
+/** the locate button while the phone is far: no flight across the world; the line says why, once more */
+function mapFarSay() {
+	mapFarSync();
+	const el = $('.map-wrap .map-far');
+	if (el) {
+		el.classList.remove('is-said');
+		void el.offsetWidth;
+		el.classList.add('is-said');
+	}
+	toast(farLine());
+}
 /* the map's list of every place, by day (ADR-20261128-progressive-disclosure): each day a fold, one line until it's
    opened, with the same day open as in Days (today; before the trip the first day; after it none); the hotel and the
    optional places last */
@@ -243,7 +305,7 @@ function paneShow(on) {
 const mapFiltDay = () => mapDay !== 'all' && dayById[mapDay];
 const mapFiltLabel = (d = mapFiltDay()) => {
 	const cat = mapCat !== 'all' && MAP_CATS.find(([k]) => k === mapCat);
-	return `${d ? `Day ${d.n} · ${+d.date.slice(8)} ${L(d.dow)}` : Z('全部天', 'All days')}${cat ? ` · ${L(cat[1])}` : ''}`;
+	return `${d ? `Day ${d.n} · ${+d.date.slice(8)} ${Z(`周${d.dow[0]}`, d.dow[1])}` : Z('全部天', 'All days')}${cat ? ` · ${L(cat[1])}` : ''}`;
 };
 function mapFiltSync() {
 	const b = $('[data-mapfilters]');

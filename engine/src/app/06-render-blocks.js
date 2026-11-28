@@ -83,20 +83,34 @@ function optRow(o) {
 	const mk = { go: 'check', wait: 'clock', stop: 'x' }[o.k];
 	return `<div class="opt ${o.k}"><span class="opt-mark">${icon(mk)}</span><p class="opt-name">${fmt(o.name)}</p>${o.list ? list(o.list) : ''}${o.body ? `<p class="opt-body"><strong>${fmt(o.body)}</strong></p>` : ''}</div>`;
 }
+/* a checklist (ADR-20261128-progressive-disclosure, amended): each item is one line, its tick, its words and the date it's
+   due by as a chip. Its note and its link (a site, or the options to compare) wait behind a tap on its words: the item
+   is a native details, so the page's search still finds and opens it. The tick is its own 44 px target beside it, so
+   ticking never opens the note and opening never ticks. An item with nothing more is one label: a tap anywhere ticks.
+   The tick's id and key stay `<group>-<item>`, so every phone's ticks still match */
+const CK_BOX = '<span class="box" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>';
+// a due date is soon when it's within a week and not ticked yet (the countdown counts the same to-dos)
+const ckSoon = (due, on) => !on && due && dnum(due) - dnum(tpNow().date) <= 7;
 function checkList(items) {
 	return `<ul class="checks">${items
 		.map((it) => {
-			const id = it.id;
-			const on = !!checks[id];
-			const due = it.due ? `<span class="check-sub">${Z('截止', 'By')} ${esc(dateLabel(it.due))}</span>` : '';
-			const sub = it.sub ? `<span class="check-sub">${fmt(it.sub)}</span>` : '';
+			const id = esc(it.id);
+			const on = !!checks[it.id];
+			const input = (more) =>
+				`<input type="checkbox" id="ck-${id}" data-check="${id}"${more ? ` aria-labelledby="ckt-${id}"` : ''} ${on ? 'checked' : ''}>`;
+			const due = it.due
+				? `<span class="ck-due${ckSoon(it.due, on) ? ' is-soon' : ''}">${icon('clock')}<span>${Z('截止', 'By')} ${esc(dateLabel(it.due))}</span></span>`
+				: '';
 			const link =
 				it.site && SITES[it.site]
-					? ` <a class="check-link" href="${esc(SITES[it.site].url)}" target="_blank" rel="noopener">${icon('ext')}${esc(L(SITES[it.site].name))}</a>`
+					? `<a class="mlink" href="${esc(SITES[it.site].url)}" target="_blank" rel="noopener">${icon('ext')}${esc(L(SITES[it.site].name))}</a>`
 					: it.link
-						? ` <a class="check-link" href="${esc(it.link)}">${icon('arrow')}${Z('看比较', 'Compare')}</a>`
+						? `<a class="mlink" href="${esc(it.link)}">${icon('arrow')}${Z('看比较', 'Compare')}</a>`
 						: ''; // in-page: the options to compare
-			return `<li><label class="check" for="ck-${esc(id)}"><input type="checkbox" id="ck-${esc(id)}" data-check="${esc(id)}" ${on ? 'checked' : ''}><span class="box" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span><span class="check-text">${fmt(it.t)}${sub}${due}</span></label>${link}</li>`;
+			const more = [it.sub ? `<p class="ck-sub">${fmt(it.sub)}</p>` : '', link ? `<div class="links-row">${link}</div>` : ''].join('');
+			if (!more)
+				return `<li class="ck"><label class="check" for="ck-${id}">${input(false)}${CK_BOX}<span class="check-text" id="ckt-${id}">${fmt(it.t)}</span>${due}</label></li>`;
+			return `<li class="ck has-more"><label class="ck-tick" for="ck-${id}">${input(true)}${CK_BOX}</label><details class="ck-x" id="ckx-${id}"><summary><span class="check-text" id="ckt-${id}">${fmt(it.t)}</span>${due}${icon('chev', 'chev')}</summary><div class="ck-more">${more}</div></details></li>`;
 		})
 		.join('')}</ul>`;
 }

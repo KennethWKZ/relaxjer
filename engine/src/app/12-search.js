@@ -24,6 +24,8 @@ const shown = (el) => {
 };
 function runSearch(raw) {
 	searchState.q = raw;
+	const x = $('#searchClear');
+	if (x) x.hidden = !raw; // the field's ✕: only while there's something to clear
 	const q = norm(raw.trim());
 	const res = $('#results');
 	const inner = $('#results-inner');
@@ -200,7 +202,20 @@ function openSearch() {
 	fabSync();
 	if (searchState.q) runSearch(searchState.q);
 }
+/** the field's ✕: the words, the count, the results and every highlight go, and the field keeps the focus for a new word */
+function clearSearch() {
+	const q = $('#q');
+	q.value = '';
+	runSearch('');
+	q.focus();
+}
+/** Done (and Escape): the row closes and the page is plain again, no highlight left on it. The words stay in the field:
+ *  opening search again finds them again (openSearch), and its ✕ clears them */
 function closeSearch() {
+	if (CSS.highlights) {
+		CSS.highlights.delete('tp-hit');
+		CSS.highlights.delete('tp-hit-now');
+	}
 	$('#search-row').hidden = true;
 	$('#bar-main').hidden = false;
 	$('#results').dataset.state = 'closed';

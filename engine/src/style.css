@@ -197,7 +197,18 @@ html {
 	-webkit-text-size-adjust: 100%;
 	text-size-adjust: 100%;
 	scroll-behavior: smooth;
-	touch-action: manipulation; /* no double-tap zoom; pinch-zoom stays for reading */
+	touch-action: manipulation; /* no double-tap zoom; pinch-zoom stays for reading in a browser tab */
+}
+/* on the home screen (an app: no browser bar, no reload to get out of a zoom) the page itself doesn't pinch-zoom; the
+   phone's text size scales every word (rem on -apple-system-body), the map keeps its own zoom, and the coupon viewer
+   turns it back on while it's open (zoom-ok). ADR-20261128-map-trip-area, 19-back-button.js */
+html.is-app:not(.zoom-ok) {
+	touch-action: pan-x pan-y;
+}
+@media (display-mode: standalone) {
+	html:not(.zoom-ok) {
+		touch-action: pan-x pan-y;
+	}
 }
 @supports (font: -apple-system-body) {
 	html {
@@ -438,6 +449,45 @@ svg.i {
 }
 .search-field input::placeholder {
 	color: var(--ink-3);
+}
+/* the field's ✕: clears the words and the highlights, 44 px, only while there's something to clear; the phone's own
+   clear button (type=search) goes, so there's one */
+.search-x {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	margin-right: -12px;
+	border: 0;
+	border-radius: 12px;
+	background: none;
+	color: var(--ink-2);
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+.search-x[hidden] {
+	display: none;
+}
+.search-x svg.i {
+	width: 20px;
+	height: 20px;
+	padding: 3px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--ink) 16%, transparent);
+	stroke-width: 2.6;
+}
+.search-x:active svg.i {
+	background: color-mix(in srgb, var(--ink) 26%, transparent);
+}
+.search-x:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: -3px;
+}
+.search-field input::-webkit-search-cancel-button {
+	-webkit-appearance: none;
+	appearance: none;
+	display: none;
 }
 .search-count {
 	font-size: var(--fs-2xs);
@@ -1596,13 +1646,132 @@ details.more > .more-body {
 .checks li {
 	border-bottom: 1px solid var(--rule);
 }
+/* an item is one line (ADR-20261128-progressive-disclosure, amended): the tick, its words, the date it's due by. An item
+   with nothing more is one label, a tap anywhere ticks; one with a note keeps its tick as a 44 px target of its own and
+   folds the note behind its words, with a chevron that turns */
 .check {
 	display: grid;
-	grid-template-columns: 28px minmax(0, 1fr);
+	grid-template-columns: 30px minmax(0, 1fr) auto;
 	gap: 12px;
-	align-items: start;
-	padding: 12px 2px;
+	align-items: center;
+	min-height: 52px;
+	padding: 8px 2px;
 	cursor: pointer;
+}
+.check:has(.ck-due) {
+	padding-right: 32px; /* the chip lines up with the chips of the items that open (their chevron's column) */
+}
+.ck.has-more {
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr);
+	column-gap: 0;
+	align-items: start;
+}
+.ck-tick {
+	display: grid;
+	place-items: center start;
+	align-self: stretch;
+	min-height: 52px;
+	padding-left: 2px;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+/* opened, the box stays on the item's own line (a 52 px row's middle), not halfway down its note; the target still
+   runs the item's whole height */
+.ck.has-more:has(> .ck-x[open]) > .ck-tick {
+	place-items: start start;
+	padding-top: 13px;
+}
+.ck-tick input {
+	position: absolute;
+	opacity: 0;
+	width: 1px;
+	height: 1px;
+}
+.ck-tick input:focus-visible + .box {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+}
+.ck-tick input:checked + .box {
+	background: var(--good);
+	border-color: var(--good);
+}
+.ck-tick input:checked + .box svg {
+	stroke-dashoffset: 0;
+}
+.ck-tick:active .box {
+	transform: scale(0.94);
+}
+.ck-x > summary {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto 20px;
+	align-items: center;
+	gap: 10px;
+	min-height: 52px;
+	padding: 8px 2px 8px 0;
+	list-style: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+.ck-x > summary::-webkit-details-marker {
+	display: none;
+}
+.ck-x > summary > .chev {
+	width: 20px;
+	height: 20px;
+	color: var(--ink-3);
+	stroke-width: 2.3;
+	transition: rotate 200ms var(--ease-out);
+}
+.ck-x[open] > summary > .chev {
+	rotate: 180deg;
+}
+.ck-x > summary:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: 8px;
+}
+.ck-more {
+	display: grid;
+	gap: 8px;
+	padding: 0 0 14px;
+}
+.ck-sub {
+	margin: 0;
+	color: var(--ink-2);
+	font-size: var(--fs-sm);
+	line-height: 1.5;
+}
+.ck-more .links-row {
+	margin: 0;
+}
+/* the date it's due by: a chip on the line, at the Label size; within a week and not ticked, the wait tint */
+.ck-due {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px 8px;
+	border-radius: 7px;
+	background: var(--paper-2);
+	color: var(--ink-2);
+	font-size: var(--fs-2xs);
+	font-weight: 700;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.ck-due svg.i {
+	width: 14px;
+	height: 14px;
+}
+.ck-due.is-soon {
+	background: color-mix(in srgb, var(--warn) 16%, var(--paper));
+	color: var(--ink);
+}
+.ck-due.is-soon svg.i {
+	color: var(--warn);
+}
+.ck:has(input:checked) .ck-due {
+	opacity: 0.6;
 }
 .check input {
 	position: absolute;
@@ -1645,23 +1814,23 @@ details.more > .more-body {
 .check-text {
 	line-height: 1.45;
 }
-.check input:checked ~ .check-text {
+.check input:checked ~ .check-text,
+.ck.has-more:has(input:checked) .check-text {
 	color: var(--ink-3);
 	text-decoration: line-through;
 	text-decoration-color: var(--rule);
 }
-.check-sub {
-	display: block;
-	font-size: var(--fs-xs);
-	color: var(--ink-3);
-	margin-top: 2px;
-	text-decoration: none;
+.ck-where {
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	margin: 14px 0 0;
 }
-/* a cross-reference under a row ("Day 1 …", "Airport"): a 44 px target without moving the line */
-.check-sub a {
-	display: inline-block;
-	padding-block: 13px;
-	margin-block: -13px;
+.ck-where svg.i {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	margin-top: 3px;
 }
 .progress {
 	display: flex;
@@ -2360,19 +2529,6 @@ dialog.sheet {
 	background: color-mix(in srgb, var(--bad) 14%, var(--paper));
 	color: var(--bad);
 }
-.check-link {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	min-height: 44px;
-	margin: -14px 0 0 42px;
-	font-size: var(--fs-xs);
-	font-weight: 700;
-}
-.check-link svg.i {
-	width: 14px;
-	height: 14px;
-}
 
 .legs {
 	list-style: none;
@@ -2684,6 +2840,95 @@ main .map-stage {
 	overflow-anchor: none; /* the pane's rows come and go: the page's scroll never anchors on them */
 	background: var(--paper-2);
 	border: 1px solid var(--rule);
+	/* a pinch on the map is the map's, never the page's: on its controls, its popups, the list pane and its loading line
+	   too, which sit outside the map's own canvas (ADR-20261128-map-trip-area). The page still scrolls past it */
+	touch-action: pan-x pan-y;
+}
+/* the full-screen map: no pinch on any of it zooms the page under it (its top bar, its search, its filters) */
+.map-stage.is-full {
+	touch-action: pan-x pan-y;
+}
+/* the page got zoomed anyway: the map lets go (19-back-button.js), so a pinch out on it zooms the page back out */
+html.page-zoomed .map-box,
+html.page-zoomed .map-stage.is-full {
+	touch-action: auto;
+}
+/* the phone far from the trip (core/fit.mjs): one quiet line over the map's top left, the map left on the trip's area */
+.map-far {
+	position: absolute;
+	top: 10px;
+	left: 10px;
+	right: 60px; /* clear of the full-screen button */
+	z-index: 3;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: fit-content;
+	max-width: calc(100% - 70px);
+	margin: 0;
+	padding: 6px 10px;
+	border: 1px solid var(--rule);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--paper) 92%, transparent);
+	color: var(--ink-2);
+	font-size: var(--fs-2xs);
+	font-weight: 700;
+	line-height: 1.3;
+	pointer-events: none;
+}
+.map-far svg.i {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	color: var(--ink-3);
+}
+.map-far.is-said {
+	animation: map-far-say 900ms var(--ease-out);
+}
+@keyframes map-far-say {
+	from {
+		border-color: var(--ink-2);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 18%, transparent);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.map-far.is-said {
+		animation: none;
+	}
+}
+/* back to 1×: a pill at the top of the zoomed view, at its usual size (19-back-button.js places and scales it), in the
+   top layer over any sheet */
+.zoom-back {
+	position: fixed;
+	inset: 0 auto auto 0;
+	z-index: 90;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	width: max-content;
+	height: auto;
+	min-height: 48px;
+	margin: 0;
+	padding: 0 18px 0 14px;
+	overflow: visible;
+	border: 0;
+	border-radius: 14px;
+	background: var(--ink);
+	color: var(--paper);
+	font: inherit;
+	font-size: 1rem;
+	font-weight: 750;
+	transform-origin: 0 0;
+	box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+	cursor: pointer;
+}
+.zoom-back[hidden] {
+	display: none;
+}
+.zoom-back svg.i {
+	width: 20px;
+	height: 20px;
+	color: var(--paper);
 }
 .map-wrap {
 	position: absolute;
@@ -3347,29 +3592,6 @@ dialog.toc {
 	border: 0;
 	border-top: 1px solid var(--rule);
 	margin: 10px 0 8px;
-}
-/* Find food near me and Toilets nearby, at the top of More and the Sections sheet: actions, not places, so two filled
-   buttons (ink, and blue) above the grouped lists */
-.toc-near {
-	display: flex;
-	align-items: center;
-	min-width: 0;
-	min-height: 52px;
-	border: 0;
-	border-radius: 12px;
-	background: var(--ink);
-	color: var(--paper);
-	font: inherit;
-	font-weight: 700;
-	cursor: pointer;
-	transition: transform 160ms var(--ease-out);
-}
-.toc-near:active {
-	transform: scale(0.97);
-	transition-duration: 0ms;
-}
-.toc-near svg.i {
-	color: var(--paper);
 }
 .near-meals {
 	margin: 2px 0 4px;
@@ -4912,27 +5134,56 @@ svg.i.flip {
 	white-space: nowrap;
 	flex: none;
 }
-.toc-near-row {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 8px;
-}
-.toc-near-row .toc-near {
-	margin: 0;
-}
-.toc-near.wc {
-	background: #4a6fa5;
-	color: #fff;
-}
-.toc-near.wc svg.i {
-	color: #fff;
-}
-@media (max-width: 460px) {
-	.toc-near-row {
-		grid-template-columns: 1fr;
-	}
-} /* phones: one full-width button each, so the words never wrap */
 
+/* More and the Sections sheet (ADR-20261124-bottom-app-bar, amended): near me as tiles that act, each on a tint of its
+   kind's colour (the map pins' colours, icons only; the words stay in ink), under one heading that says they use the
+   location; then Today's own tiles. In the sheet the tiles keep four to a row at every width (five when there are
+   five): the sheet is a phone's width on a desktop too */
+.toc-near-h {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.toc-near-h svg.i {
+	width: 15px;
+	height: 15px;
+}
+dialog.toc .parts.tiles {
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	margin-top: 0;
+}
+dialog.toc .parts.tiles.five {
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+dialog.toc .parts.tiles.five > .tile {
+	padding-inline: 2px;
+}
+.part.tile.near-t {
+	--nk: var(--ink);
+	border-color: color-mix(in srgb, var(--nk) 30%, var(--rule));
+	background: color-mix(in srgb, var(--nk) 12%, var(--paper));
+	cursor: pointer;
+}
+.near-t .tile-ic {
+	color: var(--nk);
+}
+.near-t.near-wc {
+	--nk: #4a6fa5;
+}
+.near-t.near-refill {
+	--nk: #0a84c1;
+}
+.near-t.near-drink {
+	--nk: #0f8a7e;
+}
+.near-t.near-rest {
+	--nk: #a0527e;
+}
+@media (hover: hover) and (pointer: fine) {
+	.part.tile.near-t:hover {
+		background: color-mix(in srgb, var(--nk) 18%, var(--paper));
+	}
+}
 /* long sheets (sections menu, near me): the title + ✕ stay pinned while the list scrolls */
 dialog.toc {
 	overscroll-behavior: contain;
@@ -6481,23 +6732,6 @@ input[data-rate][aria-invalid='true'] {
 	font-weight: 600;
 	opacity: var(--cm, 0.85);
 }
-/* near-me buttons: a small pin after the words says "uses my location" */
-.toc-near {
-	gap: 7px;
-	padding: 0 11px;
-}
-.toc-near > span {
-	flex: 1;
-	min-width: 0;
-	white-space: nowrap;
-	text-align: left;
-}
-.toc-near .i.loc {
-	flex: none;
-	width: 14px;
-	height: 14px;
-	opacity: 0.75;
-}
 
 /* ───────── Views (ADR-20261122-day-views) ─────────
    One view on screen at a time: the others stay in the page but aren't drawn. Each view leaves room at its foot for the
@@ -7467,8 +7701,13 @@ body {
 .part.tile:active {
 	transform: scale(0.95);
 }
-.part.tile[aria-expanded='true'] {
+.part.tile[aria-expanded='true'],
+.part.tile[aria-current] {
 	box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--c, var(--ink)) 55%, var(--ink));
+}
+/* the view on screen, among More's tiles: the ring and heavier words, two cues */
+.part.tile[aria-current] .tile-l {
+	font-weight: 800;
 }
 @media (hover: hover) and (pointer: fine) {
 	.part.tile:hover {
@@ -8388,218 +8627,320 @@ details.dd:not([open]) > summary .rl-t small {
 	text-overflow: ellipsis;
 }
 
-/* the budget: what's been paid (big) and one line for what's still to come; the two lists of payments */
-.bud-glance .amt {
-	font-size: var(--fs-xl, 1.75rem);
+/* the budget as a small dashboard (ADR-20261128-budget-paid-insurance, amended): two widgets on Fog Grey, each answering
+   one question. The first: each person's share (the headline), the group's whole as one bar, and its two halves as
+   folds. The second: the kinds as ranked bars. Paid is solid ink; still to pay is the chart rule's estimate, a light
+   tint hatched; the end a range could reach is a dashed outline, so a range never reads as exact. A split is bars,
+   never a donut */
+.bd {
+	display: grid;
+	margin-top: 14px;
+	padding: 16px 16px 4px;
+	border-radius: var(--r-lg);
+	background: var(--paper-2);
 }
-.bg-todo {
-	width: 100%;
+.bd-lab {
 	margin: 0;
 	color: var(--ink-2);
-	font-size: var(--fs-sm);
-	font-weight: 650;
-}
-.bg-todo b {
-	color: var(--ink);
-	white-space: nowrap;
-}
-.pay-list {
-	display: grid;
-	border-top: 1px solid var(--rule);
-}
-.pay {
-	border-bottom: 1px solid var(--rule);
-}
-.pay-h {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: start;
-	gap: 4px 12px;
-	min-height: 52px;
-	padding: 10px 0;
-}
-details.pay > summary {
-	grid-template-columns: minmax(0, 1fr) auto 20px;
-	list-style: none;
-	cursor: pointer;
-}
-details.pay > summary::-webkit-details-marker {
-	display: none;
-}
-details.pay > summary > .chev {
-	width: 20px;
-	height: 20px;
-	margin-top: 2px;
-	color: var(--ink-3);
-	transition: rotate 200ms var(--ease-out);
-}
-details.pay[open] > summary > .chev {
-	rotate: 180deg;
-}
-.pay-n {
-	display: grid;
-	gap: 2px;
-	min-width: 0;
-}
-.pay-n small {
-	color: var(--ink-2);
-	font-size: var(--fs-xs);
-	font-weight: 600;
-}
-.pay-part {
-	font-weight: 650;
-	color: var(--ink-2);
-}
-.pay-a {
-	display: grid;
-	justify-items: end;
-	gap: 2px;
+	font-size: var(--fs-2xs);
 	font-weight: 750;
-	text-align: end;
+}
+.bd-big {
+	margin: 2px 0 0;
+	font-size: 2rem;
+	font-weight: 800;
+	line-height: 1.15;
+	letter-spacing: -0.025em;
 	font-variant-numeric: tabular-nums;
+	text-wrap: balance;
+}
+.bd-big.is-tbd {
+	font-size: var(--fs-lg);
+	color: var(--ink-2);
+}
+.bd-all {
+	margin: 4px 0 0;
+	color: var(--ink-2);
+	font-size: var(--fs-sm);
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+}
+.bd-all b,
+.bd-nw {
 	white-space: nowrap;
 }
-.pay-a .rm,
-.pay-a .dd-each {
-	color: var(--ink-3);
-	font-size: var(--fs-xs);
-	font-weight: 650;
-}
-.pay.is-tbd .pay-a {
-	color: var(--ink-2);
-	font-weight: 700;
-}
-.pay-ref {
-	margin: 0 0 12px;
-	color: var(--ink-2);
-	font-size: var(--fs-sm);
-}
-.pay-sum {
-	margin: 12px 0 0;
-	font-size: var(--fs-sm);
-	font-weight: 650;
-	color: var(--ink-2);
-}
-.pay-sum b {
+.bd-all b {
 	color: var(--ink);
-	white-space: nowrap;
 }
-
-/* the budget by kind: a big icon, the kind's name and its share, a share bar (paid solid, still to pay dashed as an
-   estimate, against the biggest kind), then the figures and each person's share. A split is bars, never a donut */
-.kind-key {
+/* one bar: the group's whole, its halves side by side; the track is the card mixed toward ink, so it shows on Fog Grey */
+.bd-bar {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 4px 8px;
-	margin: 0 0 4px;
-	font-size: var(--fs-xs);
-	font-weight: 650;
-	color: var(--ink-2);
+	height: 14px;
+	margin: 14px 0 6px;
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--ink) 7%, var(--paper-2));
+	overflow: hidden;
 }
-.kk {
-	display: inline-block;
-	width: 18px;
-	height: 10px;
-	border-radius: 3px;
+.bd-seg {
+	display: block;
+	flex: none;
+	height: 100%;
 }
-.kind-key .kk:not(:first-child) {
-	margin-left: 8px;
-}
-.kk-paid,
-.kb-paid {
+.bd-seg.is-paid,
+.bd-sw.is-paid {
 	background: color-mix(in srgb, var(--ink) 72%, var(--paper));
 }
-/* still to pay is an estimate: a light tint with a hatch, the chart rule's dashed 22 % (DESIGN.md, Charts) */
-.kk-todo,
-.kb-todo {
-	background-color: color-mix(in srgb, var(--ink) 12%, transparent);
+.bd-seg.is-todo,
+.bd-sw.is-todo {
+	background-color: color-mix(in srgb, var(--ink) 14%, transparent);
 	background-image: repeating-linear-gradient(
 		135deg,
-		color-mix(in srgb, var(--ink) 30%, transparent) 0,
-		color-mix(in srgb, var(--ink) 30%, transparent) 2px,
+		color-mix(in srgb, var(--ink) 34%, transparent) 0,
+		color-mix(in srgb, var(--ink) 34%, transparent) 2px,
 		transparent 2px,
 		transparent 5px
 	);
 }
-.kinds {
+.bd-seg.is-range,
+.bd-sw.is-range {
+	box-sizing: border-box;
+	border: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent);
+	border-left: 0;
+	border-radius: 0 5px 5px 0;
+}
+.bd-sw.is-range {
+	border-left: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent);
+	border-radius: 3px;
+}
+.bd-sw {
+	display: inline-block;
+	flex: none;
+	width: 16px;
+	height: 12px;
+	border-radius: 3px;
+}
+/* the halves: a fold each, its word, its sum, its count and a chevron, the rows inside */
+.bd-folds {
+	display: grid;
+}
+details.bd-fold + details.bd-fold {
+	border-top: 1px solid var(--rule);
+}
+details.bd-fold > summary {
+	display: grid;
+	grid-template-columns: 16px auto minmax(0, 1fr) auto 22px;
+	align-items: center;
+	gap: 10px;
+	min-height: 56px;
+	list-style: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+details.bd-fold > summary::-webkit-details-marker,
+details.bd-row > summary::-webkit-details-marker {
+	display: none;
+}
+.bd-k {
+	font-weight: 750;
+}
+.bd-v {
+	justify-self: end;
+	font-weight: 800;
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap; /* a sum never splits; the word beside it is short (Paid, To pay) */
+}
+details.bd-fold > summary > .chev,
+details.bd-row > summary > .chev {
+	width: 22px;
+	height: 22px;
+	color: var(--ink-3);
+	stroke-width: 2.3;
+	transition: rotate 200ms var(--ease-out);
+}
+details.bd-fold[open] > summary > .chev,
+details.bd-row[open] > summary > .chev {
+	rotate: 180deg;
+}
+details.bd-fold > summary:focus-visible,
+details.bd-row > summary:focus-visible {
+	outline: 3px solid var(--focus);
+	outline-offset: 2px;
+	border-radius: 8px;
+}
+.bd-rows {
+	display: grid;
+	margin: 0 0 10px;
+	border-top: 1px solid var(--rule);
+}
+.bd-row {
+	border-bottom: 1px solid var(--rule);
+}
+.bd-row:last-child {
+	border-bottom: 0;
+}
+.bd-row > summary,
+.bd-rh {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto 22px;
+	align-items: center;
+	gap: 10px;
+	min-height: 52px;
+	padding: 6px 0;
+	list-style: none;
+}
+.bd-rh {
+	grid-template-columns: minmax(0, 1fr) auto;
+	padding-right: 32px;
+}
+.bd-row > summary {
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+.bd-rn {
+	min-width: 0;
+	font-weight: 700;
+	text-wrap: balance;
+}
+.bd-part {
+	font-weight: 650;
+	color: var(--ink-2);
+}
+.bd-fig {
+	font-weight: 750;
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+/* a price not known yet: its words on a dashed chip where a figure would be, never a zero */
+.bd-tbd {
+	display: inline-block;
+	padding: 2px 8px;
+	border: 1.5px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+	border-radius: 7px;
+	color: var(--ink-2);
+	font-size: var(--fs-2xs);
+	font-weight: 750;
+	white-space: nowrap;
+}
+.bd-more {
+	display: grid;
+	gap: 6px;
+	padding: 0 32px 12px 0;
+}
+.bd-m {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	margin: 0;
+	color: var(--ink-2);
+	font-size: var(--fs-sm);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.bd-m b {
+	color: var(--ink);
+}
+.bd-m svg.i {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin-top: 3px;
+	color: var(--ink-3);
+}
+.bd-m a {
+	display: inline-flex;
+	align-items: flex-start;
+	gap: 8px;
+	padding-block: 12px;
+	margin-block: -12px;
+}
+/* the kinds: ranked bars, each its icon, its name and its sum on one line, its bar under them */
+.bd.bd-kw {
+	padding-bottom: 12px;
+}
+.bd-kw:empty {
+	display: none;
+}
+.bd-h {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 4px;
+	color: var(--ink-2);
+	font-size: var(--fs-2xs);
+	font-weight: 750;
+}
+.bd-h svg.i {
+	width: 16px;
+	height: 16px;
+}
+.bd-kinds {
 	list-style: none;
 	margin: 0;
 	padding: 0;
 }
-.kind {
+.bk {
 	display: grid;
-	grid-template-columns: 44px minmax(0, 1fr);
-	gap: 12px;
-	padding: 14px 0;
-	border-top: 1px solid var(--rule);
+	grid-template-columns: 32px minmax(0, 1fr) auto;
+	align-items: center;
+	column-gap: 10px;
+	padding: 10px 0 12px;
+	border-bottom: 1px solid var(--rule);
 }
-.kind-ic {
+.bk:last-child {
+	border-bottom: 0;
+}
+.bk-ic {
 	display: grid;
 	place-items: center;
-	width: 44px;
-	height: 44px;
-	border-radius: 12px;
-	background: var(--paper-2);
+	grid-row: span 2;
+	align-self: start;
+	width: 32px;
+	height: 32px;
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--ink) 7%, var(--paper-2));
 	color: var(--ink-2);
 }
-.kind-ic svg.i {
-	width: 24px;
-	height: 24px;
+.bk-ic svg.i {
+	width: 19px;
+	height: 19px;
 }
-.kind-b {
-	display: grid;
-	gap: 6px;
+.bk-n {
 	min-width: 0;
-}
-.kind-h {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 8px;
-	margin: 0;
-}
-.kind-h b {
 	font-weight: 750;
 }
-.kind-pct {
-	font-size: var(--fs-sm);
-	font-weight: 750;
-	color: var(--ink-2);
-	font-variant-numeric: tabular-nums;
+.bk-v {
+	display: inline-flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 4px 8px;
 }
-.kind-bar {
-	display: flex;
-	height: 12px;
+.bk .bd-bar {
+	grid-column: 2 / -1;
+	height: 10px;
+	margin: 6px 0 0;
 	border-radius: 4px;
-	background: var(--paper-2);
-	overflow: hidden;
 }
-.kb-paid,
-.kb-todo {
-	display: block;
-	height: 100%;
-}
-.kind-m,
-.kind-each {
-	margin: 0;
-	font-size: var(--fs-sm);
-	font-weight: 650;
+.bd-key {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+	margin: 10px 0 0;
 	color: var(--ink-2);
-	font-variant-numeric: tabular-nums;
+	font-size: var(--fs-2xs);
+	font-weight: 650;
 }
-.kind-m b {
-	color: var(--ink);
-	white-space: nowrap;
+.bd-key .bd-sw:not(:first-child) {
+	margin-left: 8px;
 }
-.kind-each {
-	font-size: var(--fs-xs);
-	color: var(--ink-3);
+@media (prefers-contrast: more) {
+	.bd-bar {
+		box-shadow: inset 0 0 0 1px var(--ink-3);
+	}
 }
-.kinds-sum {
-	padding-top: 12px;
-	border-top: 1px solid var(--rule);
-}
+
 /* a day card's budget row: the icon of its kind (its tag), as in the budget's By kind sheet */
 .bud-ic svg.i {
 	width: 16px;
@@ -8721,16 +9062,214 @@ details.pay[open] > summary > .chev {
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
-.ins-h {
+
+/* a fold inside a sheet (the tax refund's, the insurance's; ADR-20261128-progressive-disclosure, amended): the Fold, one
+   line with its icon, its words at the Body size, a count, a turning chevron; shut each time the sheet opens */
+details.fold.sfold {
+	margin-top: 0;
+}
+details.fold.sfold:first-of-type {
+	margin-top: 14px;
+}
+details.fold.sfold > summary {
+	min-height: 52px;
+}
+details.fold > summary h4 {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	margin: 18px 0 6px;
+	margin: 0;
 	font-size: var(--fs-md);
-}
-.ins-claim-h {
-	margin: 10px 0 2px;
 	font-weight: 750;
+	letter-spacing: -0.01em;
+}
+details.fold > summary h4 svg.i {
+	color: var(--ink-3);
+}
+details.fold.sfold:last-child {
+	border-bottom: 1px solid var(--rule);
+}
+details.fold.sfold > .fold-body {
+	display: grid;
+	gap: 10px;
+	padding: 2px 0 16px;
+}
+.ins-card details.fold.sfold:first-of-type {
+	margin-top: 4px;
+}
+.ins-card details.fold.sfold:last-child {
+	border-bottom: 0;
+}
+/* the coupons still good, as cards at the top of the tax refund's sheet: the barcode small on white, the shop, its best
+   discount and its last day; a tap opens it full screen for the cashier. Two to a row from 380 px, wrapping, never a
+   sideways scroller */
+.coupon-cards {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+	gap: 8px;
+	margin-top: 10px;
+}
+.coupon-card {
+	position: relative;
+	display: grid;
+	gap: 8px;
+	align-content: start;
+	min-height: 44px;
+	padding: 10px;
+	border: 1px solid var(--rule);
+	border-radius: 14px;
+	background: var(--paper);
+	color: var(--ink);
+	font: inherit;
+	text-align: start;
+}
+button.coupon-card {
+	cursor: zoom-in;
+	-webkit-tap-highlight-color: transparent;
+	transition: transform 160ms var(--ease-out);
+}
+button.coupon-card:active {
+	transform: scale(0.97);
+	transition-duration: 0ms;
+}
+.cc-img {
+	display: block;
+	height: 56px;
+	border: 1px solid var(--rule);
+	border-radius: 8px;
+	background: #fff;
+	overflow: hidden;
+}
+.cc-img img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: center;
+}
+.cc-t {
+	display: grid;
+	gap: 2px;
+	min-width: 0;
+}
+.cc-t b {
+	font-weight: 750;
+	line-height: 1.3;
+	text-wrap: balance;
+}
+.cc-best {
+	font-weight: 800;
+	font-size: var(--fs-md);
+	font-variant-numeric: tabular-nums;
+}
+.cc-t small {
+	color: var(--ink-2);
+	font-size: var(--fs-2xs);
+	font-weight: 650;
+}
+.coupon-card .cc-x {
+	position: absolute;
+	top: 14px;
+	right: 14px;
+	width: 18px;
+	height: 18px;
+	padding: 2px;
+	border-radius: 6px;
+	background: color-mix(in srgb, var(--paper) 85%, transparent);
+	color: var(--ink-2);
+}
+/* a place at the airport, one line: what · where · when; its note behind a tap. Rows split by a hairline, not cards */
+.tax-place + .tax-place {
+	border-top: 1px solid var(--rule);
+}
+.tax-place > summary,
+.tax-ps {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 20px;
+	align-items: center;
+	gap: 8px;
+	min-height: 52px;
+	padding: 8px 0;
+	list-style: none;
+}
+.tax-ps {
+	grid-template-columns: minmax(0, 1fr);
+}
+.tax-place > summary {
+	cursor: pointer;
+}
+.tax-place > summary::-webkit-details-marker {
+	display: none;
+}
+.tax-place > summary > .chev {
+	width: 20px;
+	height: 20px;
+	color: var(--ink-3);
+	transition: rotate 200ms var(--ease-out);
+}
+.tax-place[open] > summary > .chev {
+	rotate: 180deg;
+}
+.tax-place > .note {
+	margin: 0 0 12px;
+}
+.tax-pl {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 10px;
+	font-size: var(--fs-sm);
+}
+.tax-pl > span {
+	display: inline-flex;
+	align-items: baseline;
+	gap: 4px;
+	color: var(--ink-2);
+	font-weight: 600;
+}
+.tax-pl svg.i {
+	align-self: center;
+	width: 14px;
+	height: 14px;
+	color: var(--ink-3);
+}
+/* what to keep for a claim: an event a line, its list on a tap */
+.ins-claim {
+	border-top: 1px solid var(--rule);
+}
+.ins-claim:first-child {
+	border-top: 0;
+}
+.ins-claim > summary {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto 20px;
+	align-items: center;
+	gap: 10px;
+	min-height: 48px;
+	list-style: none;
+	cursor: pointer;
+	font-weight: 700;
+}
+.ins-claim > summary::-webkit-details-marker {
+	display: none;
+}
+.ins-claim > summary > .chev {
+	width: 20px;
+	height: 20px;
+	color: var(--ink-3);
+	transition: rotate 200ms var(--ease-out);
+}
+.ins-claim[open] > summary > .chev {
+	rotate: 180deg;
+}
+.ins-claim > ul {
+	margin: 0 0 12px;
+}
+.ins-card .ins-contacts {
+	border-top: 0;
+}
+.ins-card .ins-contacts .ins-c:last-child {
+	border-bottom: 0;
 }
 
 /* the map: another day's pins while one day is picked, drawn quieter under the day's own. On the pin's picture, not
@@ -8761,7 +9300,14 @@ details.pay[open] > summary > .chev {
 	.dd-ch,
 	details.fold > summary > .chev,
 	details.ml-day > summary > .chev,
-	details.hc-more > summary .chev {
+	details.hc-more > summary .chev,
+	.ck-x > summary > .chev,
+	details.bd-fold > summary > .chev,
+	details.bd-row > summary > .chev,
+	.tax-place > summary > .chev,
+	.ins-claim > summary > .chev,
+	.ck-tick .box,
+	button.coupon-card {
 		transition: none;
 	}
 }
@@ -8796,17 +9342,6 @@ details.pay[open] > summary > .chev {
 	margin-top: 2px;
 	color: var(--ink-3);
 }
-.tax-h {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 22px 0 8px;
-	font-size: var(--fs-md);
-	font-weight: 750;
-}
-.tax-h svg.i {
-	color: var(--ink-2);
-}
 .tax-steps {
 	display: grid;
 	gap: 10px;
@@ -8837,9 +9372,7 @@ details.pay[open] > summary > .chev {
 }
 .tax-places {
 	display: grid;
-	gap: 8px;
 }
-.tax-place,
 .tax-wifi {
 	display: grid;
 	gap: 6px;

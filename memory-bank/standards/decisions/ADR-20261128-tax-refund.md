@@ -90,3 +90,15 @@ from it.
 A coupon's `until` is optional. Some coupons print no end date, and the trip must not make one up: without `until` a
 coupon never expires and shows 没写有效期 / No end date shown where its last day would be. The contract checks `until`
 only when it is given.
+
+## Amendment 2026-11-28
+
+The sheet is glance first, like every part ([ADR-20261128-progressive-disclosure](ADR-20261128-progressive-disclosure.md),
+Kenneth, the same day: "too wordy"). On top, the box with the minimum spend and the deadline, then a card a coupon still
+good: its barcode small, the shop, its best discount and its last day; a tap opens the full-screen viewer, unchanged. The
+best discount is the biggest percent the coupon prints in English (`Tax.couponBest`; 折 counts the other way and isn't
+read); a coupon that prints none shows no figure rather than a made-up one. The rest waits in folds, shut each time the
+sheet opens, one line each with a count: How it works (the rules in short, the numbered steps, which shops), To a card
+or in cash, At the airport (a place a line, what · where · when, its note on a tap; the customs Wi-Fi), Coupon terms
+(each coupon whole, still good first, an expired one folded to Expired) and Sources. Nothing is dropped. The sheet no
+longer repeats its tile's summary over the box that says the same.

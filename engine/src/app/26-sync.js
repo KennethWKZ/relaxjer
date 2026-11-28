@@ -887,7 +887,7 @@ function syncLabel() {
 // a row of the settings that opens the Group sync sheet, so it ends in › like a row that goes somewhere
 function syncRow() {
 	return SYNC
-		? `<button type="button" class="rl toc-sync" data-sync-open>${rlTile('users')}<span class="rl-t"><b>${Z('全组同步', 'Group sync')}</b><small data-sync-label>${syncLabel()}</small></span>${icon('chev-r', 'rl-ch')}</button>`
+		? `<button type="button" class="rl rl-go toc-sync" data-sync-open>${rlTile('users')}<span class="rl-t"><b>${Z('全组同步', 'Group sync')}</b><small data-sync-label>${syncLabel()}</small></span>${icon('chev-r', 'rl-ch')}</button>`
 		: '';
 }
 /* who may do what (ADR-20261002-sync-planners). Function declarations reading the saved state, so the first draw (before
@@ -1210,11 +1210,18 @@ document.addEventListener('click', (e) => {
 });
 // "recently removed": kept on this phone, from anyone, so a stop removed by mistake can be put back; a planned stop
 // skipped is on it too, while it's still skipped, and anyone may put it back (ADR-20261128-skip-planned-stops)
-function syncGoneHTML() {
+function syncGoneLog() {
 	const skips = skipsAll();
-	const log = (store.get('syncGone', []) || [])
+	return (store.get('syncGone', []) || [])
 		.filter((e) => e && ((e.x && dayById[e.x.day] && !MINE[e.x.id]) || (e.s && skips[e.s] && SKIP_AT[e.s])))
 		.slice(0, 10);
+}
+// how many there are, for More's row into them (23-sections-menu.js); a function declaration, as More draws from 23
+function syncGoneCount() {
+	return syncGoneLog().length;
+}
+function syncGoneHTML() {
+	const log = syncGoneLog();
 	if (!log.length) return '';
 	const rows = log.map((e) => {
 		const who = e.me ? Z('你', 'you') : e.by || Z('有人', 'someone');
@@ -1228,7 +1235,7 @@ function syncGoneHTML() {
 			: '';
 		return `<li class="sync-row"><span><b>${esc(e.x.name)}</b> · Day ${dayById[e.x.day].n} ${esc(e.x.t)}<span class="xsmall muted sync-row-sub">${esc(Z(`${who}删的 · ${syncAgo(e.at)}`, `removed by ${who} · ${syncAgo(e.at)}`))}</span></span>${back}</li>`;
 	});
-	return `<div class="sync-part"><p class="sub-h">${Z('最近删掉或跳过的', 'Recently removed or skipped')}</p><ul class="sync-list">${rows.join('')}</ul></div>`;
+	return `<div class="sync-part" data-sync-gone><p class="sub-h">${Z('最近删掉或跳过的', 'Recently removed or skipped')}</p><ul class="sync-list">${rows.join('')}</ul></div>`;
 }
 // the sheet, drawn again in place when what it shows changed (it may not be open)
 // (on the next frame: it's often asked from inside a change or blur on the sheet's own field)

@@ -128,6 +128,7 @@ function render() {
 	$('#tocBtn').setAttribute('aria-label', Z('目录：跳到任何一天或部分', 'Sections: jump to any day or part'));
 	applyTheme();
 	$('#searchClose').textContent = Z('完成', 'Done');
+	$('#searchClear').setAttribute('aria-label', Z('清除', 'Clear'));
 	$('#foot').innerHTML = esc(L(TRIP.footer));
 	demoStrip();
 	renderNav(now.date);

@@ -13,23 +13,116 @@ const TOC_ICON = {
 	checklist: 'check',
 	rules: 'list',
 };
+/* More (a phone's) and the Sections menu (a desktop's) list everything the trip has, glance first
+   (ADR-20261124-bottom-app-bar, amended 2026-11-28). Near me as tiles that act (food, toilets, refill, drinks, a seat),
+   each only when the trip has places of that kind; the bookings and info as Today's own tiles, the same ones in the same
+   order, with tonight's hotel among them, each going where Today's goes (a view, or the very sheet Today opens); the
+   rest of the plan as a grouped list (each part only when the trip has it); with group sync, what was recently removed
+   or skipped; then the settings. Nothing is drawn twice: a part that's a tile isn't a row too */
+const NEAR_TILES = [
+	{ k: '', ic: 'food', t: ['吃的', 'Food'], a: ['找我附近吃的（用我的位置）', 'Find food near me (uses my location)'], has: () => true },
+	{ k: 'wc', ic: 'wc', t: ['厕所', 'Toilets'], a: ['附近厕所（用我的位置）', 'Toilets near me (uses my location)'], has: () => true },
+	{
+		k: 'refill',
+		ic: 'drop',
+		t: ['装水', 'Refill'],
+		a: ['附近装水（用我的位置）', 'Refill nearby (uses my location)'],
+		has: () => REFILL.spots.length > 0,
+	},
+	{
+		k: 'drink',
+		ic: 'boba',
+		t: ['饮料', 'Drinks'],
+		a: ['附近饮料（用我的位置）', 'Drinks near me (uses my location)'],
+		has: () => DRINKS.some((x) => !isRest(x)),
+	},
+	{
+		k: 'rest',
+		ic: 'coffee',
+		t: ['歇脚', 'Sit down'],
+		a: ['附近坐下歇脚（用我的位置）', 'A seat near me (uses my location)'],
+		has: () => DRINKS.some(isRest),
+	},
+];
+function tocNear() {
+	const ts = NEAR_TILES.filter((x) => x.has());
+	return `<p class="gl-h toc-near-h" id="toc-near-h">${icon('pin')}${Z('附近 · 用我的位置', 'Near me · uses my location')}</p><div class="parts tiles toc-near-row${ts.length === 5 ? ' five' : ''}" role="group" aria-labelledby="toc-near-h">${ts
+		.map(
+			(x) =>
+				`<button type="button" class="part tile near-t near-${x.k || 'food'}" data-near${x.k ? `="${x.k}"` : ''} aria-label="${esc(L(x.a))}"><span class="tile-ic" aria-hidden="true">${icon(x.ic)}</span><span class="tile-l" aria-hidden="true">${esc(L(x.t))}</span></button>`,
+		)
+		.join('')}</div>`;
+}
+/** Today's tiles (topParts), each a way to where Today's goes: a view, or the sheet Today opens, by its address, so Back
+ *  closes it; tonight's hotel (Today's card) joins them after Entry. The view on screen keeps its tile lit, as a row is */
+function tocBookings(cur) {
+	const ps = topParts().map((p) => ({ ...p, href: p.href || `#top-p-${p.key}` }));
+	const hp = hotelNow();
+	if (PLACES[hp]) {
+		const at = ps.findIndex((p) => p.key === 'entry');
+		ps.splice(at < 0 ? ps.length : at + 1, 0, {
+			key: 'hotel',
+			icon: 'bed',
+			h: ['今晚酒店', "Tonight's hotel"],
+			t: ['酒店', 'Hotel'],
+			href: '#hotel-card',
+		});
+	}
+	return `<p class="gl-h" id="toc-book-h">${Z('预订和资料', 'Bookings and info')}</p><div class="parts tiles toc-tiles" role="group" aria-labelledby="toc-book-h">${ps.map((p) => partBtn('top', p).replace('<a class="part tile go"', `<a class="part tile go"${cur(p.href.slice(1))}`)).join('')}</div>`;
+}
+// the parts that are tiles above: not rows again
+const TOC_TILED = ['airport', 'entry', 'checklist', 'budget'];
+/** the rest of the plan, each part only when the trip has it: the sections, then the parts that live inside one (shop
+ *  lists in Optional, cash and cards in the Budget, the trip's facts on Today) */
+function tocPlan(cur, withMap) {
+	const sec = (n) => railRow(n.id, rlTile(TOC_ICON[n.id] || 'arrow'), esc(L(n.label)), [], cur(n.id));
+	const rows = NAV.filter((n) => !n.day && n.id !== 'top' && (withMap || n.id !== 'map') && !TOC_TILED.includes(n.id) && navDrawn(n.id)).map(sec);
+	// a shop list lives in Optional, under its heading: one list goes straight there, several open a short list of them
+	const lists = SHOPLISTS_.filter((l) => l.shops.length);
+	const shopsRow =
+		lists.length === 1
+			? railRow(lists[0].id, rlTile(lists[0].icon || 'bag'), esc(L(lists[0].h)), [esc(nItems(lists[0].shops.length, '家店', 'shop', 'shops'))])
+			: lists.length
+				? `<button type="button" class="rl rl-go" data-toc-shops>${rlTile('bag')}<span class="rl-t"><b>${Z('购物清单', 'Shop lists')}</b><small>${esc(lists.map((l) => L(l.h)).join(Z('、', ', ')))}</small></span>${icon('chev-r', 'rl-ch')}</button>`
+				: '';
+	const cash = MONEY && MONEY.cash ? railRow('budget-p-cash', rlTile('card'), esc(Z('现金和卡', 'Cash & cards')), []) : '';
+	const facts = FACTS.some((f) => !f.place) ? railRow('fold-facts', rlTile('info'), esc(Z('旅行资料', 'Trip facts')), []) : '';
+	// after Optional: the shop lists that live in it
+	const at = rows.findIndex((r) => r.includes('href="#optional"'));
+	rows.splice(at < 0 ? rows.length : at + 1, 0, shopsRow);
+	return [...rows, cash, facts].filter(Boolean).join('');
+}
+/** with group sync, the stops recently removed or skipped (kept on this phone): a row into the Group sync sheet, where
+ *  they wait with Put back */
+const tocGone = () => {
+	const n = SYNC ? syncGoneCount() : 0;
+	return n
+		? `<div class="gl"><button type="button" class="rl rl-go" data-sync-gone-open>${rlTile('undo')}<span class="rl-t"><b>${Z('最近删掉或跳过的', 'Recently removed or skipped')}</b></span><span class="rl-v">${n}</span>${icon('chev-r', 'rl-ch')}</button></div>`
+		: '';
+};
+/** the trip's shop lists, a row each, for More's Shop lists row (several lists) */
+function tocShopsSheet() {
+	const lists = SHOPLISTS_.filter((l) => l.shops.length);
+	openSheet(
+		`<h3 class="spots-h">${icon('bag')}${Z('购物清单', 'Shop lists')}</h3><div class="gl">${lists.map((l) => railRow(l.id, rlTile(l.icon || 'bag'), esc(L(l.h)), [esc(nItems(l.shops.length, '家店', 'shop', 'shops'))])).join('')}</div>`,
+	);
+}
 function renderToc(mode = 'all') {
 	const box = $('#toc-in');
 	if (!box) return;
 	box.parentElement.dataset.mode = mode;
 	const close = `<button type="button" class="icon-btn" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button>`;
-	const near = `<div class="toc-near-row"><button type="button" class="toc-near" data-near aria-label="${Z('找我附近吃的（用我的位置）', 'Find food near me (uses my location)')}">${icon('food')}<span>${Z('找我附近吃的', 'Find food near me')}</span>${icon('pin', 'loc')}</button><button type="button" class="toc-near wc" data-near="wc" aria-label="${Z('附近厕所（用我的位置）', 'Toilets near me (uses my location)')}">${icon('wc')}<span>${Z('附近厕所', 'Toilets nearby')}</span>${icon('pin', 'loc')}</button></div>`;
 	// the part of the trip on screen keeps its row lit, as the rail does
 	const cur = (id) => (id === active ? ' aria-current="page"' : '');
-	const sec = (n) => railRow(n.id, rlTile(TOC_ICON[n.id] || 'arrow'), esc(L(n.label)), [], cur(n.id));
+	const plan = (withMap) =>
+		`<p class="gl-h" id="toc-plan-h">${Z('行程资料', 'Trip info')}</p><div class="gl" role="group" aria-labelledby="toc-plan-h">${tocPlan(cur, withMap)}</div>`;
 	if (mode === 'more') {
-		// the map has its own place in the bar; every other planning section, then the settings
-		const plan = NAV.filter((n) => !n.day && n.id !== 'top' && n.id !== 'map' && navDrawn(n.id))
-			.map(sec)
-			.join('');
+		// the map has its own place in the bar; Today and Days theirs
 		box.innerHTML = `<div class="toc-head"><h2 id="toc-h">${Z('更多', 'More')}</h2>${close}</div>
-      ${near}
-      <p class="gl-h" id="toc-plan-h">${Z('行程资料', 'Trip info')}</p><div class="gl" role="group" aria-labelledby="toc-plan-h">${plan}</div>
+      ${tocNear()}
+      ${tocBookings(cur)}
+      ${plan(false)}
+      ${tocGone()}
       ${tocSettings()}`;
 		return;
 	}
@@ -50,17 +143,16 @@ function renderToc(mode = 'all') {
 		const left = dnum(TRIP.start) - dnum(now.date);
 		lead = `<a class="toc-now" href="#top"><span class="toc-k">${left > 0 ? Z(`${left} 天`, `${left} d`) : Z('结束', 'Done')}</span><span>${left > 0 ? Z('还没出发 · 出发前要做的事在「今天」', 'Before the trip · to-dos are in Today') : Z('旅程已结束 · 回到「今天」', 'Trip over · back to Today')}</span></a>`;
 	}
-	// the same lists as the rail, in its order: Today, each day, everything else; then the settings
+	// the rail's order, Today and each day, then the same parts as More (the map among the rows: a desktop has no bar)
 	const days = DAYS.map((d) => dayRow(d, now.date, 'data-toc-day', `${dateTag(d.date, d.dow, false)} · Day ${d.n}`, cur(d.id))).join('');
-	const secs = NAV.filter((n) => !n.day && n.id !== 'top' && navDrawn(n.id))
-		.map(sec)
-		.join('');
 	box.innerHTML = `<div class="toc-head"><h2 id="toc-h">${Z('目录', 'Sections')}</h2>${close}</div>
       ${lead}
-      ${near}
+      ${tocNear()}
       <div class="gl">${railRow('top', rlTile('today'), esc(Z('今天', 'Today')), [esc(topSub(now.date))], cur('top'))}</div>
       <p class="gl-h" id="toc-days-h">${Z('每天行程', 'Each day')}</p><div class="gl" role="group" aria-labelledby="toc-days-h">${days}</div>
-      <p class="gl-h" id="toc-secs-h">${Z('其他', 'Everything else')}</p><div class="gl" role="group" aria-labelledby="toc-secs-h">${secs}</div>
+      ${tocBookings(cur)}
+      ${plan(true)}
+      ${tocGone()}
       ${tocSettings()}`;
 }
 /* the settings, the same rows in the desktop's menu and the phone's More: the choices and Group sync, then amounts and

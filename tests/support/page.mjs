@@ -228,11 +228,14 @@ export const LIST = {
 	card: '.gl',
 	head: '.gl-h',
 	row: '.gl > .rl',
-	/** a row that goes somewhere: a link to a view, or Group sync's row that opens its sheet */
-	go: '.gl > a.rl, .gl > .rl.toc-sync',
+	/** a row that goes somewhere: a link to a view, or a row that opens a sheet (Group sync, the shop lists, Recently
+	 *  removed) */
+	go: '.gl > a.rl, .gl > .rl.rl-go',
 	pick: '.gl > .rl.rl-pick',
 	act: '.gl > .rl.rl-act',
 	lit: '.gl > .rl[aria-current]',
+	/** More's bookings tile for the view on screen (a tile, not a row: the airport, entry, the checklist, the budget) */
+	litTile: '.toc-tiles > .tile[aria-current]',
 	tile: '.rl-sq',
 	value: '.rl-v',
 	/** the mark at a row's end: › (chev-r) for one that goes somewhere, ⌃⌄ (updown) for a choice */

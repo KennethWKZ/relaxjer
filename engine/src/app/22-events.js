@@ -214,6 +214,7 @@ document.addEventListener('click', (e) => {
 	}
 	if (t.id === 'searchBtn') return openSearch();
 	if (t.id === 'searchClose') return closeSearch();
+	if (t.id === 'searchClear') return clearSearch();
 	if (t.matches('[data-hit]')) return jumpTo(+t.dataset.hit);
 	if (t.id === 'search-prev' || t.id === 'search-next') {
 		const n = searchState.hits.length;
@@ -296,9 +297,19 @@ document.addEventListener('click', (e) => {
 		resetAll();
 		return;
 	}
-	if (t.matches('[data-sync-open]')) {
+	if (t.matches('[data-sync-open], [data-sync-gone-open]')) {
+		const gone = t.hasAttribute('data-sync-gone-open'); // More's Recently removed row: the sheet opens at that part
 		closeDialog(t.closest('dialog'));
-		whenSettled(() => openSheet(syncSheet()));
+		whenSettled(() => {
+			openSheet(syncSheet());
+			const part = gone && $('#placeSheet [data-sync-gone]');
+			if (part) requestAnimationFrame(() => part.scrollIntoView({ block: 'start', behavior: 'instant' }));
+		});
+		return;
+	}
+	if (t.matches('[data-toc-shops]')) {
+		closeDialog(t.closest('dialog'));
+		whenSettled(tocShopsSheet);
 		return;
 	}
 	if (t.matches('[data-sync-now]')) {
@@ -993,11 +1004,9 @@ function rateSet(v) {
 	$$('[data-cvt]').forEach((el) => {
 		el.textContent = cvPlain(el.dataset.cvt);
 	});
-	// the budget's glance (what's paid, what's still to come) is worked out in the home currency: drawn again
-	const bg = $('#budget-glance');
-	if (bg) bg.outerHTML = budgetGlance();
-	const bk = $('#budget-kinds'); // and so is the By kind sheet, once it's drawn
-	if (bk) bk.innerHTML = budKindsHTML();
+	// the budget's dashboard (each person's share, paid and still to pay, the kinds) is worked out in the home currency:
+	// drawn again, its open folds kept open
+	budRedraw();
 	if (homeFirst) {
 		const bars = $('#budget-bars'),
 			air = $('#airport-bars');
@@ -1066,8 +1075,12 @@ function openCoupon(img) {
 		d.addEventListener('close', () => {
 			if (couponLock) couponLock.release().catch(() => {});
 			couponLock = null;
+			// the page's own pinch was the viewer's: off again on the home screen, and the page back to 1× (19-back-button.js)
+			document.documentElement.classList.remove('zoom-ok');
+			if (pageZoomed()) zoomReset();
 		});
 	}
+	document.documentElement.classList.add('zoom-ok'); // pinch zoom works in the viewer, on the home screen too
 	d.setAttribute('aria-label', img.alt);
 	d.innerHTML = `<button type="button" class="icon-btn cv-x" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button><div class="cv-scroll"><div class="cv-stage"><img alt="${esc(img.alt)}"></div></div><p class="cv-tip">${Z('把屏幕调亮，扫得比较快', 'Turn the brightness up for a quicker scan')}</p>`;
 	const box = d.querySelector('.cv-scroll');
