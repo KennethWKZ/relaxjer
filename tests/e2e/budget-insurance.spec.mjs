@@ -254,6 +254,18 @@ test.describe('the Sapporo demo’s split day', { tag: '@demo' }, () => {
 	});
 });
 
+// audit batch 12: the budget's notes say the shared pot once ("Shared pot ¥150,000" under "A shared pot of ¥150,000")
+test('the budget’s notes name the shared pot’s figure once', async ({ page }) => {
+	await openTrip(page, '#budget');
+	const fold = await show(page, '#fold-budget-notes');
+	await fold.evaluate((d) => (d.open = true));
+	const pot = await page.evaluate(() => (BUDGET.poolText ? BUDGET.poolText[1] : ''));
+	const fig = (pot.match(/\d[\d,]*/) || [''])[0];
+	const text = await fold.innerText();
+	if (fig) expect(text.split(fig).length - 1, `${fig} said once`).toBeLessThanOrEqual(1);
+	await expect(fold.locator('.fold-n')).toHaveText(String(await fold.locator('.fold-body > p').count()));
+});
+
 // any trip: By kind ranks the kinds, biggest first, each with a bar drawn as the whole is; the kinds add up to the
 // view's totals (ADR-20261128-budget-paid-insurance, amended)
 test('By kind ranks each kind of spend, biggest first, with a bar, adding up to the totals', async ({ page }) => {

@@ -70,7 +70,8 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   ¥8.5–11.4k each · 2 at the onsen ≈ ¥4.9–6.2k each"), its line wrapping only between parts.
   A day reads the same on every list: a short name, the seal on a day with a fixed time, the forecast while it has one.
   A hint the page repeats (the location ask, Install) shows in full once, then one row, and its ✕ is for good; the
-  feature stays in More's settings. A checklist item is one line, its note behind a tap and its tick a target of its
+  feature stays in More's settings. A view's or sheet's opening sentence is the same: in full the first time it is on
+  screen, then one line that opens in place. A checklist item is one line, its note behind a tap and its tick a target of its
   own; More lists everything the trip has (near me, Today's bookings, the rest of the plan), each only when it's there.
   Lists you scan (Optional's plans, a shop list, the wishlist) are one line a thing, in one row form, each opening its
   card over the page; no view draws a wall of cards. Every trip has a wishlist, and anyone can add a place to it, from

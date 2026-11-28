@@ -76,6 +76,7 @@ function openDialog(d, shown) {
 	whenSettled(() => {
 		if (d.open) return;
 		d.showModal();
+		onceSeen(d);
 		if (shown) requestAnimationFrame(shown); // what needs the sheet's own size (a tab scrolled into sight)
 		const o = openOverlay(() => {
 			if (d.open) d.close();

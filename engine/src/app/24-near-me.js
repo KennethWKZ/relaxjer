@@ -220,7 +220,8 @@ function renderNear() {
       ${near.from ? (near.far !== false && near.far != null ? `<p class="near-far">${icon('pin')}<span>${esc(nearFarLine())}</span></p>` : `<p class="small">${icon('pin')} ${Z('起点：', 'From: ')}${esc(near.label)}</p>`) : ''}
       ${body}
       ${foldHTML('near-from', 'pin', ['换一个起点', 'Start from somewhere else'], starts.length + 1, `<div class="pills">${`<button type="button" class="tag pinbtn" data-near-gps>${Z('我的位置', 'My location')}</button>`}${starts.map((pid) => `<button type="button" class="tag pinbtn" data-near-from="${pid}">${esc(L(PLACES[pid].name))}</button>`).join('')}</div>`, { tag: 'h4', cls: 'sfold' })}
-      <p class="xsmall">${Z('位置只在本机算距离，不上传。距离为直线，步行时间为估计。', 'Location used on this device only for distance; never uploaded. Straight-line distances; walking times estimated.')}</p>`;
+      ${onceHTML('near', Z('位置只在本机算距离，不上传。距离为直线，步行时间为估计。', 'Location used on this device only for distance; never uploaded. Straight-line distances; walking times estimated.'), 'xsmall')}`;
+	if ($('#near').open) onceSeen(box); // drawn again while open (another kind, another start): on screen now
 	nearTabInView();
 }
 /** the picked tab in sight: Refill and Toilets sit past the meals, beyond a phone's width. Again once the sheet has its

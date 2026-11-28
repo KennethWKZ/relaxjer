@@ -323,7 +323,8 @@ const mapFiltDay = () => mapDay !== 'all' && dayById[mapDay];
 const mapFiltLabel = (d = mapFiltDay()) => {
 	const cat = mapCat !== 'all' && MAP_CATS.find(([k]) => k === mapCat);
 	// the day as every day row writes it (Time.compactDate, as dateTag: "3/16 周一", "Mon 16 Mar")
-	return `${d ? `Day ${d.n} · ${Time.compactDate(d.date, lang, d.dow)}` : Z('全部天', 'All days')}${cat ? ` · ${L(cat[1])}` : ''}`;
+	// with a kind picked, the day and the kind ("Day 3 · Food"): the date as well ran past a phone's width (audit batch 12)
+	return `${d ? `Day ${d.n}${cat ? '' : ` · ${Time.compactDate(d.date, lang, d.dow)}`}` : Z('全部天', 'All days')}${cat ? ` · ${L(cat[1])}` : ''}`;
 };
 function mapFiltSync() {
 	const b = $('[data-mapfilters]');

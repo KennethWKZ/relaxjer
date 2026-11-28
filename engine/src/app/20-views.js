@@ -56,6 +56,7 @@ function showView(id, y) {
 	railMark();
 	barMark();
 	skyView(id);
+	onceSeen(document.getElementById(id));
 	if (y != null) window.scrollTo({ top: y, behavior: 'instant' });
 	lastY = window.scrollY;
 	if (prev && prev !== id) viewEnter(id, prev);

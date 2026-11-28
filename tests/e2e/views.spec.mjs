@@ -306,6 +306,46 @@ test('the entry view’s buttons are only the sites no tile’s sheet links', as
 	for (const h of own) expect(inSheets, `${h} is under the tiles and in a sheet`).not.toContain(h);
 });
 
+// audit batch 12, the Full Once Rule: a view's opening sentence is in full the first time this phone shows the view;
+// drawn but not shown it stays new, and the next visit draws it as one line that opens in place
+test('a view’s opening sentence is in full the first time it’s shown, then one line that opens', async ({ page }) => {
+	await openTrip(page);
+	const view = await page.evaluate(() => {
+		const e = document.querySelector('#app > [data-sec]:not([data-off]) ~ [data-sec] > [data-once]');
+		return e && e.closest('[data-sec]').id;
+	});
+	expect(view, 'a view not on screen with an opening sentence').toBeTruthy();
+	await page.reload(); // drawn at the first load, never shown: still in full
+	await goToView(page, view);
+	await expect(page.locator(`#${view} > p[data-once]`)).toBeVisible();
+	await page.reload();
+	await goToView(page, view);
+	const once = page.locator(`#${view} > details.once`);
+	await expect(once).toBeVisible();
+	const sum = once.locator('> summary');
+	const h = (await sum.boundingBox()).height;
+	expect(h, 'a 44 px line').toBeGreaterThanOrEqual(44);
+	expect(h, 'one line').toBeLessThan(64);
+	// a sentence that fits its line whole has nothing more to open, so no chevron; a longer one opens in place
+	const fits = await once.evaluate((d) => d.hasAttribute('data-fits'));
+	await expect(sum.locator('.chev')).toBeVisible({ visible: !fits });
+	if (fits) return;
+	await sum.click();
+	await expect(once).toHaveAttribute('open', '');
+	expect((await sum.boundingBox()).height, 'opened, the whole sentence').toBeGreaterThan(h);
+});
+
+// audit batch 12: what a list of suggestions is goes before it, where "below" means what it says
+test('a food list’s note comes before its list', async ({ page }) => {
+	await openTrip(page);
+	const note = page.locator('.food-note').first();
+	await show(page, note);
+	const after = await note.evaluate(
+		(n) => !!(n.compareDocumentPosition(n.parentElement.querySelector('.food-rows')) & Node.DOCUMENT_POSITION_FOLLOWING),
+	);
+	expect(after, 'the list follows its note').toBe(true);
+});
+
 // audit batch 8: a row of labelled icon buttons (an opened stop's, the hotel's) never leaves one alone on its last row
 test('an opened stop’s and the hotel’s buttons never leave one alone on the last row', async ({ page }) => {
 	await openTrip(page);

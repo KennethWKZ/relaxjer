@@ -501,7 +501,7 @@ function refillSheet(pk, date, at) {
 	const { list, shut, more } = Refill.listNear(refillNear(pk), date || null, REFILL_RULE, REFILL_REACH, 3);
 	const nm = placeTitle(pk);
 	return `<h3 class="spots-h">${icon('drop')}${esc(Z(`${nm} · 附近装水`, `Refill near ${nm}`))}</h3>
-      <p class="xsmall muted">${Z('可以免费装水的地方，按距离排。带上自己的水瓶。', 'Free places to fill a bottle, nearest first. Bring your own.')}</p>
+      ${onceHTML('refill', Z('可以免费装水的地方，按距离排。带上自己的水瓶。', 'Free places to fill a bottle, nearest first. Bring your own.'), 'xsmall muted')}
       ${shut ? `<p class="callout rf-winter">${icon('snow')}<span><b>${Z(`冬天关闭 ${shut} 个`, `${shut} closed for winter`)}</b>${Z('：户外的饮水台冬天关水，这里不列出。店家和室内的照常。', ': outdoor taps are turned off for the winter, so they’re left out. Shops and indoor taps stay open.')}</span></p>` : ''}
       ${list.length ? `<ul class="spots">${list.map(([x, dm]) => refillRow(x, dm, date, m, isNow)).join('')}</ul>` : `<p class="small">${Z(`${REFILL_REACH} 米内没有开着的装水点。`, `Nothing open within ${REFILL_REACH} m.`)}</p>`}
       ${more ? `<p class="xsmall">${Z(`${REFILL_REACH} 米内还有 ${more} 个：在地图上选「装水」看全部。`, `${more} more within ${REFILL_REACH} m: pick Refill on the map to see them all.`)}</p>` : ''}
@@ -616,7 +616,8 @@ function spotsSheet(pk, rest, date) {
 	const sub = rest
 		? Z('茶馆、甜品、咖啡馆：有位子坐，吹冷气歇一下。按距离排。', 'Teahouses, desserts, cafés: seats and AC. Nearest first.')
 		: Z('手摇饮和台湾经典饮料，边走边喝。按距离排。', 'Tea stands and Taiwan classics to sip on the go. Nearest first.');
-	return `<h3 class="spots-h">${icon(rest ? 'coffee' : 'boba')}${esc(h)}</h3><p class="xsmall muted">${sub}${date ? Z(`只列${+date.slice(5, 7)}月${+date.slice(8)}日有开的。`, ` Open on ${Time.shortDate(date, 'en')} only.`) : ''}</p><ul class="spots">${rows.map(row).join('')}</ul>${rest ? '' : drinkHowTo()}`;
+	// what the list is: in full once, then a line; the day it's for stays in sight (it filters the list)
+	return `<h3 class="spots-h">${icon(rest ? 'coffee' : 'boba')}${esc(h)}</h3>${onceHTML(rest ? 'rest' : 'drinks', sub, 'xsmall muted')}${date ? `<p class="xsmall muted">${Z(`只列${+date.slice(5, 7)}月${+date.slice(8)}日有开的。`, `Open on ${Time.shortDate(date, 'en')} only.`)}</p>` : ''}<ul class="spots">${rows.map(row).join('')}</ul>${rest ? '' : drinkHowTo()}`;
 }
 function mealEats(d, it) {
 	const hit = (MEAL_AT[d.id] || []).find(([re]) => re.test(Array.isArray(it.what) ? it.what[0] : String(it.what || '')));
@@ -751,8 +752,8 @@ function placeCardHTML(id) {
 function foodBlock(slots, h) {
 	const items = (EXTRA.food || []).filter((f) => slots.includes(f.slot));
 	if (!items.length) return '';
-	return `<div class="block">${blockH('food', h || ['去哪吃（参考）', 'Where to eat (suggestions)'])}<ul class="food-rows">${items.map(foodRow).join('')}</ul>
-      <p class="note">${Z('以下为推荐，非原计划；评分会变，出发前查Google地图。', 'Suggestions, not in original plan. Ratings change; check Google Maps first.')}</p></div>`;
+	// what the list is goes before it, where "below" means what it says (audit batch 12)
+	return `<div class="block">${blockH('food', h || ['去哪吃（参考）', 'Where to eat (suggestions)'])}<p class="note food-note">${Z('以下为推荐，非原计划；评分会变，出发前查Google地图。', 'Suggestions below, not in the original plan. Ratings change; check Google Maps first.')}</p><ul class="food-rows">${items.map(foodRow).join('')}</ul></div>`;
 }
 function foodCard(f) {
 	const name = lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad;

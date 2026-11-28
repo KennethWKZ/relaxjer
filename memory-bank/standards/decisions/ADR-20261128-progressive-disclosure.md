@@ -282,3 +282,15 @@ The airport and entry (audit batch 11). The ways to the hotel were four open car
 tile's word goes through the same fit as a day's (`tileFit`: a heading too long takes its kind's word), and one English
 word too wide for a phone's tile stays whole at the Label size (tighter, into the tile's padding) instead of breaking. A button under the entry view's tiles that a
 tile's sheet already holds is gone; the lucky draw's sites move into its sheet.
+
+## Amendment 2026-11-29
+
+Small copy (audit batch 12). The Full Once Rule now covers the page's opening sentences too (the airport's lede, Food &
+drinks', the drinks, sit-down and refill sheets', near me's privacy line, the push-back rule, the map's first hint,
+Optional's and the wishlist's notes), counted as seen once on screen (its view shown or its sheet open), not when drawn:
+in full the first time this phone sees one, then one line that opens in place (`onceHTML`, kept with the other hints in
+`store` `hints`). The leaving day's times worked back from the flight are a tile; a plan whose leaving time is later
+than the flight allows says so on the day, since the group must act on it. The map's key shows only what no kind button shows (the
+shops, named by the trip's shop lists, and the hotel), drawn by the map's own pin code, no fixed colours; its Filters
+button names the day and the kind without the date when a kind is picked. A suggestions note goes before its list,
+outfit cards carry a chevron, and the budget's notes say the shared pot once.

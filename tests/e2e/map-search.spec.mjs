@@ -443,6 +443,21 @@ test('the day, the kind and the area sit behind one button over the map; a pick 
 	await expect(sheet).toBeHidden();
 	await expect(page.locator(MAP.filtersLabel)).toHaveText(`All days · ${name}`);
 	await expect(btn).toHaveAttribute('data-on', '1');
+	// a day and a kind (audit batch 12): "Day 3 · Food", the date left out so it fits a phone, the button its own width
+	await btn.click();
+	await sheet.locator(`[data-filter="${id}"]`).click();
+	await expect(sheet).toBeHidden();
+	await expect(page.locator(MAP.filtersLabel)).toHaveText(new RegExp(`^Day \\d+ · ${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+	expect(await page.locator(MAP.filtersLabel).evaluate((e) => e.scrollWidth <= e.clientWidth + 1), 'the label fits its button').toBe(true);
+	// the key under the kinds shows only pins no kind button shows (the shops, the hotel): no pin drawn in both
+	await btn.click();
+	const kinds = await sheet.locator('[data-cat] .cat-ic svg').evaluateAll((ss) => ss.map((s) => s.innerHTML));
+	const keys = await sheet
+		.locator('.map-legend > span')
+		.evaluateAll((ss) => ss.map((s) => ({ t: s.textContent.trim(), pin: s.querySelector('svg')?.innerHTML })));
+	expect(keys.length, 'the key names the hotel at least').toBeGreaterThan(0);
+	for (const k of keys) expect(kinds, `"${k.t}" is in the key and a kind button`).not.toContain(k.pin);
+	await sheet.locator('[data-filter="all"]').click();
 	await btn.click();
 	await sheet.locator('[data-cat="all"]').click();
 	await expect(page.locator(MAP.filtersLabel)).toHaveText('All days');

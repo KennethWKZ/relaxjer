@@ -2,7 +2,7 @@
 // (these started as test.fail() debt markers and pass since roadmap step 3). New engine debt goes here the same way:
 // a test.fail(true, reason) that states the behaviour we want.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { fillAll, setStored } from '../support/page.mjs';
+import { fillAll, setStored, show } from '../support/page.mjs';
 
 /* global DAYS, FLIGHTS, PLACES, TRIP, SHOPLISTS, SNOW -- the trip data, read inside the page */
 
@@ -35,9 +35,13 @@ test('the airport evening sits on the day the group leaves, with the take-off da
 		const flight = early ? (DAYS.find((d) => d.date === FLIGHTS.ret.date && d.id !== leave) || {}).id : null;
 		return { leave, flight, day: +FLIGHTS.ret.date.slice(8), early };
 	});
-	const budget = page.locator(`#${r.leave} #leave-budget`);
-	await expect(budget, `the airport evening is on ${r.leave}`).toHaveCount(1);
-	await expect(page.locator('#leave-budget'), 'and only there').toHaveCount(1);
+	// a tile on that day (audit batch 12): its sheet holds the times worked back from the flight
+	const tile = page.locator(`#${r.leave} .part.tile[data-part="${r.leave}-p-leave"]`);
+	await expect(tile, `the airport evening is on ${r.leave}`).toHaveCount(1);
+	await expect(page.locator('.part.tile[data-part$="-p-leave"]'), 'and only there').toHaveCount(1);
+	await (await show(page, tile)).click();
+	const budget = page.locator(`#${r.leave}-p-leave #leave-budget`);
+	await expect(budget).toBeVisible();
 	if (r.early) await expect(budget.locator('.leave-line li').last()).toContainText(`(${r.day}`); // "Take-off (19th)"
 	if (r.flight) await expect(page.locator(`#${r.flight} .add-stop`), 'no stops to add on the flight-only day').toHaveCount(0);
 	await expect(page.locator(`#${r.leave} .add-stop`), 'the airport evening can take added stops').toHaveCount(1);

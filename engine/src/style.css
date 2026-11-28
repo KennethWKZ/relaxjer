@@ -2890,10 +2890,64 @@ dialog.sheet {
 }
 .outfit {
 	display: grid;
-	grid-template-columns: 12px minmax(0, 1fr);
+	grid-template-columns: 12px minmax(0, 1fr) auto;
+	align-items: center;
 	gap: 12px;
 	text-decoration: none;
 	color: var(--ink);
+}
+/* it opens its day: a chevron says so (audit batch 12) */
+/* an opening sentence seen before (the Full Once Rule, audit batch 12): one line ending in "…", opened in place */
+details.once > summary {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	list-style: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+details.once > summary::-webkit-details-marker {
+	display: none;
+}
+details.once .once-t {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+details.once[open] .once-t {
+	white-space: normal;
+}
+/* a foot line's icon and words sit in the summary's one line, not side by side as the paragraph's flex */
+details.once.sec-foot {
+	display: block;
+}
+details.once > summary > .chev {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: var(--ink-3);
+	transition: rotate 200ms var(--ease-out);
+}
+details.once[open] > summary > .chev {
+	rotate: 180deg;
+}
+details.once[data-fits] > summary {
+	pointer-events: none;
+	cursor: default;
+}
+details.once[data-fits] > summary > .chev {
+	display: none;
+}
+.food-note {
+	margin: 0 0 6px;
+}
+.outfit-ch {
+	width: 18px;
+	height: 18px;
+	color: var(--ink-3);
 }
 .outfit .sw {
 	width: 12px;
@@ -3099,9 +3153,10 @@ html.page-zoomed .map-stage.is-full {
 	align-items: center;
 	gap: 6px;
 }
+/* the map's own pins, at a size their shape reads (the pin draws inside a 26-unit box) */
 .map-legend svg {
-	width: 14px;
-	height: 14px;
+	width: 22px;
+	height: 22px;
 }
 .map-card {
 	margin-top: 12px;

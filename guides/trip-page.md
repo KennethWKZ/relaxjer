@@ -270,8 +270,17 @@ same; only the colours and the drawings change. Without one, the page is the sky
   further behind). It never moves anything by itself. If a fixed time is about to
   be missed, it says "Hurry for 19:10 …" and suggests a taxi now, with directions.
 - **A flight delay.** On the landing day and the going-home day, "Flight delayed? Change the time" takes the new time:
-  the flight-tied times and the airport evening are recalculated, and "Back to HH:MM" (the booked time) undoes it. A landing at 21:00 or
+  the flight-tied times and the airport evening are recalculated, and "Back to HH:MM" (the booked time) undoes it. On
+  the leaving day a **Leave by** tile opens the times worked back from the flight (its line in More says when to leave
+  the hotel); if the plan's own leaving time is later than the flight allows, the day itself says so, with a way to the times. A landing at 21:00 or
   later points to the airport's late-arrival rule.
+
+- **Opening sentences said once.** A view's or a sheet's sentence about what it is (the airport, Food & drinks, the
+  drinks, sit-down and refill lists, near me's privacy line, the push-back rule, Optional's and the wishlist's notes)
+  shows in full the first time this phone has it on screen; after that it's one line ending in "…" that opens in
+  place. The map's "Tap a pin to see details" goes once seen. The day a list is for stays in sight. A list of
+  suggested places says so before the list ("Suggestions below…"), not under it. Outfit cards end in › (they open
+  their day); the budget's notes say the shared pot once.
 
 ## Your own stops
 
@@ -406,7 +415,7 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   of the list (it stops at a peek, half and almost the whole map), and ✕ closes it. On a wider screen (a computer, a
   tablet, or the map in full screen there) they sit in a panel down the map's left, with the map open beside it.
 - **Filters:** one button names what the map shows (all days or one, it opens on today; then the kind, when one is
-  picked) and opens a sheet with every day, every kind and an area button for each part of the trip; a tap applies it
+  picked, as "Day 3 · Food" without the date so it fits a phone) and opens a sheet with every day, every kind and an area button for each part of the trip; a tap applies it
   and closes the sheet. With one day picked, the map frames that day's own stops (not the hotel, nor the wishlist and
   food around them), as close as street level and clear of the list and the map's buttons, the same on Google's map and
   the free one; All days frames the trip's area. Its pins stand out and the other days' stay on the map, quieter. The kinds

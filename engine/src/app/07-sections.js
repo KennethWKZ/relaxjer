@@ -48,6 +48,22 @@ function weekRow(d, today) {
  *  search finds what's inside and opens it, and a reload reopens it (spotSave). Inside a view that has its own title,
  *  the heading is an h3 (tag); a fold an address names (a shop list's own id) takes that id (domId) */
 let ideaFolds = 0; // the free-time ideas' folds, each its own id
+/** an opening sentence the page repeats (a view's lede, a sheet's how-it-works line; audit batch 12, the Full Once
+ *  Rule): in full the first time this phone sees it, then one line ending in "…" that opens in place to the whole of it.
+ *  html: the sentence, already safe; cls: the paragraph's classes; gone: a hint learned once (the map's "tap a pin")
+ *  draws nothing after */
+/** the map key's shops: the one pin no kind button shows (audit batch 12: the key repeated every kind), named by the
+ *  trip's shop lists; none when they hold no shop */
+function mapKeyShops() {
+	const lists = SHOPLISTS_.filter((S) => S.shops.length);
+	return lists.length ? `<span>${pinSVG({ type: 'shop', days: [], wish: null })}${esc(lists.map((S) => L(S.kind)).join(' / '))}</span>` : '';
+}
+function onceHTML(id, html, cls = 'sec-lede', gone = false) {
+	if (!html) return '';
+	const key = `once-${id}`;
+	if (hintState(key) === 'new' || HINT_FULL.has(key)) return `<p class="${cls}" data-once="${key}">${html}</p>`;
+	return gone ? '' : `<details class="once ${cls}"><summary><span class="once-t">${html}</span>${icon('chev', 'chev')}</summary></details>`;
+}
 function foldHTML(id, ic, h, n, body, { tag = 'h2', domId = `fold-${id}`, cls = '', lazy = '', attrs = '' } = {}) {
 	if (!n) return '';
 	// lazy: what fills it the first time it opens (a lazyKey), into the body's own [data-lazy-body] when it holds one
@@ -358,7 +374,7 @@ function shiftSheet(dayId) {
 	const def = (pick[0] || rows[0] || {}).i;
 	const segs = shiftsOf(d.date);
 	openSheet(`<div class="shift-sheet" data-shift-day="${d.id}"><p class="pop-name">${icon('clock')}${Z(`Day ${d.n} 往后推`, `Day ${d.n}: push back`)}</p>
-      <p class="small muted">${Z('从哪一站开始？固定时间（航班、预约、退房）不会动，推到固定行程前为止。', 'From which stop? Fixed times (flights, bookings, checkout) never move; the push stops at the next fixed one.')}</p>
+      ${onceHTML('shift', Z('从哪一站开始？固定时间（航班、预约、退房）不会动，推到固定行程前为止。', 'From which stop? Fixed times (flights, bookings, checkout) never move; the push stops at the next fixed one.'), 'small muted')}
       <div class="shift-from" role="radiogroup">${(pick.length ? pick : rows).map((r) => `<button type="button" class="shift-opt" role="radio" aria-checked="${r.i === def}" data-shift-from="${r.it._s0}"><span class="t">${esc(L(r.it.t))}</span><span>${esc(stopName(r.it))}</span></button>`).join('')}</div>
       <p class="sub-h">${Z('推多久', 'How long')}</p>
       <div class="seg shift-min" role="radiogroup">${[15, 30, 45, 60, 90].map((m) => `<button type="button" class="seg-btn" role="radio" aria-checked="${m === 30}" data-shift-min="${m}">${m}${Z('分', ' min')}</button>`).join('')}</div>
@@ -442,6 +458,21 @@ const toHotelMin = (ll) => {
 	const w = walkMin(ll, H);
 	return w <= 15 ? Math.round(w) : Math.round(taxiMin(km(ll, H)));
 }; // walk, or a taxi incl. hailing
+/** the leaving day's line: the time to leave the hotel, and how it sits against the plan */
+function leaveSum() {
+	const T = leaveTimes();
+	return T.dep == null
+		? Z(`按计划 ${hm(T.plan.leave)} 出发`, `Leave at ${hm(T.plan.leave)}, as planned`)
+		: Z(`最晚 ${hm(T.leave)} 离开酒店`, `Leave the hotel by ${hm(T.leave)}`);
+}
+/** a plan that leaves the hotel later than the flight allows (both count back from take-off, so it's the plan's own
+ *  offsets, not a changed flight): the group must act, so it stays on the day, never in a sheet */
+function leaveWarn() {
+	const T = leaveTimes();
+	return T.dep != null && T.leave < T.plan.leave
+		? `<p class="warn leave-warn">${icon('alert')}<span>${esc(Z(`按这个航班要 ${hm(T.leave)} 就离开酒店，比计划 ${hm(T.plan.leave)} 早：晚餐和回酒店都要提早。`, `This flight means leaving the hotel by ${hm(T.leave)}, earlier than the planned ${hm(T.plan.leave)}: move dinner and the hotel stop earlier.`))}</span><button type="button" class="mlink" data-part="${ROLE.leave}-p-leave">${Z('看时间', 'See the times')}</button></p>`
+		: '';
+}
 function leaveBudgetHTML() {
 	const T = leaveTimes();
 	const note =
@@ -461,7 +492,8 @@ function leaveBudgetHTML() {
 							`按航班：最晚 ${hm(T.airport)} 到机场、${hm(T.leave)} 离开酒店；计划 ${hm(T.plan.leave)} 出发，多出约 ${T.leave - T.plan.leave} 分钟缓冲（塞车、下雨也够）。`,
 							`By the flight: at the airport by ${hm(T.airport)}, leave the hotel by ${hm(T.leave)}; the planned ${hm(T.plan.leave)} leaves ~${T.leave - T.plan.leave} min of buffer (traffic, rain).`,
 						);
-	return `<div class="block leave-budget" id="leave-budget">${blockH('clock', ['今天的时间（从航班回推）', "Today's time, worked back from the flight"])}
+	// in its tile's sheet, whose head names it (audit batch 12)
+	return `<div class="block leave-budget" id="leave-budget">
       ${fltEditHTML('dep')}${!SYNC && store.get('fltDep', '') ? resetBtn() : ''}
       ${LEAVE_PLAN.route ? `<p class="xsmall muted">${esc(L(LEAVE_PLAN.route))}</p>` : ''}
       <ol class="leave-line">
@@ -1655,6 +1687,14 @@ function secDay(d, today) {
 			n: (ideas.match(/class="fold sfold idea-g/g) || []).length,
 			body: ideas,
 		},
+		d.id === ROLE.leave && {
+			key: 'leave',
+			icon: 'clock',
+			h: ['今天的时间（从航班回推）', "Today's time, worked back from the flight"],
+			t: ['几点走', 'Leave by'],
+			sum: esc(leaveSum()),
+			body: leaveBudgetHTML(),
+		},
 		tix && {
 			key: 'tickets',
 			icon: 'ticket',
@@ -1721,7 +1761,7 @@ function secDay(d, today) {
       ${menu}
       ${partsHTML(d.id, parts)}
       ${d.lede ? `<p class="day-lede">${fmt(d.lede)}</p>` : ''}
-      ${d.id === ROLE.leave ? leaveBudgetHTML() : ''}${d.id === ROLE.arrive ? `<div class="block arrive-flight">${fltEditHTML('arr')}</div>` : ''}
+      ${d.id === ROLE.leave ? leaveWarn() : ''}${d.id === ROLE.arrive ? `<div class="block arrive-flight">${fltEditHTML('arr')}</div>` : ''}
       <div class="block">${blockH(d.stepsTitle ? 'list' : 'clock', [stopsTitle, stopsTitle])}${shiftBanner(d)}<ol class="sched">${sched}</ol>${d.id !== ROLE.flight ? `<button type="button" class="go-btn ghost add-stop" data-add-open="${d.id}">${icon('plus')}${Z(`加一站到 Day ${d.n}`, `Add a stop to Day ${d.n}`)}</button>` : ''}</div>
       ${photos.length ? `<div class="photos" role="list">${photos.map((p) => figure(p)).join('')}</div>` : ''}
       ${pagerHTML(d)}
@@ -1772,22 +1812,13 @@ function secMap() {
 						.join('')}</div>
           <p class="sub-h" id="mapfilt-v">${Z('移到哪一区', 'Move the map to')}</p>
           <div class="map-pick" role="group" aria-labelledby="mapfilt-v">${views.map(([k, l]) => `<button type="button" class="seg-btn" data-view="${k}" aria-pressed="false">${esc(L(l))}</button>`).join('')}</div>
-          <p class="sub-h" id="mapfilt-k">${Z('图例：颜色是日期，形状是类型', 'What the pins mean: colour is the day, shape the type')}</p>
+          <p class="sub-h" id="mapfilt-k">${Z('图例：颜色是日期，形状是类型（上面每一类都有它的形状）', 'What the pins mean: colour is the day, shape the type (each kind above shows its shape)')}</p>
           <div class="map-legend">
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="var(--ink-2)"/></svg>${Z('景点', 'Sight')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="3" fill="var(--ink-2)"/></svg>${Z('美食', 'Food')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="var(--ink-2)"/></svg>${esc(SHOPLISTS_.map((l) => L(l.kind)).join(' / ') || Z('商店', 'Shop'))}</span>
-          ${WISH.length ? `<span><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9.5L2.8 -3.2L9.4 -2.6L4.4 1.8L5.9 8.4L0 5L-5.9 8.4L-4.4 1.8L-9.4 -2.6L-2.8 -3.2Z" fill="var(--ink-2)"/></svg>${Z('想去', 'Wishlist')}</span>` : ''}
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#0f8a7e"/><path d="M5.4 4.8h5.2l-.8 6.4H6.2z" fill="#fff"/></svg>${Z('饮料', 'Drinks')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#a0527e"/><path d="M4.4 6h5.4v2.2a2.7 2.7 0 0 1-5.4 0z" fill="#fff"/><path d="M9.8 6.8h.8a1.2 1.2 0 0 1 0 2.4h-.8" fill="none" stroke="#fff" stroke-width="1"/></svg>${Z('歇脚·甜品', 'Rest & dessert')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#4a6fa5"/><text x="8" y="10.6" text-anchor="middle" font-size="6.5" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">WC</text></svg>${Z('公厕', 'Public toilet')}</span>
-          ${REFILL.spots.length ? `<span><svg viewBox="-9.5 -10 19 19" aria-hidden="true">${REFILL_PIN}</svg>${Z('装水', 'Refill')}</span>` : ''}
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#0f5fa8"/><path d="M4.5 11.5V4.5L8 9l3.5-4.5v7" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>${Z('捷运站', 'MRT')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="4" fill="var(--ink)"/><path d="M4.5 9l3.5-3.5 3.5 3.5v3h-7z" fill="var(--paper)"/></svg>${Z('酒店', 'Hotel')}</span>
+          ${mapKeyShops()}<span>${pinSVG({ type: 'hotel', days: [], wish: null })}${Z('酒店', 'Hotel')}</span>
       </div>
         </div></dialog>
       </div>
-      <div class="map-card" id="mapcard"><p class="muted small">${Z('点一个点看详情。', 'Tap a pin to see details.')}</p></div>
+      <div class="map-card" id="mapcard">${onceHTML('map', Z('点一个点看详情。', 'Tap a pin to see details.'), 'muted small', true)}</div>
       ${foldHTML('maplist', 'list', ['所有地点列表', 'All places as a list'], mapListCount(), '<div id="maplist" data-lazy-body></div>', { tag: 'h3', lazy: lazyKey(mapListHTML) })}
       <p class="xsmall" style="margin-top:8px">${Z('地图资料', 'Map data')}: OpenFreeMap · © OpenStreetMap contributors · ${Z(`导航以${mapsName(mapsApp)}为准`, `Use ${mapsName(mapsApp)} for turn-by-turn directions`)}</p>
     </section>`;
@@ -1844,7 +1875,7 @@ function secAirport() {
 	const TERM = A.terminals || [];
 	return `<section class="sec" id="airport" data-sec="airport">
       <h2 class="sec-title">${icon('train')}${Z('机场交通', 'Airport transfer')}</h2>
-      <p class="sec-lede">${fmt(A.lede)}</p>
+      ${onceHTML('airport', fmt(A.lede))}
       <dl class="facts">${A.facts
 				.filter((f) => !airChartSays(A, f))
 				.map((f) => `<div class="fact"><dt>${esc(L(f.k))}</dt><dd>${fmt(f.v)}</dd></div>`)
@@ -2091,6 +2122,6 @@ function secOptional() {
       ${SHOPLISTS_.filter((S) => S.shops.length)
 				.map(shopFold)
 				.join('\n      ')}
-      <p class="xsmall muted sec-foot">${icon('info')}<span>${Z('都不锁日期，挂在主行程下，体力、天气、心情合适才加。', 'No dates. Add below main plan only if energy, weather, mood allow.')}</span></p>
+      ${onceHTML('optional', `${icon('info')}<span>${Z('都不锁日期，挂在主行程下，体力、天气、心情合适才加。', 'No dates. Add below main plan only if energy, weather, mood allow.')}</span>`, 'xsmall muted sec-foot')}
     </section>`;
 }

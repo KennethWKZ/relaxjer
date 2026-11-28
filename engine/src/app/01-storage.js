@@ -38,6 +38,19 @@ function hint(id) {
 	return form;
 }
 const hintState = (id) => (store.get('hints', {}) || {})[id] || 'new';
+/** the opening sentences (onceHTML) inside root that are on screen now: seen from here on, so the next visit draws them
+ *  as one line; this visit keeps them in full */
+function onceSeen(root) {
+	if (!root) return;
+	root.querySelectorAll('[data-once]').forEach((e) => e.getClientRects().length && hint(e.dataset.once));
+	// a one-line form whose sentence fits whole (a desktop's width) has nothing more to open: no chevron, no tap
+	root.querySelectorAll('details.once:not([open])').forEach((d) => {
+		const t = d.querySelector('.once-t');
+		const fits = !!t && t.getClientRects().length > 0 && t.scrollWidth <= t.clientWidth + 1;
+		d.toggleAttribute('data-fits', fits);
+		d.firstElementChild.tabIndex = fits ? -1 : 0;
+	});
+}
 const hintGone = (id) => store.set('hints', { ...(store.get('hints', {}) || {}), [id]: 'gone' });
 
 try {

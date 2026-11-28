@@ -208,7 +208,7 @@ const drinkHowTo = () =>
 function secEat() {
 	return `<section class="sec" id="eat" data-sec="eat">
       <h2 class="sec-title">${icon('food')}${Z('吃喝', 'Food & drinks')}</h2>
-      <p class="sec-lede">${Z('按一下，按你的位置列出附近今天有开的早餐、午餐、晚餐、宵夜、小吃。', 'One tap: nearest places open today (breakfast, lunch, dinner, late-night, snacks) by your location.')}</p>
+      ${onceHTML('eat', Z('按一下，按你的位置列出附近今天有开的早餐、午餐、晚餐、宵夜、小吃。', 'One tap: nearest places open today (breakfast, lunch, dinner, late-night, snacks) by your location.'))}
       <div class="eat-near">${nearTilesHTML('eat-near-h')}</div>
       ${drinkHowTo()}
       ${foodBlock(['bk-hotel'], ['酒店附近早餐（每天都可以）', 'Breakfast near the hotel (any day)'])}
@@ -241,7 +241,7 @@ function secWish() {
 	return `<section class="sec" id="wish" data-sec="wish">
       <h2 class="sec-title">${icon('star')}${Z('想去清单', 'Wishlist')}</h2>
       <div class="gl wl-groups"><button type="button" class="rl rl-act wl-add" data-gwish-new>${rlTile('plus')}<span class="rl-t"><b>${Z('加一个想去的地方', 'Add a place')}</b></span></button>${ours.length ? gwishGroup(ours) : ''}${groups}${rest.length ? wGroup({ k: 'other', h: Z('其他', 'Other'), ic: 'pin' }, rest) : ''}</div>
-      ${WISH.length ? `<p class="xsmall muted sec-foot">${icon('info')}<span>${Z(`全部可选，主行程优先，顺路有空才去。规划的地点：地址、营业时间查于${checkedOn('ymd')}，可能变；出发前看 Google 地图。`, `All optional: the main plan comes first. The planned places' addresses and hours were checked ${checkedOn('long')}; confirm on Google Maps first.`)}</span></p>` : ''}
+      ${WISH.length ? onceHTML('wish', `${icon('info')}<span>${Z(`全部可选，主行程优先，顺路有空才去。规划的地点：地址、营业时间查于${checkedOn('ymd')}，可能变；出发前看 Google 地图。`, `All optional: the main plan comes first. The planned places' addresses and hours were checked ${checkedOn('long')}; confirm on Google Maps first.`)}</span>`, 'xsmall muted sec-foot') : ''}
     </section>`;
 }
 
@@ -281,6 +281,25 @@ function budDaysHTML() {
 		used.now && `<span class="bd-kk"><span class="bd-sw is-now"></span>${Z('今天', 'Today')}</span>`,
 	].filter(Boolean);
 	return `<p class="bd-days-h">${Z(`全组 ${PAX} 人 · 每天的吃、交通、门票（机票、住宿不在内）`, `For all ${PAX} · each day's food, rides and tickets (not the flights or the hotel)`)}</p><ol class="bd-kinds bd-days">${items}</ol><p class="bd-key" aria-hidden="true">${key.join('')}</p>`;
+}
+/* the budget's notes: how to split it, the shared pot, what it leaves out. The pot's line goes when the suggestion already
+   names its figure (audit batch 12: "Shared pot ¥150,000" twice); the count is what the fold holds */
+function budNotes(B) {
+	const said = (a, b) => {
+		const x = numsIn(L(a));
+		const y = numsIn(L(b));
+		return !!x && !!y && x[0] === y[0] && x[1] === y[1];
+	};
+	const lines = [
+		B.suggest && `<p class="note">${fmt(B.suggest, false)}</p>`,
+		B.split && `<p class="callout">${icon('users')}<span>${fmt(B.split, false)}</span></p>`,
+		B.poolText && !(B.suggest && said(B.suggest, B.poolText)) && `<p class="callout">${icon('info')}<span>${fmt(B.poolText, false)}</span></p>`,
+		(B.excludes || []).length && `<p class="note">${Z('不包括', 'Not included')}: ${B.excludes.map(L).map(esc).join(Z('、', ', '))}</p>`,
+	].filter(Boolean);
+	// a part of the budget, under its h2 (re-audit 2 L10)
+	return foldHTML('budget-notes', 'info', ['怎么分、不包括什么', 'Splitting it, and what it leaves out'], lines.length, lines.join(''), {
+		tag: 'h3',
+	});
 }
 /** the shared cash, in the notes the group will carry: the trip's currency first, then about how much that is at home,
  *  on both lines whichever currency the phone reads (re-audit 2 L6; ADR-20261128-budget-paid-insurance, amended) */
@@ -497,17 +516,7 @@ function secBudget() {
 				['细节', 'Details'],
 			)}
       <div class="fx"><label for="rate">${Z('汇率', 'Rate')}: 1 ${esc(CUR.home)} =</label><input id="rate" data-rate type="number" inputmode="decimal" step="any" min="0" value="${rate}"><span>${esc(CUR.sym)}</span><span class="xsmall">${esc(L(CUR.rateNote))}</span></div>
-    ${foldHTML(
-			'budget-notes',
-			'info',
-			['怎么分、不包括什么', 'Splitting it, and what it leaves out'],
-			4,
-			`<p class="note">${fmt(B.suggest, false)}</p>
-      <p class="callout">${icon('users')}<span>${fmt(B.split, false)}</span></p>
-      <p class="callout">${icon('info')}<span>${fmt(B.poolText, false)}</span></p>
-      <p class="note">${Z('不包括', 'Not included')}: ${B.excludes.map(L).map(esc).join(Z('、', ', '))}</p>`,
-			{ tag: 'h3' }, // a part of the budget, under its h2 (re-audit 2 L10)
-		)}
+    ${budNotes(B)}
     </section>`;
 }
 
@@ -559,7 +568,7 @@ function secWeather() {
 				.filter((o) => dayById[o.day])
 				.map(
 					(o) =>
-						`<a class="wear outfit" href="#${o.day}" style="${colorVars(dayById[o.day].c)}"><span class="sw" aria-hidden="true"></span><span><span class="xsmall">${fmt(o.h)}</span><span class="wear-main" style="display:block">${fmt(o.main)}</span><span class="note" style="display:block">${fmt(o.note)}</span></span></a>`,
+						`<a class="wear outfit" href="#${o.day}" style="${colorVars(dayById[o.day].c)}"><span class="sw" aria-hidden="true"></span><span><span class="xsmall">${fmt(o.h)}</span><span class="wear-main" style="display:block">${fmt(o.main)}</span><span class="note" style="display:block">${fmt(o.note)}</span></span>${icon('chev-r', 'outfit-ch')}</a>`,
 				)
 				.join('')}</div>
     </section>`;

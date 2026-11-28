@@ -86,7 +86,7 @@ test('Refill is a kind on the map: picked, its pins show, and nothing else', asy
 	await expect(page.locator('#mapbox .lpin').first()).toBeAttached();
 	await page.locator(MAP.filters).click();
 	const sheet = page.locator(MAP.filtersSheet);
-	await expect(sheet.locator('.map-legend'), 'the legend names the drop').toContainText('Refill');
+	await expect(sheet.locator('[data-cat="refill"]'), 'Refill is a kind with its own button').toContainText('Refill');
 	await sheet.locator('[data-cat="refill"]').click();
 	await expect(page.locator(MAP.filtersLabel)).toHaveText('All days · Refill');
 	const shown = () =>
