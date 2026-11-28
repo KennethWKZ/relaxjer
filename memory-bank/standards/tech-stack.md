@@ -39,7 +39,7 @@ RelaxJer still runs nothing.
   merging it tags the release, which goes public once ci is green (`release.yml`,
   [ADR-20261002-ci-image-and-releases](./decisions/ADR-20261002-ci-image-and-releases.md)).
 - **CI:** the e2e jobs run on arm64 runners (`ubuntu-24.04-arm`) in Playwright's arm64 image, its version equal to
-  `@playwright/test`, each project in two halves.
+  `@playwright/test`, each project in three parts.
 - **Supply chain:** `minimumReleaseAge: 4320` (3 days; an early release only by exact version,
   [ADR-20261008-release-age-exceptions](./decisions/ADR-20261008-release-age-exceptions.md)), `allowBuilds: {}`, a
   checksum-verified gitleaks in CI. `ci.yml` follows each action's latest major tag (`setup-uv` is pinned to a
