@@ -38,10 +38,11 @@ function secOverview() {
     </section>`;
 }
 /** a collapsed section: a big heading with its count and a chevron that turns, shut until tapped; a native details, so
- *  search finds what's inside and opens it, and a reload reopens it (spotSave) */
-function foldHTML(id, ic, h, n, body) {
+ *  search finds what's inside and opens it, and a reload reopens it (spotSave). Inside a view that has its own title,
+ *  the heading is an h3 (tag); a fold an address names (a shop list's own id) takes that id (domId) */
+function foldHTML(id, ic, h, n, body, { tag = 'h2', domId = `fold-${id}` } = {}) {
 	if (!n) return '';
-	return `<details class="fold" id="fold-${id}"><summary class="fold-h"><h2>${icon(ic)}<span>${esc(L(h))}</span></h2><span class="fold-n">${n}</span>${icon('chev', 'chev')}</summary><div class="fold-body">${body}</div></details>`;
+	return `<details class="fold" id="${esc(domId)}"><summary class="fold-h"><${tag}>${icon(ic)}<span>${esc(L(h))}</span></${tag}><span class="fold-n">${n}</span>${icon('chev', 'chev')}</summary><div class="fold-body">${body}</div></details>`;
 }
 /** tonight's hotel as a card (the first night's before the trip): its name, the nights, and its actions as labelled
  *  icons; the address, its note and the phone fold under it (the driver card shows the address too) */
@@ -1865,7 +1866,7 @@ function calcLucky() {
 			: `<dl class="kv"><div><dt>${Z(`${LK.repeat[0]}（各${packMoney(Pack.luckyDraw.repeat)}）`, `${LK.repeat[1]} (${packMoney(Pack.luckyDraw.repeat)} each)`)}</dt><dd>${r}</dd></div><div><dt>${Z(`${LK.companion[0]}（各${packMoney(Pack.luckyDraw.companion)}）`, `${LK.companion[1]} (${packMoney(Pack.luckyDraw.companion)} each)`)}</dt><dd>${comp}</dd></div>${left ? `<div><dt>${Z('不能参加', "Can't join")}</dt><dd>${left}</dd></div>` : ''}<div class="sum"><dt>${esc(L(LK.all))}</dt><dd>${packMoney(total)}</dd></div></dl><p class="note"><span data-rm="${total},${total}">${rmText(total, total)}</span> · ${Z('要中奖才有，不保证。', 'Only if drawn; not guaranteed.')}</p>`;
 }
 
-// one optional plan's card: in the Optional section, and in a sheet over the day from a stop's "Nearby options"
+// one optional plan's card, in the place sheet: from its row in Optional, and from a stop's "Nearby options"
 function optCard(o) {
 	const a = addrFor(o.place);
 	const g = (GEO && GEO.places && GEO.places[o.place]) || {};
@@ -1876,30 +1877,80 @@ function optCard(o) {
         ${a.zh ? `<p class="addr">${icon('pin')}<span>${escText(a.zh)}${lang === 'en' && a.en ? `<br><span class="xsmall">${escText(a.en)}</span>` : ''}</span></p>` : ''}${hours ? `<p class="xsmall">${icon('clock')} ${esc(hours)}</p>` : ''}${mrtLine(g.mrt)}
         <div class="links-row">${placeLinks(o.place)}</div>${o.ticket ? ticketBlock(o.ticket) : ''}</article>`;
 }
-
-function secOptional() {
-	const shop = (s) => {
-		const p = PLACES[s.place];
-		const a = addrFor(s.place);
-		return `<article class="hang" id="shop-${s.place}"><div class="hang-h"><div><p class="hang-name"${alt(other(s.name))}>${esc(L(s.name))}</p><p class="hang-meta">${escText(L(s.area))} · ${escText(L(s.rank))}</p></div></div>
+/* a list as one line a thing (audit batch 2, ADR-20261128-progressive-disclosure, amended): its mark (a picture or a
+   kind's icon), its name, one figure or tag on the right, and ›; a tap opens its card in the place sheet over the page
+   (placeCardHTML), so the reader keeps their place. The row carries the card's id: an address lands on it (its fold
+   opens), and the sheet's "Show in the list" comes back to it */
+const lineRow = (id, lead, name, end = '', attrs = '') =>
+	`<li><a class="food-row ln-row" id="${esc(id)}" href="#${esc(id)}"${attrs}>${lead}<span class="fr-main"><span class="fr-name">${name}</span></span>${end}${icon('chev', 'fr-chev')}</a></li>`;
+const lnIcon = (n) => `<span class="ln-ic" aria-hidden="true">${icon(n)}</span>`;
+/** each person's share of an optional plan's group figure ("NT$3,000 / 五人" → "每人约 NT$600"), or '' without one */
+function optEach(o) {
+	const m = Money.groupFigureRe(CUR.sym, PAX).exec(L(o.cost || ''));
+	if (!m) return '';
+	const lo = +m[2].replace(/,/g, '');
+	const hi = m[3] ? +m[3].replace(/,/g, '') : lo;
+	return `<span class="ln-v">${Z(`每人约 ${eachText(lo, hi)}`, `≈${eachText(lo, hi)} each`)}</span>`;
+}
+const optPlanRow = (o) =>
+	lineRow(
+		o.id,
+		credit[o.photo]
+			? `<img class="ln-th" src="${imgSrc(o.photo, true)}" data-img="${imgKey(o.photo, true)}" alt="" width="40" height="40" loading="lazy">`
+			: lnIcon('flag'),
+		`<span${alt(other(o.name))}>${esc(L(o.name))}</span>`,
+		optEach(o),
+	);
+/** a shop from a shop list, as a card in the place sheet */
+function shopCard(s) {
+	const p = PLACES[s.place];
+	const a = addrFor(s.place);
+	return `<article class="hang" id="shop-${s.place}"><div class="hang-h"><div><p class="hang-name"${alt(other(s.name))}>${esc(L(s.name))}</p><p class="hang-meta">${escText(L(s.area))} · ${escText(L(s.rank))}</p></div></div>
         <p class="note"><strong>${Z('什么时候', 'When')}:</strong> ${fmt(s.when)}</p>${list(s.list)}
         ${a.zh ? `<p class="addr">${icon('pin')}<span>${escText(a.zh)}${lang === 'en' && a.en ? `<br><span class="xsmall">${escText(a.en)}</span>` : ''}</span></p>` : ''}
         ${p.mrt ? `<p class="xsmall">${icon('train')} ${fmt(p.mrt)}</p>` : ''}${p.hours ? `<p class="xsmall">${icon('clock')} ${fmt(p.hours)}${p.tel ? ` · ${Z('电话', 'Tel')} <span class="sel">${escText(p.tel)}</span>` : ''}</p>` : ''}
-        <div class="links-row">${placeLinks(s.place, { noDriver: true })}${dayById[s.day] ? `<a class="mlink" href="#${s.day}">${icon('calendar')}Day ${dayById[s.day].n}</a>` : ''}</div></article>`;
-	};
+        <div class="links-row">${placeLinks(s.place, { noDriver: true })}${dayById[s.day] ? `<a class="mlink" href="#${s.day}" data-go>${icon('calendar')}Day ${dayById[s.day].n}</a>` : ''}</div></article>`;
+}
+// a shop's row: its list's icon, its name, the day it fits on the right
+const shopRow = (S, s) =>
+	lineRow(
+		`shop-${s.place}`,
+		lnIcon(S.icon || 'bag'),
+		`<span${alt(other(s.name))}>${esc(L(s.name))}</span>`,
+		dayById[s.day] ? `<span class="ln-v ln-day" style="${colorVars(dayById[s.day].c)}">Day ${dayById[s.day].n}</span>` : '',
+	);
+/* Optional (audit batch 2): the plans as a fold of one-line rows, each opening its card in the place sheet; then each
+   shop list as its own fold, its shops one line each and its "before going in" ticks inside it, so a list's rule sits
+   with its shops. Nothing is open until asked for; what the planner wrote about the view is one quiet line at its foot */
+function secOptional() {
+	const shopFold = (S) =>
+		foldHTML(
+			S.id,
+			S.icon || 'bag',
+			S.h,
+			S.shops.length,
+			`<ul class="food-rows ln-rows">${S.shops.map((s) => shopRow(S, s)).join('')}</ul>
+      ${S.rule || S.checks.length ? `<div class="block">${blockH('check', ['去之前对一下', 'Before going in, check'])}${S.rule ? `<p class="callout">${icon('info')}<span>${fmt(S.rule)}</span></p>` : ''}${checkList(S.checks.map((t, i) => ({ id: `${S.id}-${i}`, t })))}</div>` : ''}
+      ${
+				[S.lede, S.lede2, S.close].filter(Boolean).length
+					? `<p class="xsmall muted ln-foot">${[S.lede, S.lede2, S.close]
+							.filter(Boolean)
+							.map((x) => fmt(x))
+							.join(Z('', ' '))}</p>`
+					: ''
+			}
+      ${credit[S.photo] ? `<div class="photos">${figure(S.photo)}</div>` : ''}`,
+			{ tag: 'h3', domId: S.id },
+		);
 	return `<section class="sec" id="optional" data-sec="optional">
       <h2 class="sec-title">${icon('list')}${Z('备选：看当天情况', 'Optional: decide on the day')}</h2>
-      <p class="sec-lede">${Z('都不锁日期，挂在主行程下，体力、天气、心情合适才加。', 'No dates. Add below main plan only if energy, weather, mood allow.')}</p>
-      <div class="hung">${OPTIONAL.map(optCard).join('')}</div>
+      ${foldHTML('opt-plans', 'flag', ['景点和活动', 'Sights and outings'], OPTIONAL.length, `<ul class="food-rows ln-rows">${OPTIONAL.map(optPlanRow).join('')}</ul>`, { tag: 'h3' })}
       ${OPTIONAL.filter((o) => o.food)
 				.map((o) => foodBlock(o.food.slots, o.food.h))
 				.join('')}
-      ${SHOPLISTS_.map(
-				(S) => `<h3 class="sub" id="${esc(S.id)}">${icon(S.icon)}${esc(L(S.h))}</h3>
-      ${S.lede ? `<p>${fmt(S.lede)}</p>` : ''}${S.lede2 ? `<p class="note">${fmt(S.lede2)}</p>` : ''}
-      ${credit[S.photo] ? `<div class="photos">${figure(S.photo)}</div>` : ''}
-      <div class="hung">${S.shops.map(shop).join('')}</div>
-      ${S.rule || S.checks.length ? `<div class="block">${blockH('check', ['去之前对一下', 'Before going in, check'])}${S.rule ? `<p class="callout">${icon('info')}<span>${fmt(S.rule)}</span></p>` : ''}${checkList(S.checks.map((t, i) => ({ id: `${S.id}-${i}`, t })))}${S.close ? `<p class="note">${fmt(S.close)}</p>` : ''}</div>` : ''}`,
-			).join('\n      ')}
+      ${SHOPLISTS_.filter((S) => S.shops.length)
+				.map(shopFold)
+				.join('\n      ')}
+      <p class="xsmall muted sec-foot">${icon('info')}<span>${Z('都不锁日期，挂在主行程下，体力、天气、心情合适才加。', 'No dates. Add below main plan only if energy, weather, mood allow.')}</span></p>
     </section>`;
 }

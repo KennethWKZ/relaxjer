@@ -36,13 +36,13 @@ test('a plan suggested at a stop shows under it and opens its card over the day'
 	await chip.click();
 	const sheet = page.locator('#placeSheet');
 	await expect(sheet).toBeVisible();
-	await expect(sheet.locator('.hang-name')).toHaveText(await page.locator(`#${w.id} .hang-name`).textContent());
+	await expect(sheet.locator('.hang-name')).toHaveText(await page.locator(`#${w.id} .fr-name`).textContent());
 	await expect(page.locator(`#${w.stops[0]}`), 'the day stays where it was').toBeInViewport();
 	expect(new URL(page.url()).hash, 'no jump to the Optional list').not.toBe(`#${w.id}`);
 	await sheet.locator('.psheet-go').click();
 	await expect(sheet).toBeHidden();
 	await expect(page.locator('html'), 'on to the Optional view').toHaveAttribute('data-showing', 'optional');
-	await expect(page.locator(`#${w.id}`), 'and its card there').toBeInViewport();
+	await expect(page.locator(`#${w.id}`), 'and its row there, its fold opened').toBeInViewport();
 });
 
 // any trip: the row says how many plans it holds and opens with the stop; a tap on the row (44 px, a chevron that turns,

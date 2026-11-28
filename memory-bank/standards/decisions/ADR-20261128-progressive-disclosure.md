@@ -198,3 +198,14 @@ words, a count and a chevron, shut each time the sheet opens (`sheetFold`, `data
 Re-audit: a checklist date that has passed, not ticked, read as one coming up. Late is its own state, in words ("已过 N
 天 / N days late") on the bad tone; the wait tint is for 0 to 7 days ahead. An item's chevron keeps its column with or
 without a date chip. The countdown counts every list's dated to-dos, not Entry prep's alone.
+
+## Amendment 2026-11-28
+
+Lists you scan are rows, not cards (audit batch 2: Optional ran to 23,669 px at 390 px on the first trip). Optional's
+plans are a fold of one-line rows (a picture, the name, each person's share of the cost, ›) and each shop list a fold of
+its own, its shops one line each and its "before going in" ticks inside it; the wishlist is Days' folds, a day's group
+headed by its row as in Days (the mark, the short date and Day N, the short name), a place a line inside. A row opens its
+card in the place sheet over the page (`placeCardHTML`: `opt-…`, `shop-…`, `wish-…`), so the reader keeps their place,
+and the sheet's "Show in the list" comes back to the row; the rows carry the cards' ids, so an address lands on the row
+with its fold opened. No card is drawn in these views. What the planner wrote about a view or a list is one quiet line
+at its foot, not a sentence over it, and a plan's cost is written once (`cost`), not again in its list.

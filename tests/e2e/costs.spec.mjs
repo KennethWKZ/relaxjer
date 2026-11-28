@@ -61,8 +61,13 @@ test('a group figure in a free-time idea row also gets a per-person share @demo'
 });
 
 test('a bold group figure also gets a per-person share @demo', async ({ page }) => {
-	await openTrip(page);
-	const cost = page.locator('#optional', { hasText: 'NT$3,000' }).locator('strong', { hasText: 'NT$3,000' }).first();
+	await openTrip(page, '#optional');
+	// the optional plan's card opens from its row, in the place sheet (audit batch 2)
+	const fold = page.locator('#fold-opt-plans');
+	await fold.locator('> summary').click();
+	await expect(fold.locator('a.ln-row').first(), 'its row shows each person’s share').toContainText('NT$600');
+	await fold.locator('a.ln-row').first().click();
+	const cost = page.locator('#placeSheet strong', { hasText: 'NT$3,000' }).first();
 	await expect(cost.locator('xpath=following-sibling::*[1]')).toHaveClass(/each-i/);
 });
 

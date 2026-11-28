@@ -694,6 +694,11 @@ function placeCardHTML(id) {
 		const w = WISH.find((x) => `wish-${x.id}` === id);
 		return w ? wishCard(w) : '';
 	}
+	if (id.startsWith('shop-')) {
+		// the shop as its list holds it (ALL_SHOPS's `list` is the list it's in, not the shop's own lines)
+		const s = SHOPLISTS_.flatMap((l) => l.shops).find((x) => `shop-${x.place}` === id);
+		return s ? shopCard(s) : '';
+	}
 	const o = OPTIONAL.find((x) => x.id === id);
 	return o ? optCard(o) : '';
 }

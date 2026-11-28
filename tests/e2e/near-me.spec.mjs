@@ -78,6 +78,9 @@ test.describe('near me and the wishlist chips on the demo', { tag: '@demo' }, ()
 		await expect(chip.locator('.eat-r')).toHaveText(/^MRT · ≈ \d+ min$/); // from Longshan Temple's station to Zhongshan's: walks at the group's pace and a ride
 		const near = page.locator('#d6-s1-more .stop-eat .eat-chip.is-wish', { hasText: 'Demo Soup Dumplings' });
 		await expect(near.locator('.eat-r'), 'a short walk keeps its distance').toHaveText('1.1 km');
-		await expect(page.locator('#wish-w-dumpling')).toContainText('Zhongshan');
+		// its card (opened from its one-line row in the wishlist, audit batch 2) names the station
+		const row = page.locator('#wish-w-dumpling');
+		await (await show(page, row)).click();
+		await expect(page.locator('#placeSheet .wishcard')).toContainText('Zhongshan');
 	});
 });

@@ -113,11 +113,27 @@ document.addEventListener(
 	},
 	true,
 );
-const wGroup = (h, c, items) =>
-	`<details class="more wgroup" data-lazy="${lazyKey(
-		() => items.map(wishCard).join(''),
+/* the wishlist (audit batch 2): one grouped card of folds, a fold a day the places fit on, its summary the day's row
+   as in Days (its mark, its short date · Day N, its short name), its count and a chevron; inside, a place a line (its
+   kind, its name, a flag when it's closed, ›), each opening its card in the place sheet. A group with no day (any
+   evening, its own trip, other) takes an icon for the mark. The rows are built when their fold first opens (lazy), and
+   an address naming a place (#wish-…) opens its fold and lands on its row */
+const wishRow = (w) => {
+	const br = wBest(w);
+	const shut = w.status === 'closed' || br.paused;
+	const tag = shut ? `<span class="fr-x">${w.status === 'closed' ? Z('停业？', 'Closed?') : Z('暂停营业', 'Paused')}</span>` : '';
+	return `<a class="wl-row" id="wish-${esc(w.id)}" href="#wish-${esc(w.id)}"><span class="wl-k" aria-hidden="true">${icon(WISH_ICON[w.kind] || 'pin')}</span><span class="wl-n"${altX(wName(w), w.name_zh, w.name_en, w.name_trad, w.list_name)}>${mustB(w)}${esc(wName(w))}</span>${tag}${icon('chev-r', 'wl-ch')}</a>`;
+};
+function wGroup(g, items) {
+	const d = dayById[g.k];
+	const mark = d ? dayMark(d) : rlTile(g.ic || 'star');
+	const head = d ? `<b>${dateTag(d.date, d.dow, false)} · Day ${d.n}</b><small>${esc(dayShort(d))}</small>` : `<b>${esc(g.h)}</b>`;
+	const key = lazyKey(
+		() => items.map(wishRow).join(''),
 		items.map((w) => `wish-${w.id}`),
-	)}"${c ? ` style="${colorVars(c)}"` : ''}><summary><h3 class="wish-h">${c ? '<span class="sw" aria-hidden="true"></span>' : icon('star')}<span>${esc(h)}</span></h3><span class="wg-n">${items.length}</span>${icon('chev', 'chev')}</summary><div class="hung" data-lazy-body></div></details>`;
+	);
+	return `<details class="dd wl-g" data-wl="${esc(g.k)}" data-lazy="${key}"${d ? ` style="${colorVars(d.c)}"` : ''}><summary class="rl dd-h">${mark}<span class="rl-t">${head}</span><span class="fold-n">${items.length}</span>${icon('chev', 'chev rl-ch dd-ch')}</summary><div class="dd-body" data-lazy-body></div></details>`;
+}
 // how to order at a Taiwan tea stand (the menu words that matter)
 // how to order a drink there (Pack.drinkGuide: [[term, text], …] rows), if the country's pack has one
 const drinkHowTo = () =>
@@ -139,9 +155,9 @@ function secEat() {
 function secWish() {
 	if (!WISH.length) return '';
 	const buckets = [
-		...DAYS.filter((d) => d.id !== ROLE.flight).map((d) => ({ k: d.id, h: `Day ${d.n} · ${dateLabel(d.date, d.dow)} · ${L(d.title)}`, c: d.c })),
-		{ k: 'any-evening', h: Z('酒店附近 · 任何晚上', 'Near the hotel · any evening') },
-		{ k: 'special', h: Z('要专程去', 'Needs its own trip') },
+		...DAYS.filter((d) => d.id !== ROLE.flight).map((d) => ({ k: d.id })),
+		{ k: 'any-evening', h: Z('酒店附近 · 任何晚上', 'Near the hotel · any evening'), ic: 'moon' },
+		{ k: 'special', h: Z('要专程去', 'Needs its own trip'), ic: 'route' },
 	];
 	const placed = new Set();
 	const groups = buckets
@@ -153,15 +169,14 @@ function secWish() {
 					(w.fits[0].day === b.k || (b.k === 'special' && !dayById[w.fits[0].day] && w.fits[0].day !== 'any-evening')),
 			);
 			items.forEach((w) => placed.add(w.id));
-			return items.length ? wGroup(b.h, b.c, items) : '';
+			return items.length ? wGroup(b, items) : '';
 		})
 		.join('');
 	const rest = WISH.filter((w) => !placed.has(w.id));
 	return `<section class="sec" id="wish" data-sec="wish">
       <h2 class="sec-title">${icon('star')}${Z('想去清单', 'Wishlist')}</h2>
-      <p class="sec-lede">${Z('想去、想吃的地方，按「哪天顺路」排列。全部可选：主行程优先，顺路有空才去。', 'Wanted stops/eats, sorted by day on the way. All optional; main plan first.')}</p>
-      <div class="wgroups">${groups}${rest.length ? wGroup(Z('其他', 'Other'), 0, rest) : ''}</div>
-      <p class="xsmall" style="margin-top:12px">${Z(`地址、营业时间查于${checkedOn('ymd')}，可能变；出发前看Google地图。`, `Addresses/hours checked ${checkedOn('long')}; confirm on Google Maps first.`)}</p>
+      <div class="gl wl-groups">${groups}${rest.length ? wGroup({ k: 'other', h: Z('其他', 'Other'), ic: 'pin' }, rest) : ''}</div>
+      <p class="xsmall muted sec-foot">${icon('info')}<span>${Z(`全部可选，主行程优先，顺路有空才去。地址、营业时间查于${checkedOn('ymd')}，可能变；出发前看 Google 地图。`, `All optional: the main plan comes first. Addresses and hours checked ${checkedOn('long')}; confirm on Google Maps first.`)}</span></p>
     </section>`;
 }
 

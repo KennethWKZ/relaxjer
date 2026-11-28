@@ -76,7 +76,8 @@ test('every shop list gets its own section and free-time ideas group', async ({ 
 	});
 	await fillAll(page); // a free day's ideas sit in a sheet, built on first open
 	for (const l of lists) {
-		await expect(page.locator(`#optional h3[id="${l.id}"]`), `list ${l.id} heading`).toHaveText(l.h);
+		// a list with shops is its own fold in Optional, headed by its name (audit batch 2)
+		if (l.n) await expect(page.locator(`#optional details[id="${l.id}"] > summary h3`), `list ${l.id} heading`).toHaveText(l.h);
 		if (l.n) await expect(page.locator('#free-ideas summary', { hasText: l.group }), `list ${l.id} in the ideas`).toHaveCount(1);
 	}
 });

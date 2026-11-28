@@ -347,14 +347,15 @@ have arrived, the stop ahead by the clock is marked Next.
 
 ## Optional plans (`OPTIONAL`)
 
-Sights and ideas that are never scheduled: the Optional section's cards, decided on the day.
+Sights and ideas that are never scheduled, decided on the day: a fold of one-line rows in the Optional view (its
+picture, its name, each person's share of `cost`), each opening its card in the place sheet.
 
 | Field                          | What it drives                                                                                                                                                                                        |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                           | the card's anchor (`#opt-101`); unique, letters, digits and dashes                                                                                                                                    |
+| `id`                           | the row's and card's anchor (`#opt-101`); unique, letters, digits and dashes                                                                                                                          |
 | `place`, `photo`               | its place (address, hours, nearest station and map links from `geo.json`) and photo                                                                                                                   |
 | `name`, `meta`, `when`, `list` | its name, the line under it, and the "go when" rules                                                                                                                                                  |
-| `cost`, `note`                 | the cost line and a note                                                                                                                                                                              |
+| `cost`, `note`                 | the cost line (a group figure, "NT$3,000 / 五人", gives the row each person's share) and a note. Write the cost here only, not again in `list`                                                        |
 | `near`                         | `[{ day, place }]`: the stops it suits. Each gets a "Nearby options" chip with the distance, and a tap opens the card in a sheet over the day. Left out on a day its place is closed (`closed_dates`) |
 | `short`                        | `[zh, en]`: a shorter name for that chip (default `name`)                                                                                                                                             |
 | `ticket`, `food`               | an `extra.json` ticket card on it; `{ slots, h }`: a food block after the cards                                                                                                                       |
@@ -363,13 +364,13 @@ Sights and ideas that are never scheduled: the Optional section's cards, decided
 
 Themed shop lists for the Optional section, as many as the trip wants (snowboard gear, tea, anime, pharmacies…):
 
-| Field                                 | What it drives                                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `id`                                  | the list's anchor (`#snow`) and its checklist keys; lower case, unique                             |
-| `h`, `group`, `kind`, `icon`, `photo` | its heading, its group in the free-time ideas, its map pin label, icon and photo (default "Shops") |
-| `lede`, `lede2`                       | the lines under the heading                                                                        |
-| `shops[]`                             | `{ place, name, area, rank, when, list, day }`: each shop's place id, labels, and the day it fits  |
-| `rule`, `checks`, `close`             | an optional "before going in, check" block                                                         |
+| Field                                 | What it drives                                                                                            |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `id`                                  | the list's anchor (`#snow`) and its checklist keys; lower case, unique                                    |
+| `h`, `group`, `kind`, `icon`, `photo` | its fold's heading, its group in the free-time ideas, its map pin label, icon and photo (default "Shops") |
+| `lede`, `lede2`                       | short notes on the list, one quiet line at its fold's foot (with `close`); don't repeat `rule`            |
+| `shops[]`                             | `{ place, name, area, rank, when, list, day }`: each shop's place id, labels, and the day it fits         |
+| `rule`, `checks`, `close`             | an optional "before going in, check" block, inside the list's fold                                        |
 
 The older single-list form, `const SNOW = { … }`, still works: it becomes the list with id `snow`.
 

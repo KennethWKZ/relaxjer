@@ -909,7 +909,6 @@ const OPTIONAL = [
 		list: [
 			['晴天才值得', 'Only worth it on a clear day'],
 			['排队约30分钟', 'Queue ~30 min'],
-			['门票每人 NT$600，NT$3,000 / 五人', 'Tickets NT$600 each, NT$3,000 for 5'],
 		],
 		cost: ['门票 **NT$3,000** / 五人', 'Tickets **NT$3,000** for 5'],
 		note: ['第6天自由时间也可以去。', 'Fits the Day 6 free time too.'],
@@ -927,7 +926,7 @@ const SHOPLISTS = [
 		kind: ['雪具店', 'Ski shop'],
 		icon: 'snow',
 		photo: 'snow-gear',
-		lede: ['**不用买雪具**：只看看，不排进行程。', '**No gear needed**: just a look, never scheduled.'],
+		lede: ['**不用买雪具**：只看看。', '**No gear needed**: just a look.'],
 		lede2: ['想看的话第6天自由时间去。', 'If you want to look, go in the Day 6 free time.'],
 		shops: [
 			{
@@ -1260,7 +1259,12 @@ const CHECKLIST = [
 		items: [
 			{ id: 'passport', t: ['护照有效期6个月以上', 'Passports valid 6+ months'] },
 			{ id: 'arrival', t: ['填好入境登记表', 'Fill in the arrival card'], due: '2027-03-10', site: 'twac' },
-			{ id: 'concert', t: ['音乐会门票已买（示范）', 'Concert tickets bought (demo)'], sub: ['五人 NT$5,000', 'NT$5,000 for 5'], site: 'concert' },
+			{
+				id: 'concert',
+				t: ['音乐会门票已买（示范）', 'Concert tickets bought (demo)'],
+				sub: ['每人 NT$1,000，NT$5,000 / 五人', 'NT$1,000 each, NT$5,000 for 5'],
+				site: 'concert',
+			},
 			{ id: 'charter', t: ['包车已预约（示范）', 'Charter car booked (demo)'] },
 		],
 	},

@@ -7,7 +7,7 @@
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import { FINDER as F, overflow, setStored, show, switchLang } from '../support/page.mjs';
 import { stubGoogle, stubMovingGeo } from '../support/google-stub.mjs';
-/* global DAYS, EXTRA, TRIP */
+/* global DAYS, EXTRA, TRIP, OPTIONAL, GEO */
 
 /** the trip clock three days before its first day: every day still ahead */
 async function beforeTrip(page, url) {
@@ -225,12 +225,13 @@ test.describe('with the planner’s key (a stand-in, Google stubbed in the page)
 
 	test('an Optional card shows Google’s rating and photos in the card itself', async ({ page }) => {
 		await beforeTrip(page, '/trip-gkey.html');
-		const card = page
-			.locator('#optional article.hang')
-			.filter({ has: page.locator(F.google) })
-			.first();
-		test.skip(!(await card.count()), 'the trip has no optional plan with a mapped place');
-		await show(page, card.locator(F.google)); // the Optional view
+		// a plan is a row in Optional's fold; its card opens in the place sheet (audit batch 2)
+		const mapped = await page.evaluate(() => OPTIONAL.filter((o) => o.place && GEO.places && GEO.places[o.place]).map((o) => o.id));
+		test.skip(!mapped.length, 'the trip has no optional plan with a mapped place');
+		await (await show(page, '#fold-opt-plans > summary')).click();
+		await page.locator(`#optional a.ln-row[href="#${mapped[0]}"]`).click();
+		const card = page.locator(`${F.sheet} article.hang`);
+		test.skip(!(await card.locator(F.google).count()), 'its place has no Google id to look up');
 		await card.locator(F.google).click();
 		await expect(card.locator(`${F.googleBox} .gstars`)).toContainText('4.6');
 		await expect(card.locator(F.google)).toBeHidden();

@@ -305,19 +305,23 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
 
 ## Optional plans, shop lists and the wishlist
 
-- **Optional plans** are sights and ideas that never go on the schedule. Each card has a photo, when it's worth going,
-  what to know, the cost (and each person's share), the address, hours, nearest station, links and any ticket, with a
-  food list after the cards. Where one suits a stop, the opened stop has a "Nearby options" row: how many ("2 nearby
+- **Optional plans** are sights and ideas that never go on the schedule. In the Optional view they're one fold, a plan
+  a line (its picture, its name, each person's share of its cost, ›); a tap opens its card over the page: when it's
+  worth going, what to know, the cost once (with each person's share), the address, hours, nearest station, links and
+  any ticket. A food list follows the fold. Where one suits a stop, the opened stop has a "Nearby options" row: how many ("2 nearby
   options", 附近可选 2) with a chevron, open with the stop, and a tap folds it; each chip, with the distance, opens its
   card over the day. The row stays as you left it until the page is opened again.
   A plan is left out on a day its place is closed.
-- **Shop lists** (tea, pharmacies, gear…): each list has its own heading in Optional, with its shops ranked (area,
-  when to go, hours and phone where the trip has them, the day it fits), a "before going in, check" box with ticks, a
-  group in the free-time ideas, and its pins on the map.
-- **The wishlist:** the group's would-love-to places, grouped by the day they fit, near the hotel any evening, needing
-  their own trip, or other. Each card shows its kind, a Must badge, what to order and the price, the rating and its
-  source, the days it fits, branches, nearest station, hours ("Google differs: trust Google"), whether it has a toilet,
-  and Add. Places reported closed or moved are flagged and left out of suggestions; a paused one is flagged. Under
+- **Shop lists** (tea, pharmacies, gear…): each list is its own fold in Optional, with how many shops: a shop a line
+  (its name and the day it fits), a tap opening its card (area, when to go, hours and phone where the trip has them),
+  and the list's "before going in, check" ticks inside the same fold; the planner's notes on the list are one quiet
+  line at its foot. Each list also has a group in the free-time ideas and its pins on the map.
+- **The wishlist:** the group's would-love-to places, grouped by the day they fit (each day's group is its row as in
+  Days: the day's mark, its date and Day number, its short name), near the hotel any evening, needing their own trip,
+  or other, every group shut until tapped. Inside, a place is one line (its kind, a Must badge, its name, "Closed?"
+  when Google says so); a tap opens its card over the page: what to order and the price, the rating and its source,
+  the days it fits, branches, nearest station, hours ("Google differs: trust Google"), whether it has a toilet, and
+  Add. Places reported closed or moved are flagged and left out of suggestions; a paused one is flagged. Under
   each stop,
   "Nearby" chips name wishlist shops and sights within 700 m, and wishlist food within 1.2 km at meal stops.
 - **The free-time day** lists ideas (the wishlist, optional sights, each shop list) with ＋, and notes which days suit

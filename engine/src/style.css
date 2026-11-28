@@ -3043,12 +3043,6 @@ html.page-zoomed .map-stage.is-full {
 .wish-row .links-row {
 	margin-top: 2px;
 }
-.wish-h .sw {
-	width: 12px;
-	height: 12px;
-	border-radius: 3px;
-	background: var(--c);
-}
 .blist {
 	list-style: none;
 	margin: 0;
@@ -3350,32 +3344,6 @@ details.wnote {
 details.wnote .note {
 	margin: 0;
 }
-.wgroups {
-	margin-top: 18px;
-	border-bottom: 1px solid var(--rule);
-}
-details.wgroup {
-	background: none;
-	border-radius: 0;
-	border-top: 1px solid var(--rule);
-}
-details.wgroup > summary {
-	min-height: 56px;
-	padding: 6px 2px;
-}
-details.wgroup > .hung {
-	padding-bottom: 18px;
-}
-.wgroup .wish-h {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	margin: 0;
-	min-width: 0;
-	font-size: var(--fs-base);
-	font-weight: 750;
-	line-height: 1.35;
-}
 .wg-n {
 	flex: none;
 	min-width: 28px;
@@ -3386,12 +3354,6 @@ details.wgroup > .hung {
 	font-size: var(--fs-sm);
 	font-weight: 750;
 	text-align: center;
-}
-.wgroup .wg-n {
-	margin-left: auto;
-}
-details.wgroup > summary .chev {
-	margin-left: 0;
 }
 /* header: keep 44px buttons on small Androids (360px) now that it holds search + theme + language */
 .bar-row .icon-btn,
@@ -4210,6 +4172,112 @@ body {
 }
 .food-row:active {
 	background: var(--paper-2);
+}
+/* a list as one line a thing (Optional's plans, a shop list's shops; audit batch 2): the food row, led by a 40 px
+   picture or a kind's icon on a tile, with one figure or tag on the right before › */
+.ln-rows {
+	margin-top: 2px;
+}
+.ln-ic,
+.ln-th {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	border-radius: 10px;
+	background: var(--paper-2);
+	color: var(--ink-2);
+}
+.ln-ic svg.i {
+	width: 20px;
+	height: 20px;
+}
+.ln-th {
+	object-fit: cover;
+}
+.ln-v {
+	flex: none;
+	max-width: 46%;
+	color: var(--ink-2);
+	font-size: var(--fs-sm);
+	font-weight: 700;
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+/* the day a shop fits: a small chip in that day's colour, as a fit is on a wishlist card */
+.ln-day {
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--c) 14%, var(--paper));
+	color: color-mix(in srgb, var(--c) 45%, var(--ink));
+	font-size: var(--fs-2xs);
+	font-weight: 800;
+}
+/* what the planner wrote about a list or a view: one quiet line at its foot, never a sentence over it */
+.ln-foot,
+.sec-foot {
+	margin: 10px 0 0;
+	line-height: 1.45;
+}
+.sec-foot {
+	display: flex;
+	gap: 6px;
+	margin-top: 16px;
+}
+.sec-foot svg.i {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	margin-top: 0.2em;
+	color: var(--ink-3);
+}
+/* the wishlist (audit batch 2): Days' folds, a place a line inside, as a day's stops are */
+.wl-groups {
+	margin-top: 8px;
+}
+details.wl-g > summary > .fold-n {
+	align-self: center;
+}
+.wl-row {
+	display: grid;
+	grid-template-columns: 22px minmax(0, 1fr) auto 16px;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 4px 0;
+	color: var(--ink);
+	text-decoration: none;
+	border-top: 1px solid var(--gl-sep);
+	font-size: var(--fs-sm);
+}
+.wl-row:active {
+	background: color-mix(in srgb, var(--ink) 6%, var(--gl-card));
+}
+@media (hover: hover) and (pointer: fine) {
+	.wl-row:hover {
+		background: color-mix(in srgb, var(--ink) 4%, var(--gl-card));
+	}
+}
+.wl-k {
+	display: grid;
+	place-items: center;
+	color: color-mix(in srgb, var(--c, var(--ink-3)) 60%, var(--ink));
+}
+.wl-k svg.i {
+	width: 18px;
+	height: 18px;
+}
+.wl-n {
+	font-weight: 650;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+.wl-ch {
+	width: 16px;
+	height: 16px;
+	color: var(--gl-end);
+	stroke-width: 2.3;
 }
 
 /* meal chips: top 3, "+N" for the rest */
@@ -8291,7 +8359,7 @@ details.fold > summary {
 	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
-details.fold > summary h2 {
+details.fold > summary :is(h2, h3) {
 	display: flex;
 	align-items: center;
 	gap: 8px;
@@ -8300,7 +8368,7 @@ details.fold > summary h2 {
 	font-weight: 750;
 	letter-spacing: -0.01em;
 }
-details.fold > summary h2 svg.i {
+details.fold > summary :is(h2, h3) svg.i {
 	color: var(--ink-3);
 }
 .fold-n {
