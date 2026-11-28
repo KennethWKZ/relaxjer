@@ -9,7 +9,8 @@ const NAV = [
 	{ id: 'entry', label: ['入境', 'Entry'] },
 	{ id: 'optional', label: ['备选', 'Optional'] },
 	// a trip with no wishlist has no section (08-wishlist.js), so no row in the rail or a menu pointing at nothing either
-	...(WISH.length ? [{ id: 'wish', label: ['想去', 'Wishlist'] }] : []),
+	// the trip's wishlist, or the group's own places (ADR-20261128-group-wishlist; store: 05's gwishAll isn't set up yet)
+	...(WISH.length || (store.get('gwish', []) || []).length ? [{ id: 'wish', label: ['想去', 'Wishlist'] }] : []),
 	{ id: 'eat', label: ['吃喝', 'Food & drinks'] },
 	{ id: 'budget', label: ['预算', 'Budget'] },
 	{ id: 'weather', label: ['天气', 'Weather'] },

@@ -4279,6 +4279,56 @@ details.wl-g > summary > .fold-n {
 	color: var(--gl-end);
 	stroke-width: 2.3;
 }
+/* the group's own places (ADR-20261128-group-wishlist): who added one and the day it's on, quiet, at the row's end */
+.wl-row:has(.wl-by) {
+	grid-template-columns: 22px minmax(0, 1fr) auto auto 16px;
+}
+.wl-by {
+	max-width: 9em;
+	color: var(--ink-2);
+	font-size: var(--fs-xs);
+	font-weight: 650;
+	text-align: end;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+/* Add a place: the card's action row (link blue), first in the wishlist's card */
+.gl > .rl.wl-add + details.dd::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: calc(var(--gl-pad) + 34px + 12px);
+	height: 1px;
+	background: var(--gl-sep);
+	pointer-events: none;
+}
+.gwish-l {
+	display: grid;
+	gap: 6px;
+	margin: 12px 0 8px;
+	font-size: var(--fs-sm);
+	font-weight: 700;
+}
+.gwish-l input {
+	min-height: 44px;
+	padding: 4px 12px;
+	border: 1px solid var(--rule);
+	border-radius: 10px;
+	background: var(--paper);
+	color: var(--ink);
+	font: inherit;
+	font-size: 17px;
+	font-weight: 600;
+}
+.gwish-on {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	min-height: 44px;
+}
 
 /* meal chips: top 3, "+N" for the rest */
 .eat-row:not(.all) > a.eat-chip:nth-of-type(n + 4) {

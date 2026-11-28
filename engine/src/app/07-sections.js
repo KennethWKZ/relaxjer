@@ -844,7 +844,17 @@ function addSheet(item) {
       <p class="add-clash" data-add-clash></p>
       <div class="add-leg" data-add-leg aria-live="polite"></div>
       ${SYNC ? syncAddNote() : `<p class="xsmall muted">${esc(L(TRIP.addStopNote || ['只存在这台设备；用「分享」把链接发给大家。', 'Saved on this device; use Share to send it to the others.']))}</p>`}
-      <div class="links-row add-act"><button type="button" class="go-btn" data-add-save>${icon('check')}${item.id ? Z('保存', 'Save') : Z('加入', 'Add')}</button>${item.id ? `<button type="button" class="go-btn ghost" data-mine-del="${esc(item.id)}">${icon('x')}${Z('删除', 'Remove')}</button>` : ''}</div>`;
+      <div class="links-row add-act"><button type="button" class="go-btn" data-add-save>${icon('check')}${item.id ? Z('保存', 'Save') : Z('加入', 'Add')}</button>${item.id ? `<button type="button" class="go-btn ghost" data-mine-del="${esc(item.id)}">${icon('x')}${Z('删除', 'Remove')}</button>` : gwishOffer(item)}</div>`;
+}
+/* not sure which day yet: the same ＋ puts the place on the wishlist instead (ADR-20261128-group-wishlist), with where
+   it is and its hours, so its nearby chips and pin work. Not for a place already on the trip's wishlist or the group's */
+const gwishKindOf = (ref) => ({ f: 'food', d: 'drink', s: 'shop', p: 'sight' })[String(ref || '').charAt(0)] || '';
+const gwishHas = (item) => gwishAll().some((w) => (item.gpid && w.gpid === item.gpid) || w.name === item.n);
+function gwishOffer(item) {
+	if (String(item.ref || '').startsWith('w:')) return '';
+	return gwishHas(item)
+		? `<p class="xsmall muted gwish-on">${icon('star')}${Z('已在想去清单', 'On the wishlist')}</p>`
+		: `<button type="button" class="go-btn ghost" data-gwish-add>${icon('star')}${Z('加到想去清单', 'Add to wishlist')}</button>`;
 }
 // with group sync the stop goes on everyone's page, under this phone's name; no name yet: ask for it right here
 function syncAddNote() {
@@ -1169,6 +1179,25 @@ function removeStops(list, ask) {
 	if (SYNC) syncSheetRefresh();
 }
 const noEditMsg = () => Z('只有加的人或规划人能改这个行程', 'Only the person who added it, or a planner, can change this stop');
+const noWishMsg = () => Z('只有加的人或规划人能移除这个地方', 'Only the person who added it, or a planner, can remove this place');
+/** after a place went on the group's wishlist: the page drawn again, and a way to its row (its fold opens) */
+function gwishDone(w) {
+	const msg = Z(`已加到想去清单「${w.name}」`, `Added ${w.name} to the wishlist`) + (SYNC ? Z('（大家的页面都有）', ' · on everyone’s page') : '');
+	const see = {
+		label: Z('看看', 'See'),
+		run: () => {
+			const el = document.getElementById(`gwish-${w.id}`);
+			if (el) goTo(el);
+		},
+	};
+	whenSettled(() => mineRerender(msg, see));
+}
+/** a place back on the group's wishlist (Undo, or Put back from Recently removed) */
+function gwishBack(w) {
+	gwishSet([...gwishAll().filter((x) => x.id !== w.id), w]);
+	whenSettled(() => mineRerender(Z(`已放回「${w.name}」`, `Put back ${w.name}`)));
+	if (SYNC) syncSheetRefresh();
+}
 function resetAll() {
 	if (SYNC && !syncIsPlanner()) return toast(Z('只有规划人能恢复全组的原计划', 'Only a planner can put the whole group’s plan back'));
 	const n = mineAll().length;

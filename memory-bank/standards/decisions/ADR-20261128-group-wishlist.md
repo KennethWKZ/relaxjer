@@ -1,0 +1,77 @@
+---
+id: ADR-20261128-group-wishlist
+date: 2026-11-28
+title: 'The Group Adds to the Wishlist: Anyone Adds, Its Phone or a Planner Takes It Off, and It Comes Back'
+domain: sync
+status: accepted
+decision: 'Anyone adds a place to the wishlist (from a ＋ or by name); the phone that added it or a planner takes it off, with Undo and Put back.'
+tags: [engine, design]
+---
+
+# The Group Adds to the Wishlist: Anyone Adds, Its Phone or a Planner Takes It Off, and It Comes Back
+
+## Summary
+
+The wishlist was the planner's alone: places came from the trip's data and nobody on the trip could add one. Now
+anyone can, from the same ＋ that adds a stop (the add sheet's **Add to wishlist**, from a Google result, a map card,
+a food card or a free-time idea) or by typing a name (**Add a place** at the top of the wishlist). The group's places
+sit first in the wishlist under **大家加的 / Added by the group**, one line each, saying who added it and the day it's
+on once it became a stop. A place found through the page or Google keeps where it is and its hours, so it gets nearby
+chips and a pin; a typed name is a name only, and Map searches for it. **Add to plan** turns one into a stop through
+the existing add sheet. With group sync a place reaches every phone as its own record; the phone that added it, or a
+planner, takes it off, with Undo on the toast and Put back in Recently removed. Without group sync it stays on the
+phone. Kenneth approved it on 2026-11-28. It amends who may do what in
+[ADR-20261002-sync-planners](ADR-20261002-sync-planners.md) and the Recently removed list of
+[ADR-20261128-skip-planned-stops](ADR-20261128-skip-planned-stops.md).
+
+## Context
+
+- On the trip the group finds places worth a visit (a café a friend sent, a shop seen from the bus) and had nowhere to
+  keep them but a chat. Adding one as a stop forces a day and a time nobody has decided.
+- The add sheet already finds a place (the page's own places, then Google with the planner's key) and knows where it
+  is; the wishlist already shows nearby chips and pins for places with a location.
+- With group sync every change is a sealed record the database can't read
+  ([ADR-20261001-group-sync](ADR-20261001-group-sync.md)), and who may change what is the page's guard against slips,
+  not security ([ADR-20261002-sync-planners](ADR-20261002-sync-planners.md)).
+
+## Decision
+
+- **Anyone adds; the phone that added a place, or a planner, takes it off**, as with added stops. Taking one off has
+  Undo on the toast for 8 seconds, and with group sync it goes on every phone's Recently removed (`Sync.wishLog`), with
+  who took it off; Put back is offered to the phone that added it and to planners.
+- **A record of its own:** `wish:<id>`, `{ id, name, q, lat?, lng?, gpid?, addr?, hours?, kind?, by?, dev?, at? }`
+  (`Sync.cleanWish`; the name at most 80 characters, the hours 160). A place from a ＋ keeps what the page knew of it;
+  a typed one has its name, and `q` is the name for the map's search. It's kept on the phone under `gwish` and shared
+  through the same outbox as stops. The largest one fits the database's 4,096-character record, so the database rules
+  don't change (`pnpm test:sync-rules`: they can't see a record's kind).
+- **Where it shows:** the group's fold leads the wishlist's card, the rows in the wishlist's row form (audit batch 2),
+  and **Add a place** is the card's first row, an action. A row opens the place's card in the place sheet: who added it
+  and when, the day it's on, its address and hours, Map, Directions (with a location), Add to plan, and Remove for whoever
+  may. A typed name's Add to plan opens the add sheet's search with the name in it. A place with a location gets a pin
+  (the wishlist's star) and, if it isn't food, a nearby chip at stops within 700 m. The add sheet says "On the
+  wishlist" instead of offering a place twice, and doesn't offer a place that's on the trip's own wishlist.
+- **Without group sync** the places stay on the phone, as added stops do; a share link carries stops, not wishes.
+
+## Alternatives
+
+| Option                                            | Why not                                                                                                      |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Only planners add to the wishlist                 | The places come from whoever is out walking; the planner would type in what the group sends in a chat        |
+| Anyone takes anyone's place off                   | One slip clears someone else's find; the stops' rule (its phone or a planner) is the one the group knows     |
+| A wish is an added stop with no day               | A stop needs a day and a time on every phone's plan; a wish is a list, and must not move the day's string    |
+| Mix the group's places into the trip's day groups | The trip's wishlist is the planner's, grouped by where it fits; the group's own find is better seen together |
+| Require a location (no typed names)               | Without the planner's Google key a place can't be found; a name and a map search are still worth keeping     |
+
+## Consequences
+
+- **Security:** none new. The record is sealed like every other; the database sees a name it can't read and a size.
+  Taking a place off is guarded on the page, as stops are, and a planner can block a phone that misuses it.
+- **Operational:** one more record kind and one more key on the phone (`gwish`); the Recently removed list now holds
+  places too. A phone on an older build ignores `wish:` records (they don't fit its shapes) and keeps working. The
+  e2e covers one phone (`group-wish.spec.mjs`) and two (`sync.spec.mjs`); the rules stay as they were.
+- **Cost:** a few hundred bytes a place in the planner's database; no Google call of its own (a place found through
+  Google was already looked up by the add sheet).
+
+## Read when
+
+You're changing the wishlist, the add sheet, what group sync shares, who may remove what, or Recently removed.

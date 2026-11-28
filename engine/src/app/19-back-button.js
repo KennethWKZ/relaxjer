@@ -207,7 +207,7 @@ function openSheet(html, listId) {
 function openPinSheet(p) {
 	const box = document.createElement('div');
 	showCard(p, box);
-	openSheet(box.innerHTML, p.food ? foodId(p.food) : p.wish ? `wish-${p.wish.id}` : '');
+	openSheet(box.innerHTML, p.food ? foodId(p.food) : p.wish ? `wish-${p.wish.id}` : p.gwish ? `gwish-${p.gwish.id}` : '');
 }
 
 /* the phone keyboard over an open sheet: on an iPhone and on Android (Chrome 108 on, by default) the keyboard covers

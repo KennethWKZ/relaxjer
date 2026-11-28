@@ -441,3 +441,90 @@ test('approval: the group list goes by the person a planner set, not by the type
 		'two people named Mei stay two; Ken’s device is under the person it was put with',
 	);
 });
+
+// the group's wishlist (ADR-20261128-group-wishlist): a place travels as `wish:<id>`, its location and hours kept when it
+// came from a place with one, its name alone when typed; a removed one goes on Recently removed and leaves it when back
+test('Sync: a wishlist place travels as its own record, checked like any other', () => {
+	const typed = { id: 'gw-a', name: 'Demo Typed Place', q: 'Demo Typed Place', at: 5, by: 'Ana', dev: 'devAAAAAA' };
+	const found = {
+		id: 'gw-b',
+		name: 'Demo Found Place',
+		q: 'Demo Found Place',
+		lat: 25.05,
+		lng: 121.52,
+		gpid: 'demo-gpid',
+		hours: '10:00–21:00',
+		kind: 'shop',
+	};
+	const recs = Sync.recordsOf({ gwish: [typed, found] }, shared);
+	assert.deepEqual(Object.keys(recs).sort(), ['wish:gw-a', 'wish:gw-b']);
+	assert.deepEqual(Sync.cleanRecord('wish:gw-a', typed), typed, 'a typed name keeps its name, who and when');
+	assert.deepEqual(Sync.cleanRecord('wish:gw-b', found), found, 'a found place keeps where it is and its hours');
+	assert.equal(Sync.cleanRecord('wish:gw-c', { id: 'gw-c', name: '  ' }), undefined, 'no name: dropped');
+	assert.equal(Sync.cleanRecord('wish:gw-d', { id: 'gw-x', name: 'x' }), undefined, 'the id must match its record');
+	const odd = Sync.cleanRecord('wish:gw-e', { id: 'gw-e', name: 'x', lat: 200, lng: 1, gpid: 'g', kind: 'spaceship' });
+	assert.deepEqual(odd, { id: 'gw-e', name: 'x', q: 'x' }, 'a bad location, its id and an unknown kind are dropped');
+	assert.equal(Sync.cleanRecord('wish:gw-a', null), null, 'removed');
+	// put back where the page keeps them, in the order they were added
+	let next = Sync.applyRecords(
+		{ gwish: [] },
+		[
+			['wish:gw-b', found],
+			['wish:gw-a', typed],
+		],
+		shared,
+	);
+	assert.deepEqual(
+		next.gwish.map((w) => w.id),
+		['gw-a', 'gw-b'],
+	);
+	next = Sync.applyRecords(next, [['wish:gw-a', null]], shared);
+	assert.deepEqual(
+		next.gwish.map((w) => w.id),
+		['gw-b'],
+	);
+	assert.ok(Sync.KEYS.includes('gwish'));
+});
+
+test('Sync: a wishlist place taken off goes on Recently removed, beside stops and skips, and leaves it when it’s back', () => {
+	const a = { id: 'gw-a', name: 'A' };
+	const b = { id: 'gw-b', name: 'B' };
+	const who = { at: 1, by: 'Demo', me: true };
+	let log = Sync.goneLog([], [stop('mine-x')], [], who);
+	log = Sync.wishLog(log, [a, b], [b], { ...who, at: 2 });
+	assert.deepEqual(
+		log.map((e) => (e.w ? e.w.id : e.x.id)),
+		['gw-a', 'mine-x'],
+	);
+	// a stop's or a skip's change keeps the place's entry
+	log = Sync.goneLog(log, [], [], who);
+	log = Sync.skipLog(log, {}, {}, who);
+	assert.equal(log.filter((e) => e.w).length, 1);
+	assert.deepEqual(
+		Sync.wishLog(log, [b], [a, b], who).map((e) => (e.w ? e.w.id : e.x.id)),
+		['mine-x'],
+		'put back: off the list',
+	);
+});
+
+test('Sync: the longest wishlist place still fits the database’s record (4,096 characters of ciphertext)', () => {
+	const id = 'gw-'.padEnd(40, 'x');
+	const big = Sync.cleanWish(id, {
+		id,
+		name: '名'.repeat(200),
+		q: '查'.repeat(300),
+		lat: -33.123456789,
+		lng: 151.123456789,
+		gpid: 'g'.repeat(300),
+		addr: '址'.repeat(300),
+		hours: '时'.repeat(300),
+		kind: 'hotspring',
+		by: '人'.repeat(50),
+		dev: 'd'.repeat(24),
+		at: Date.now(),
+	});
+	// as it's sealed: the record id, the value and the sender's name, UTF-8, AES-GCM (16-byte tag), base64url, with the IV
+	const plain = Buffer.byteLength(JSON.stringify({ r: `wish:${id}`, v: big, n: '人'.repeat(24) }), 'utf8');
+	const sealed = Math.ceil((12 * 4) / 3) + 1 + Math.ceil(((plain + 16) * 4) / 3);
+	assert.ok(sealed <= 4096, `${sealed} characters`);
+});

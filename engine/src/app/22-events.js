@@ -509,6 +509,83 @@ document.addEventListener('click', (e) => {
 		whenSettled(() => mineRerender(SYNC ? `${added}${Z('（大家的页面都有）', ' · on everyone’s page')}` : added, show));
 		return;
 	}
+	/* the group's wishlist (ADR-20261128-group-wishlist): add from the add sheet, by a typed name, open a typed one in
+	   the add sheet's search, remove (whoever may, with Undo), put back from Recently removed */
+	if (t.matches('[data-gwish-add]')) {
+		if (!addItem) return;
+		const info = addItem.ref ? placeInfo(addItem.ref) : null;
+		const w = {
+			id: `gw-${Date.now().toString(36)}`,
+			name: addItem.n,
+			q: addItem.q || addItem.n,
+			lat: addItem.lat,
+			lng: addItem.lng,
+			gpid: addItem.gpid || null,
+			addr: addItem.addr || (info && info.addr) || '',
+			hours: (info && info.hours) || '',
+			kind: gwishKindOf(addItem.ref),
+			at: Date.now(),
+			...addedBy(),
+		};
+		gwishSet([...gwishAll(), Sync.cleanWish(w.id, w)]);
+		closeDialog($('#placeSheet'));
+		addItem = null;
+		gwishDone(w);
+		return;
+	}
+	if (t.matches('[data-gwish-new]')) {
+		openSheet(gwishNewSheet());
+		setTimeout(() => {
+			const i = $('#placeSheet [data-gwish-name]');
+			if (i) i.focus();
+		}, 60);
+		return;
+	}
+	if (t.matches('[data-gwish-save]')) {
+		const inp = $('#placeSheet [data-gwish-name]');
+		const name = ((inp && inp.value) || '').trim();
+		if (!name) {
+			toast(Z('写上地方的名字', 'Type the place’s name'));
+			if (inp) inp.focus();
+			return;
+		}
+		const w = Sync.cleanWish(`gw-${Date.now().toString(36)}`, { id: `gw-${Date.now().toString(36)}`, name, q: name, at: Date.now(), ...addedBy() });
+		gwishSet([...gwishAll(), w]);
+		closeDialog($('#placeSheet'));
+		gwishDone(w);
+		return;
+	}
+	if (t.matches('[data-gwish-find]')) {
+		const w = gwishAll().find((x) => x.id === t.dataset.gwishFind);
+		if (!w) return;
+		// a name typed in has no place yet: the add sheet's search finds it (the page's places, then Google with a key)
+		const td = DAYS.find((d) => d.date === tpNow().date && d.id !== ROLE.flight);
+		openSheet(addFindSheet(td ? td.id : ROLE.free, {}));
+		setTimeout(() => {
+			const q = $('#placeSheet [data-addq]');
+			if (!q) return;
+			q.value = w.name;
+			q.dispatchEvent(new Event('input', { bubbles: true }));
+		}, 0);
+		return;
+	}
+	if (t.matches('[data-gwish-del]')) {
+		const w = gwishAll().find((x) => x.id === t.dataset.gwishDel);
+		if (!w) return;
+		if (!canEditWish(w)) return toast(noWishMsg());
+		gwishSet(gwishAll().filter((x) => x.id !== w.id));
+		closeDialog($('#placeSheet'));
+		const back = { label: Z('撤销', 'Undo'), run: () => gwishBack(w) };
+		whenSettled(() => mineRerender(Z(`已从想去清单移除「${w.name}」`, `Removed ${w.name} from the wishlist`), back));
+		return;
+	}
+	if (t.matches('[data-gwish-back]')) {
+		const e = (store.get('syncGone', []) || []).find((y) => y && y.w && y.w.id === t.dataset.gwishBack);
+		if (!e || gwishAll().some((x) => x.id === e.w.id)) return;
+		if (!canEditWish(e.w)) return toast(noWishMsg());
+		gwishBack(e.w);
+		return;
+	}
 	if (t.matches('[data-mine-edit]')) {
 		const x = MINE[t.dataset.mineEdit];
 		if (x && !canEditStop(x)) return toast(noEditMsg());

@@ -99,6 +99,7 @@ function groupSync() {
 		roles: store.get('roles', {}) || {},
 		blocks: store.get('blocks', {}) || {},
 		kits: store.get('kits', {}) || {},
+		gwish: gwishAll(),
 	});
 	// what kind of device this is (iPhone · home-screen app, Mac · Chrome), so the group can tell one person's devices
 	// apart. Told with this device's name or its changes, never on its own: a device that only reads stays unlisted
@@ -115,9 +116,11 @@ function groupSync() {
 	store.set = (k, v) => {
 		const before = k === 'mine' ? mineAll() : null;
 		const skipsBefore = k === 'skips' ? skipsAll() : null;
+		const wishBefore = k === 'gwish' ? gwishAll() : null;
 		rawSet(k, v);
 		const who = () => (quiet && remoteWho ? remoteWho : { at: Date.now(), by: meta.name, me: true });
 		if (before) rawSet('syncGone', Sync.goneLog(store.get('syncGone', []), before, Array.isArray(v) ? v : [], who()));
+		if (wishBefore) rawSet('syncGone', Sync.wishLog(store.get('syncGone', []), wishBefore, Array.isArray(v) ? v : [], who()));
 		if (skipsBefore) rawSet('syncGone', Sync.skipLog(store.get('syncGone', []), skipsBefore, v && typeof v === 'object' ? v : {}, who()));
 		if (!quiet && Sync.KEYS.includes(k)) noteLocal();
 	};
@@ -164,7 +167,7 @@ function groupSync() {
 			list.map(([rid, v]) => [rid, v]),
 			sharedTick,
 		);
-		const by = theirs.find(([rid, v]) => (rid.startsWith('stop:') && v === null) || (rid.startsWith('skip:') && v));
+		const by = theirs.find(([rid, v]) => ((rid.startsWith('stop:') || rid.startsWith('wish:')) && v === null) || (rid.startsWith('skip:') && v));
 		remoteWho = { at: Date.now(), by: by ? by[2].n || '' : '', me: false };
 		const wasBlocked = blockedHere();
 		quiet = true;
@@ -179,6 +182,7 @@ function groupSync() {
 			store.set('roles', next.roles);
 			store.set('blocks', next.blocks);
 			store.set('kits', next.kits);
+			store.set('gwish', next.gwish);
 			checks = next.checks;
 		} finally {
 			quiet = false;
@@ -925,6 +929,17 @@ function ownsStop(x) {
 function canEditStop(x) {
 	return !SYNC || ownsStop(x) || syncIsPlanner();
 }
+/* a place on the group's wishlist (ADR-20261128-group-wishlist): anyone adds; the phone that added it removes it, and a
+   planner removes anyone's, as with stops */
+function wishOwner(w) {
+	const m = syncMeta();
+	const ver = m && ((m.pending || {})[`wish:${w.id}`] || (m.known || {})[`wish:${w.id}`]);
+	return Sync.ownerOf(w, ver, m ? m.dev : null);
+}
+function canEditWish(w) {
+	const m = syncMeta();
+	return !SYNC || !m || wishOwner(w) === m.dev || syncIsPlanner();
+}
 function syncSheet() {
 	const m = syncMeta() || {};
 	const lead = syncIsPlanner();
@@ -1212,8 +1227,9 @@ document.addEventListener('click', (e) => {
 // skipped is on it too, while it's still skipped, and anyone may put it back (ADR-20261128-skip-planned-stops)
 function syncGoneLog() {
 	const skips = skipsAll();
+	const ours = new Set(gwishAll().map((w) => w.id));
 	return (store.get('syncGone', []) || [])
-		.filter((e) => e && ((e.x && dayById[e.x.day] && !MINE[e.x.id]) || (e.s && skips[e.s] && SKIP_AT[e.s])))
+		.filter((e) => e && ((e.x && dayById[e.x.day] && !MINE[e.x.id]) || (e.s && skips[e.s] && SKIP_AT[e.s]) || (e.w && !ours.has(e.w.id))))
 		.slice(0, 10);
 }
 // how many there are, for More's row into them (23-sections-menu.js); a function declaration, as More draws from 23
@@ -1229,6 +1245,13 @@ function syncGoneHTML() {
 			const { d, i } = SKIP_AT[e.s];
 			const it = d.schedule[i];
 			return `<li class="sync-row"><span><b>${escText(stopName(it))}</b> · Day ${d.n} ${esc(skipTime(it))}<span class="xsmall muted sync-row-sub">${esc(Z(`${who}跳过的 · ${syncAgo(e.at)}`, `skipped by ${who} · ${syncAgo(e.at)}`))}</span></span><button type="button" class="mlink" data-unskip="${esc(e.s)}">${icon('undo')}${Z('放回来', 'Put back')}</button></li>`;
+		}
+		if (e.w) {
+			// a place off the group's wishlist: whoever added it, or a planner, can put it back
+			const put = canEditWish(e.w)
+				? `<button type="button" class="mlink" data-gwish-back="${esc(e.w.id)}">${icon('plus')}${Z('放回去', 'Put back')}</button>`
+				: '';
+			return `<li class="sync-row"><span><b>${esc(e.w.name)}</b> · ${Z('想去清单', 'Wishlist')}<span class="xsmall muted sync-row-sub">${esc(Z(`${who}移除的 · ${syncAgo(e.at)}`, `removed by ${who} · ${syncAgo(e.at)}`))}</span></span>${put}</li>`;
 		}
 		const back = canEditStop(e.x)
 			? `<button type="button" class="mlink" data-gone-back="${esc(e.x.id)}">${icon('plus')}${Z('放回去', 'Put back')}</button>`
@@ -1389,6 +1412,14 @@ function syncLine([rid, v, ver], z = Z) {
 		return v
 			? z(`${who}勾了「${tickName(id, z)}」`, `${who} ticked “${tickName(id, z)}”`)
 			: z(`${who}取消了「${tickName(id, z)}」`, `${who} unticked “${tickName(id, z)}”`);
+	if (kind === 'wish') {
+		const old = gwishAll().find((w) => w.id === id);
+		// read before the change goes in: a place already on the list that changed isn't news
+		if (v && old) return '';
+		return v
+			? z(`${who}把「${v.name}」加到想去清单`, `${who} added ${v.name} to the wishlist`)
+			: z(`${who}从想去清单移除了「${old ? old.name : '一个地方'}」`, `${who} took ${old ? old.name : 'a place'} off the wishlist`);
+	}
 	return '';
 }
 /** the same change in both languages, [zh, en], for the card that outlives a language switch; null when not news */

@@ -321,7 +321,15 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   or other, every group shut until tapped. Inside, a place is one line (its kind, a Must badge, its name, "Closed?"
   when Google says so); a tap opens its card over the page: what to order and the price, the rating and its source,
   the days it fits, branches, nearest station, hours ("Google differs: trust Google"), whether it has a toilet, and
-  Add. Places reported closed or moved are flagged and left out of suggestions; a paused one is flagged. Under
+  Add.
+- **The group's own wishlist** (大家加的 / Added by the group): anyone adds a place, from the same ＋ that adds a stop
+  (Add to wishlist in the add sheet, from a Google result, a map card, a food card or a free-time idea) or by typing its
+  name under **Add a place** at the top of the wishlist. It's the wishlist's first group, a place a line with who added
+  it and the day it's on once it became a stop. Its card has who added it and when, its address and hours (a place
+  found through the page or Google keeps them, gets a pin on the map and a nearby chip at stops within 700 m; a typed
+  name is a name only, and Map searches for it), Map, Directions, **Add to plan** (the add sheet, to pick the day) and
+  Remove with an Undo. With group sync it's on every phone, and only the phone that added it, or a planner, removes
+  it; without group sync it stays on your phone. Places reported closed or moved are flagged and left out of suggestions; a paused one is flagged. Under
   each stop,
   "Nearby" chips name wishlist shops and sights within 700 m, and wishlist food within 1.2 km at meal stops.
 - **The free-time day** lists ideas (the wishlist, optional sights, each shop list) with ＋, and notes which days suit
@@ -523,8 +531,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
 
 Off unless the planner sets it up for the trip (the `sync-setup` skill). With it:
 
-- **What's shared:** added stops, skipped stops, pushed-back times, flight changes and ticks in shared lists reach
-  every phone. The rest (the language, the theme, personal ticks, which split plan a device shows) stays on each
+- **What's shared:** added stops, skipped stops, pushed-back times, flight changes, ticks in shared lists and the
+  places the group added to the wishlist reach every phone. The rest (the language, the theme, personal ticks, which split plan a device shows) stays on each
   device.
 - **Your name.** The first open asks for a name once, a moment after the page shows (Not now is fine); until then a bar
   under the header asks again, and Later hides it for a day. The add-stop sheet asks too. The keyboard's Done key saves
@@ -532,7 +540,7 @@ Off unless the planner sets it up for the trip (the `sync-setup` skill). With it
   the stops you already added, on every phone. A planner's name can't be taken, except by another of that planner's
   devices once it has given the planner code.
 - **Who can change what.** Each phone changes or removes only the stops it added ("only the person who added it, or a
-  planner"), and "Remove the N stops I added" clears them. Skipping a planned stop, pushed-back times, flight changes
+  planner"), and "Remove the N stops I added" clears them. The same goes for the places it added to the wishlist. Skipping a planned stop, pushed-back times, flight changes
   and ticks stay open to everyone.
 - **Planners** (a device that gave the planner code under "I'm a planner") can change anyone's stops, remove one
   phone's, put the whole group back on the original plan (skips too), make another phone a planner, and block a stray
@@ -540,15 +548,15 @@ Off unless the planner sets it up for the trip (the `sync-setup` skill). With it
   Undo brings it all back, and Unblock sends what waited.
 - **The Group sync sheet** (a row in More, or the Sections menu on a computer): what syncs, your name, the planner box, when it last synced or
   how many changes are waiting, Sync now (it says when it's working and when it's up to date), "The group", and
-  **Recently removed or skipped** (the newest 10, with who removed or skipped each, and Put back: a removed stop by the
-  phone that added it or a planner, a skipped one by anyone).
+  **Recently removed or skipped** (the newest 10, with who removed or skipped each, and Put back: a removed stop or a
+  place taken off the wishlist by the phone that added it or a planner, a skipped one by anyone).
 - **The group** lists each person once. Someone on a phone, a tablet and a laptop under one name shows that name with
   each device under it: what kind it is ("iPhone · home-screen app", "Mac · Chrome", "Android · OPPO Browser"), its
   badges (This one, Planner), how many stops it added and when it last changed something. Every browser is its own
   device: an iPhone's Safari and its home-screen copy are two. Blocked devices fold away under **Blocked devices (N)**
   at the end, with Unblock inside.
-- **Others' changes** show as a toast: "Ana added … · Day 3 19:30", "Ana skipped …", a push-back, a new landing time,
-  a tick.
+- **Others' changes** show as a toast: "Ana added … · Day 3 19:30", "Ana skipped …", "Ana added … to the wishlist",
+  a push-back, a new landing time, a tick.
 - **While you were away:** what the group changed while your page was closed or in the background waits in a card on
   Today, newest first, each with when and a way to its day; a toast says how many, with See. It stays, in either
   language, until you tap **Got it**, and it's only on your device. The first open on a device shows none: everything
@@ -641,6 +649,7 @@ Everything above that isn't listed here is on every page. The fields are in
 | Day cards (decide, rain, budget, wear…)                                                    | `DAYS[i].blocks`                                                                                                                                                                                                                         |
 | The budget's Paid and To pay, a deposit and its balance, a price TBD                       | `BUDGET.rows` written as payments (`paid`, `cur`, `via`, `ref`), in `parts`, or `tbd`; estimate rows stay as they were                                                                                                                   |
 | The budget's By kind, and its row for each kind                                            | each row's `cat` in `BUDGET.rows` (an estimate's last item); without one, Other (an airport-anchored estimate counts as Transport)                                                                                                       |
+| The group's own wishlist (Added by the group, Add to wishlist, Add a place)                | nothing in the trip: it's on every page with a Wishlist view (the trip's `WISH`, or once a place is added); with group sync it's shared                                                                                                  |
 | Insurance in Today's bookings                                                              | `INSURANCE` (`policies`, `claims`)                                                                                                                                                                                                       |
 | A card's tile word                                                                         | `tile` on a card; else its heading when that's short, else the word for its kind                                                                                                                                                         |
 | A day's short name on its row (the week, Days, the rail, the map's list)                   | `DAYS[i].short`; without it, the first place of the day's `title` and how many                                                                                                                                                           |

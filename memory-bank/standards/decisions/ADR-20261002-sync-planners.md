@@ -138,3 +138,9 @@ are guarded" means the stops the group added: a skip is open to every phone, lik
 ticks, because it's one per stop, can be undone, and goes on Recently removed with who skipped it. Flights and the
 lodging can't be skipped at all, and a fixed time asks once more. Blocking a phone also puts back the skips it made
 last; "Back to the original plan, for everyone" puts back every skip.
+
+## Amendment 2026-11-28
+
+Places on the group's wishlist follow the stops' rule: anyone adds one, and the phone that added it, or a planner,
+takes it off, with Undo on the toast and Put back in Recently removed
+([ADR-20261128-group-wishlist](ADR-20261128-group-wishlist.md)).

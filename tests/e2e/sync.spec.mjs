@@ -404,6 +404,59 @@ test.describe('group sync', { tag: '@demo' }, () => {
 		await expect(there, 'put back for everyone').toBeAttached({ timeout: 15_000 });
 	});
 
+	// ADR-20261128-group-wishlist: anyone adds to the group's wishlist; the phone that added a place (or a planner) takes
+	// it off, and it waits in Recently removed with Put back for that phone
+	test('the group’s wishlist: a place one phone adds shows on the other with who added it; only its phone takes it off', async ({
+		page,
+		request,
+	}, testInfo) => {
+		const ours = (p) => p.locator('#wish details.wl-ours');
+		const openOurs = async (p) => {
+			await show(p, ours(p).locator('> summary'));
+			if (!(await ours(p).evaluate((d) => d.open))) await ours(p).locator('> summary').click();
+		};
+		await openSync(b.page);
+		await openSync(page);
+		await setName(page, 'Ana');
+		await page.evaluate(() => (location.hash = '#wish'));
+		await page.locator('#wish [data-gwish-new]').click();
+		await sheet(page).locator('[data-gwish-name]').fill('Demo Group Place');
+		await sheet(page).locator('[data-gwish-save]').click();
+		await expect(page.locator('#toast')).toContainText('on everyone’s page');
+
+		// the other phone: told, and on its wishlist with who added it; not its place to take off
+		await expect(b.page.locator('#toast')).toContainText('Ana added Demo Group Place to the wishlist', { timeout: 15_000 });
+		await b.page.evaluate(() => (location.hash = '#wish'));
+		await expect(ours(b.page).locator('> summary .fold-n')).toHaveText('1');
+		await openOurs(b.page);
+		const theirs = ours(b.page).locator('.wl-row', { hasText: 'Demo Group Place' });
+		await expect(theirs.locator('.wl-by')).toHaveText('Ana');
+		await theirs.click();
+		await expect(sheet(b.page).locator('article.gwish .hang-meta')).toContainText('Added by Ana');
+		await expect(sheet(b.page).locator('[data-gwish-del]'), 'only its phone or a planner takes it off').toHaveCount(0);
+		await sheet(b.page).locator('[data-close]').first().click();
+
+		// the database holds only ciphertext
+		const raw = JSON.stringify(await stored(request, testInfo));
+		for (const plain of ['Demo Group Place', 'wish:', 'gw-']) expect(raw, `"${plain}" in the database`).not.toContain(plain);
+
+		// its phone takes it off: gone from both, and in the other phone's Recently removed, with no Put back there
+		await openOurs(page);
+		await ours(page).locator('.wl-row').first().click();
+		await sheet(page).locator('[data-gwish-del]').click();
+		await expect(ours(b.page), 'off the other phone').toHaveCount(0, { timeout: 15_000 });
+		await openSyncSheet(b.page);
+		const gone = sheet(b.page).locator('.sync-row', { hasText: 'Demo Group Place' });
+		await expect(gone).toContainText('removed by Ana');
+		await expect(gone.locator('[data-gwish-back]')).toHaveCount(0);
+		await sheet(b.page).locator('[data-close]').click();
+
+		// and its phone puts it back from there, for everyone
+		await openSyncSheet(page);
+		await sheet(page).locator('.sync-row', { hasText: 'Demo Group Place' }).locator('[data-gwish-back]').click();
+		await expect(ours(b.page).locator('> summary .fold-n'), 'back on every phone').toHaveText('1', { timeout: 15_000 });
+	});
+
 	// ADR-20261128-skip-planned-stops: skipping is open to every phone, not only planners and not only the one that skipped
 	test('anyone skips a planned stop: every phone folds it, Recently removed says who, and anyone puts it back', async ({ page }) => {
 		await openSync(b.page);

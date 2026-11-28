@@ -71,7 +71,8 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   feature stays in More's settings. A checklist item is one line, its note behind a tap and its tick a target of its
   own; More lists everything the trip has (near me, Today's bookings, the rest of the plan), each only when it's there.
   Lists you scan (Optional's plans, a shop list, the wishlist) are one line a thing, each opening its card over the
-  page; no view draws a wall of cards.
+  page; no view draws a wall of cards. Anyone can add a place to the wishlist, from a ＋ or by name, and with group sync
+  everyone sees it and who added it.
 - **Money spent and to come:** the budget is a small dashboard, all in the currency the phone reads: each person's
   share of the whole (an average when a row is for part of the group), one
   bar for paid and still to pay (a range never drawn as exact), its rows folded behind their sums, the kinds as ranked

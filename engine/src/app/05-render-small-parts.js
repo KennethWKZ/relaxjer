@@ -207,8 +207,15 @@ function nearWish(d, it) {
 		.filter(Boolean)
 		.sort((a, b) => (b.w.must ? 1 : 0) - (a.w.must ? 1 : 0) || a.k - b.k)
 		.slice(0, 3);
-	return rows.length
-		? `<div class="stop-near"><span class="sn-h">${icon('star')}${Z('附近想去', 'Nearby')}</span>${rows.map((x) => `<a class="eat-chip is-wish${x.w.must ? ' must' : ''}" href="#wish-${esc(x.w.id)}">${mustB(x.w)}${esc(wName(x.w))} <span class="eat-r">${distLabel(x.k)}</span></a>`).join('')}</div>`
+	// the group's own places with a location (ADR-20261128-group-wishlist), the same walk; never food, which meal chips give
+	const ours = gwishAll()
+		.filter((w) => w.lat != null && !WISH_FOOD.has(w.kind))
+		.map((w) => ({ w, k: km(at, { lat: +w.lat, lng: +w.lng }) }))
+		.filter((x) => x.k > 0.05 && x.k <= 0.7)
+		.sort((a, b) => a.k - b.k)
+		.slice(0, Math.max(0, 4 - rows.length));
+	return rows.length || ours.length
+		? `<div class="stop-near"><span class="sn-h">${icon('star')}${Z('附近想去', 'Nearby')}</span>${rows.map((x) => `<a class="eat-chip is-wish${x.w.must ? ' must' : ''}" href="#wish-${esc(x.w.id)}">${mustB(x.w)}${esc(wName(x.w))} <span class="eat-r">${distLabel(x.k)}</span></a>`).join('')}${ours.map((x) => `<a class="eat-chip is-wish is-ours" href="#gwish-${esc(x.w.id)}">${esc(x.w.name)} <span class="eat-r">${distLabel(x.k)}</span></a>`).join('')}</div>`
 		: '';
 }
 // optional plans the trip suggests at this stop (OPTIONAL[].near): a tap opens the card over the day. They sit inside
@@ -287,6 +294,15 @@ function mineSet(list) {
 	MINE = Object.fromEntries(list.map((x) => [x.id, x]));
 }
 MINE = Object.fromEntries(mineAll().map((x) => [x.id, x]));
+/* the group's own wishlist (ADR-20261128-group-wishlist): places anyone added from a ＋ or by typing a name. With group
+   sync they reach every phone (records `wish:<id>`); without it they stay on this phone */
+const gwishAll = () => {
+	const l = store.get('gwish', []);
+	return Array.isArray(l) ? l.filter((w) => w && w.id && w.name) : [];
+};
+const gwishSet = (list) => store.set('gwish', list);
+/** the added stop a group wish already is, if any (the same Google place, or the same name): "on Day 3" */
+const gwishStop = (w) => mineAll().find((x) => (w.gpid && x.gpid === w.gpid) || x.name === w.name) || null;
 /** with group sync, who put a stop in the plan: the name this phone gives in the Group sync sheet (shown on the row),
     and the phone itself (who may change it, ADR-20261002-sync-planners) */
 function addedBy() {
@@ -693,6 +709,10 @@ function placeCardHTML(id) {
 	if (id.startsWith('wish-')) {
 		const w = WISH.find((x) => `wish-${x.id}` === id);
 		return w ? wishCard(w) : '';
+	}
+	if (id.startsWith('gwish-')) {
+		const w = gwishAll().find((x) => `gwish-${x.id}` === id);
+		return w ? gwishCard(w) : '';
 	}
 	if (id.startsWith('shop-')) {
 		// the shop as its list holds it (ALL_SHOPS's `list` is the list it's in, not the shop's own lines)

@@ -134,6 +134,48 @@ function wGroup(g, items) {
 	);
 	return `<details class="dd wl-g" data-wl="${esc(g.k)}" data-lazy="${key}"${d ? ` style="${colorVars(d.c)}"` : ''}><summary class="rl dd-h">${mark}<span class="rl-t">${head}</span><span class="fold-n">${items.length}</span>${icon('chev', 'chev rl-ch dd-ch')}</summary><div class="dd-body" data-lazy-body></div></details>`;
 }
+/* the group's own places (ADR-20261128-group-wishlist): "大家加的" at the top of the wishlist, in the same row form; each
+   row says who added it (with group sync) and the day it's on once it became a stop. A row opens its card in the place
+   sheet: where it is and its hours when it came from a place with a location, Map and Directions, Add to plan (the add
+   sheet, as any ＋; a name typed in looks itself up in the add sheet's search first), and Remove for whoever may */
+const gwishWho = (w) => (SYNC && w.by ? w.by : '');
+function gwishRow(w) {
+	const st = gwishStop(w);
+	const d = st && dayById[st.day];
+	const side = [gwishWho(w) && esc(gwishWho(w)), d && `Day ${d.n}`].filter(Boolean).join(' · ');
+	return `<a class="wl-row" id="gwish-${esc(w.id)}" href="#gwish-${esc(w.id)}"><span class="wl-k" aria-hidden="true">${icon(WISH_ICON[w.kind] || 'star')}</span><span class="wl-n">${esc(w.name)}</span>${side ? `<span class="wl-by">${side}</span>` : ''}${icon('chev-r', 'wl-ch')}</a>`;
+}
+function gwishGroup(list) {
+	return `<details class="dd wl-g wl-ours" data-wl="ours"><summary class="rl dd-h">${rlTile('users')}<span class="rl-t"><b>${Z('大家加的', 'Added by the group')}</b></span><span class="fold-n">${list.length}</span>${icon('chev', 'chev rl-ch dd-ch')}</summary><div class="dd-body">${list.map(gwishRow).join('')}</div></details>`;
+}
+function gwishCard(w) {
+	const st = gwishStop(w);
+	const d = st && dayById[st.day];
+	const who = gwishWho(w);
+	const when = w.at ? syncAgo(w.at) : '';
+	const meta = [who ? Z(`${who}加的`, `Added by ${who}`) : Z('加到想去清单的', 'Added to the wishlist'), when].filter(Boolean).join(' · ');
+	const here = w.lat != null && w.lng != null;
+	const add = here
+		? addBtn(w.name, w.lat, w.lng, w.gpid, w.q, w.addr)
+		: `<button type="button" class="mlink add-btn" data-gwish-find="${esc(w.id)}">${icon('plus')}${Z('加入行程', 'Add to plan')}</button>`;
+	const del = canEditWish(w) ? `<button type="button" class="mlink" data-gwish-del="${esc(w.id)}">${icon('x')}${Z('移除', 'Remove')}</button>` : '';
+	return `<article class="hang wishcard gwish" id="gwish-${esc(w.id)}">
+      <div class="hang-h"><span class="kind-ic">${icon(WISH_ICON[w.kind] || 'star')}</span><div><p class="hang-name">${esc(w.name)}</p><p class="hang-meta">${esc(meta)}</p></div></div>
+      ${d ? `<p class="xsmall">${icon('calendar')} ${esc(Z(`已在 Day ${d.n} · ${st.t}`, `On Day ${d.n} · ${st.t}`))}</p>` : ''}
+      ${w.addr ? `<p class="addr">${icon('pin')}<span>${escText(w.addr)}</span></p>` : ''}
+      ${w.hours ? `<p class="xsmall">${icon('clock')} ${escText(w.hours)}</p>` : ''}
+      ${here ? '' : `<p class="xsmall muted">${Z('只有名字：「地图」会用名字去搜。', 'A name only: Map searches for it.')}</p>`}
+      <div class="links-row">${extI(gmSearch(w.q || w.name, w.gpid), Z('地图', 'Map'), 'pin')}${here ? extI(gmDir(w.q || w.name, 'transit', undefined, w.gpid), Z('路线', 'Directions'), 'route') : ''}${add}${del}</div>
+    </article>`;
+}
+/** the sheet for a place typed in by name: its name, who it's from (with group sync), Add */
+function gwishNewSheet() {
+	return `<div class="gwish-new"><h3 class="spots-h">${icon('star')}${Z('加一个想去的地方', 'Add a place to the wishlist')}</h3>
+      <label class="gwish-l">${Z('地方的名字', 'The place’s name')}<input type="text" data-gwish-name maxlength="80" autocomplete="off" enterkeyhint="done"></label>
+      <p class="xsmall muted">${Z('只存名字，「地图」用名字去搜。', 'A name only; Map searches for it.')}</p>
+      ${SYNC ? syncAddNote() : `<p class="xsmall muted">${Z('只存在这台设备。', 'Saved on this device.')}</p>`}
+      <div class="links-row add-act"><button type="button" class="go-btn" data-gwish-save>${icon('check')}${Z('加入', 'Add')}</button></div></div>`;
+}
 // how to order at a Taiwan tea stand (the menu words that matter)
 // how to order a drink there (Pack.drinkGuide: [[term, text], …] rows), if the country's pack has one
 const drinkHowTo = () =>
@@ -153,7 +195,8 @@ function secEat() {
     </section>`;
 }
 function secWish() {
-	if (!WISH.length) return '';
+	const ours = gwishAll();
+	if (!WISH.length && !ours.length) return '';
 	const buckets = [
 		...DAYS.filter((d) => d.id !== ROLE.flight).map((d) => ({ k: d.id })),
 		{ k: 'any-evening', h: Z('酒店附近 · 任何晚上', 'Near the hotel · any evening'), ic: 'moon' },
@@ -175,7 +218,7 @@ function secWish() {
 	const rest = WISH.filter((w) => !placed.has(w.id));
 	return `<section class="sec" id="wish" data-sec="wish">
       <h2 class="sec-title">${icon('star')}${Z('想去清单', 'Wishlist')}</h2>
-      <div class="gl wl-groups">${groups}${rest.length ? wGroup({ k: 'other', h: Z('其他', 'Other'), ic: 'pin' }, rest) : ''}</div>
+      <div class="gl wl-groups"><button type="button" class="rl rl-act wl-add" data-gwish-new>${rlTile('plus')}<span class="rl-t"><b>${Z('加一个想去的地方', 'Add a place')}</b></span></button>${ours.length ? gwishGroup(ours) : ''}${groups}${rest.length ? wGroup({ k: 'other', h: Z('其他', 'Other'), ic: 'pin' }, rest) : ''}</div>
       <p class="xsmall muted sec-foot">${icon('info')}<span>${Z(`全部可选，主行程优先，顺路有空才去。地址、营业时间查于${checkedOn('ymd')}，可能变；出发前看 Google 地图。`, `All optional: the main plan comes first. Addresses and hours checked ${checkedOn('long')}; confirm on Google Maps first.`)}</span></p>
     </section>`;
 }

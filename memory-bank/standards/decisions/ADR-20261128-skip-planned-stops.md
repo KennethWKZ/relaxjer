@@ -3,7 +3,7 @@ id: ADR-20261128-skip-planned-stops
 date: 2026-11-28
 title: 'Anyone Can Skip a Planned Stop, Except a Flight or the Lodging: It Folds Away, Syncs, Is Logged and Comes Back'
 domain: engine
-status: accepted
+status: amended
 decision: 'Anyone may skip a planned stop but a flight or the lodging; it folds away, syncs with who, undoes, and only suggests moving later stops earlier.'
 tags: [sync, design]
 ---
@@ -159,3 +159,8 @@ the same Skip.
 
 You're changing what a stop opened offers, who may change a planned stop, what Now and Next, the running-late check,
 the route or the map count, the push-back's moves, Recently removed, the share link, or Back to the original plan.
+
+## Amendment 2026-11-28
+
+Recently removed also holds the places taken off the group's wishlist, with who took them off and Put back for the
+phone that added one or a planner ([ADR-20261128-group-wishlist](ADR-20261128-group-wishlist.md)).
