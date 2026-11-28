@@ -315,8 +315,16 @@ document.addEventListener('click', (e) => {
 		whenSettled(() => {
 			openSheet(syncSheet());
 			const part = gone && $('#placeSheet [data-sync-gone]');
-			if (part) requestAnimationFrame(() => part.scrollIntoView({ block: 'start', behavior: 'instant' }));
+			if (part) {
+				part.open = true;
+				requestAnimationFrame(() => part.scrollIntoView({ block: 'start', behavior: 'instant' }));
+			}
 		});
+		return;
+	}
+	if (t.matches('[data-mymaps]')) {
+		closeDialog(t.closest('dialog'));
+		whenSettled(() => openSheet(myMapsSheet()));
 		return;
 	}
 	if (t.matches('[data-toc-shops]')) {

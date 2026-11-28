@@ -47,9 +47,11 @@ function weekRow(d, today) {
 /** a collapsed section: a big heading with its count and a chevron that turns, shut until tapped; a native details, so
  *  search finds what's inside and opens it, and a reload reopens it (spotSave). Inside a view that has its own title,
  *  the heading is an h3 (tag); a fold an address names (a shop list's own id) takes that id (domId) */
-function foldHTML(id, ic, h, n, body, { tag = 'h2', domId = `fold-${id}` } = {}) {
+let ideaFolds = 0; // the free-time ideas' folds, each its own id
+function foldHTML(id, ic, h, n, body, { tag = 'h2', domId = `fold-${id}`, cls = '', lazy = '', attrs = '' } = {}) {
 	if (!n) return '';
-	return `<details class="fold" id="${esc(domId)}"><summary class="fold-h"><${tag}>${icon(ic)}<span>${esc(L(h))}</span></${tag}><span class="fold-n">${n}</span>${icon('chev', 'chev')}</summary><div class="fold-body">${body}</div></details>`;
+	// lazy: what fills it the first time it opens (a lazyKey), into the body's own [data-lazy-body] when it holds one
+	return `<details class="fold${cls ? ` ${cls}` : ''}" id="${esc(domId)}"${lazy ? ` data-lazy="${lazy}"` : ''}${attrs ? ` ${attrs}` : ''}><summary class="fold-h"><${tag}>${icon(ic)}<span>${esc(L(h))}</span></${tag}><span class="fold-n">${n}</span>${icon('chev', 'chev')}</summary><div class="fold-body">${body}</div></details>`;
 }
 /** tonight's hotel as a card (the first night's before the trip): its name, the nights, and its actions as labelled
  *  icons; the address, its note and the phone fold under it (the driver card shows the address too) */
@@ -558,9 +560,14 @@ function freeIdeasHTML() {
 			})
 			.join(''),
 	}));
-	const grp = (ic, h, n, body, open) =>
+	// each group a fold in the sheet with its count (audit batch 10), built the first time it opens
+	const grp = (ic, h, n, body) =>
 		body
-			? `<details class="more idea-g"${open ? ' open' : ` data-lazy="${lazyKey(() => body)}"`}><summary>${icon(ic)}<span>${esc(h)}</span><span class="wg-n">${n}</span>${icon('chev', 'chev')}</summary><ul class="ideas"${open ? `>${body}` : ' data-lazy-body>'}</ul></details>`
+			? foldHTML(`ideas-${++ideaFolds}`, ic, h, n, '<ul class="ideas" data-lazy-body></ul>', {
+					tag: 'h4',
+					cls: 'sfold idea-g',
+					lazy: lazyKey(() => body),
+				})
 			: '';
 	const cnt = (h) => (h.match(/class="idea"/g) || []).length;
 	return `<div class="block" id="free-ideas">${blockH('star', ['自由时间去哪（点＋加入行程）', 'Free-time ideas (tap ＋ to add)'])}
@@ -834,8 +841,8 @@ function splitHTML(d) {
 	return `<li class="stop split${sh ? ' shifted' : ''}" id="${d.id}-split" data-s="${tMin(sp.at) + sh}"><div class="stop-t">${esc(sh ? hm(tMin(sp.at) + sh) : sp.at)}${sh ? `<span class="t-was">${esc(Z(`原 ${sp.at}`, `was ${sp.at}`))}</span>` : ''}</div><div class="stop-knot"></div><div class="stop-b">
       <p class="stop-name">${esc(L(sp.h))}<span class="split-who">${esc(L(sp.who))}</span></p>
       ${sp.sub ? `<p class="stop-note">${fmt(sp.sub)}</p>` : ''}
-      <details class="more split-card"><summary>${icon(sp.icon || 'bike')}<span class="split-h"><span class="split-name">${Z('路线与规则', 'Plans and rules')}</span><span class="split-sum" data-split-sum>${esc(splitLine(cur))}</span></span>${icon('chev', 'chev')}</summary>
-        <div class="more-body stack">
+      <details class="fold sfold split-card"><summary class="fold-h"><span class="split-h"><h4>${icon(sp.icon || 'bike')}<span class="split-name">${Z('路线与规则', 'Plans and rules')}</span></h4><span class="split-sum" data-split-sum>${esc(splitLine(cur))}</span></span><span class="fold-n">${opts.length}</span>${icon('chev', 'chev')}</summary>
+        <div class="fold-body stack">
           ${sp.go ? `<div class="decide">${sp.go.map(optRow).join('')}</div>` : ''}
           ${opts.length > 1 ? `<div class="seg split-seg" role="group" aria-label="${Z('选一个', 'Pick one')}">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" data-split-pick="${d.id}|${esc(o.id)}">${segName(L(o.name))}</button>`).join('')}</div>` : ''}
           ${opts.map((o) => splitPanel(d, o, o === cur)).join('')}
@@ -1644,8 +1651,8 @@ function secDay(d, today) {
 			icon: 'star',
 			h: ['自由时间去哪', 'Free-time ideas'],
 			t: ['去哪玩', 'Ideas'],
-			sum: `${sumB(Z('点＋加入行程', 'Tap ＋ to add a stop'))} · ${nItems((ideas.match(/class="more idea-g/g) || []).length, '组', 'group', 'groups')}`,
-			n: (ideas.match(/class="more idea-g/g) || []).length,
+			sum: `${sumB(Z('点＋加入行程', 'Tap ＋ to add a stop'))} · ${nItems((ideas.match(/class="fold sfold idea-g/g) || []).length, '组', 'group', 'groups')}`,
+			n: (ideas.match(/class="fold sfold idea-g/g) || []).length,
 			body: ideas,
 		},
 		tix && {
@@ -1781,10 +1788,15 @@ function secMap() {
         </div></dialog>
       </div>
       <div class="map-card" id="mapcard"><p class="muted small">${Z('点一个点看详情。', 'Tap a pin to see details.')}</p></div>
-      <details class="more" style="margin-top:12px" data-lazy="${lazyKey(mapListHTML)}"><summary>${icon('list')}${Z('所有地点列表', 'All places as a list')}${icon('chev', 'chev')}</summary><div class="more-body" id="maplist" data-lazy-body></div></details>
-      ${
-				window.KML_B64
-					? `<details class="more" style="margin-top:10px" id="mymaps"><summary>${icon('map')}${Z('导入到 Google 地图 App（My Maps）', 'All pins in Google Maps app (My Maps)')}${icon('chev', 'chev')}</summary><div class="more-body stack">
+      ${foldHTML('maplist', 'list', ['所有地点列表', 'All places as a list'], mapListCount(), '<div id="maplist" data-lazy-body></div>', { tag: 'h3', lazy: lazyKey(mapListHTML) })}
+      <p class="xsmall" style="margin-top:8px">${Z('地图资料', 'Map data')}: OpenFreeMap · © OpenStreetMap contributors · ${Z(`导航以${mapsName(mapsApp)}为准`, `Use ${mapsName(mapsApp)} for turn-by-turn directions`)}</p>
+    </section>`;
+}
+
+/* all the pins in the phone's Google Maps app (My Maps): its steps in a sheet, from a row in More's settings (audit
+   batch 10: a grey box on the map view held them) */
+const myMapsSheet = () =>
+	`<div data-mymaps-sheet><h3 class="spots-h">${icon('map')}${Z('全部地点放进 Google 地图 App', 'All pins in the Google Maps app')}</h3>
         <p class="small">${Z('App 不能直接导入文件，先在 Google My Maps 建一张图（一次，约1分钟），之后大家在 App 里看到全部点。', "App can't import files. Build one map in Google My Maps (once, ~1 min); then all see every pin in the app.")}</p>
         <ol class="list steps">
           <li>${Z('点下面「下载 KML」（iPhone会存进「文件」App）', 'Tap "Download KML" below (iPhone: Files app)')}</li>
@@ -1794,14 +1806,7 @@ function secMap() {
           <li>${Z(`地图改名「${BRAND}」→「分享」→ 知道链接者可查看，链接发群组`, `Rename "${BRAND}" → Share → anyone with link can view; post link in group chat`)}</li>
           <li>${Z('Google Maps App：「已储存 Saved」→「地图 Maps」，打开看全部点', 'Google Maps app: "Saved" → "Maps" → open to see all pins')}</li>
         </ol>
-        <div class="links-row"><a class="go-btn" href="data:application/vnd.google-earth.kml+xml;base64,${window.KML_B64}" download="${FILE_BASE}-mymaps.kml">${icon('map')}${Z('下载 KML', 'Download KML')}</a>${ext('https://www.google.com/maps/d/', 'Google My Maps', 'ext')}</div>
-      </div></details>`
-					: ''
-			}
-      <p class="xsmall" style="margin-top:8px">${Z('地图资料', 'Map data')}: OpenFreeMap · © OpenStreetMap contributors · ${Z(`导航以${mapsName(mapsApp)}为准`, `Use ${mapsName(mapsApp)} for turn-by-turn directions`)}</p>
-    </section>`;
-}
-
+        <div class="links-row"><a class="go-btn" href="data:application/vnd.google-earth.kml+xml;base64,${window.KML_B64}" download="${FILE_BASE}-mymaps.kml">${icon('map')}${Z('下载 KML', 'Download KML')}</a>${ext('https://www.google.com/maps/d/', 'Google My Maps', 'ext')}</div></div>`;
 // the airport options' chart: each one's total for the group, in the trip's currency or the home currency (its scale
 // too) as the phone reads amounts. Redrawn on its own when the rate changes
 /* the ways from the airport as range bars (audit batch 5): cheapest first; each bar the whole group's cost, each

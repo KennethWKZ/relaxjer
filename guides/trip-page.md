@@ -461,11 +461,12 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   still does, for reading. A page zoomed in anyway shows **Back to normal size** at the top over the map, a sheet or the
   coupon viewer (where the phone keeps its zoom, it says to pinch two fingers together), and the map lets go of two
   fingers so a pinch out zooms the page back.
-- **All places**, as a list by day, each tapping to its pin: every day one line with its count, the same day open as
-  in Days.
+- **All places as a list** (a fold with how many), by day, each tapping to its pin: every day one line with its
+  count, the same day open as in Days.
 - **If it can't load** (offline, an ad blocker, an old phone), it says why, offers Try again and the hotel in Google
   Maps, and retries when you're back online. It starts loading just before you scroll to it.
-- **My Maps:** a six-step guide and a Download KML button put the trip's places into Google My Maps.
+- **My Maps** (a row in More's settings, "All pins in the Google Maps app"): a six-step guide and a Download KML
+  button put the trip's places into Google My Maps.
 
 ## Getting around
 
@@ -587,9 +588,10 @@ Off unless the planner sets it up for the trip (the `sync-setup` skill). With it
   phone's, put the whole group back on the original plan (skips too), make another phone a planner, and block a stray
   phone: its stops and last changes (its skips included) go back to the plan, and what it writes next reaches nobody.
   Undo brings it all back, and Unblock sends what waited.
-- **The Group sync sheet** (a row in More, or the Sections menu on a computer): what syncs, your name, the planner box, when it last synced or
-  how many changes are waiting, Sync now (it says when it's working and when it's up to date), "The group", and
-  **Recently removed or skipped** (the newest 10, with who removed or skipped each, and Put back: a removed stop or a
+- **The Group sync sheet** (a row in More, or the Sections menu on a computer): when it last synced or how many changes
+  are waiting, "What syncs, what stays here" behind an ⓘ, your name, the planner box, Sync now (it says when it's
+  working and when it's up to date), then "The group" and **Recently removed or skipped**, each a fold with how many
+  (More's row into Recently removed opens it there; the newest 10, with who removed or skipped each, and Put back: a removed stop or a
   place taken off the wishlist by the phone that added it or a planner, a skipped one by anyone).
 - **The group** lists each person once. Someone on a phone, a tablet and a laptop under one name shows that name with
   each device under it: what kind it is ("iPhone · home-screen app", "Mac · Chrome", "Android · OPPO Browser"), its

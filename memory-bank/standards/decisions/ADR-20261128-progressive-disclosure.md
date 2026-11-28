@@ -264,3 +264,13 @@ them. A note beats a heading or a route for the sentence; the day's route list a
 (their names are the stops' and days' own). A stop's sheet no longer repeats the opened stop's Map, Directions and Show
 driver as bare icons: it holds what the row doesn't (the website, Google's details). The map finder's Details opens
 the page's own card for the place, or Google's details with the key, and is gone when it would show less than the pane.
+
+## Amendment 2026-11-29
+
+Only two disclosures (audit batch 10). A third kind had crept back: grey `details.more` boxes with no count (the drink
+guide, the map's list of places, My Maps, the free-time ideas' groups, a split's plans and rules, near me's other
+starting points, the photo credits). Each is now a fold with its count (`foldHTML`, which takes a class, a lazy body
+and attributes; `sfold` inside a sheet), or for My Maps, a set-up done once, a row in More's settings that opens its
+steps in a sheet. The Group sync sheet keeps its state, name and Sync now in sight; what syncs moves behind an ⓘ with
+its words, The group and Recently removed are folds with their counts (kept open across the sheet's redraws), and the
+bar that asks for a name is one short line.

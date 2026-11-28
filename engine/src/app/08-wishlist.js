@@ -196,9 +196,14 @@ function gwishNewSheet() {
 // how to order a drink there (Pack.drinkGuide: [[term, text], …] rows), if the country's pack has one
 const drinkHowTo = () =>
 	Pack.drinkGuide
-		? `<details class="more" style="margin-top:12px"><summary>${icon('boba')}${Z('怎么点饮料', 'How to order a drink')}${icon('chev', 'chev')}</summary><div class="more-body"><dl class="kv">
-      ${Pack.drinkGuide.map(([k, v]) => `<div><dt>${esc(L(k))}</dt><dd class="wrap">${escText(L(v))}</dd></div>`).join('\n      ')}
-    </dl></div></details>`
+		? foldHTML(
+				'drink-guide',
+				'boba',
+				['怎么点饮料', 'How to order a drink'],
+				Pack.drinkGuide.length,
+				`<dl class="kv">${Pack.drinkGuide.map(([k, v]) => `<div><dt>${esc(L(k))}</dt><dd class="wrap">${escText(L(v))}</dd></div>`).join('')}</dl>`,
+				{ tag: 'h3' },
+			)
 		: '';
 function secEat() {
 	return `<section class="sec" id="eat" data-sec="eat">
@@ -586,6 +591,6 @@ function secRules() {
         <div class="tier"><p class="tier-h">${Z('看心情', 'If we feel like it')}</p>${list(P.mood, '')}</div>
       </div>
       <div class="principle"><p class="wish" lang="zh-Hans">${esc(PRINCIPLE.wish)}</p>${PRINCIPLE.p.map((p) => `<p>${fmt(p)}</p>`).join('')}</div>
-      ${CREDITS.length ? `<details class="more" style="margin-top:22px"><summary>${icon('image')}${Z('照片来源', 'Photo credits')} (${CREDITS.length})${icon('chev', 'chev')}</summary><div class="more-body"><ul class="credits">${CREDITS.map((c) => `<li>${esc(lang === 'en' ? c.subject_en : c.subject_zh)}: ${esc(c.author)}, <a href="${esc(c.source_url)}" target="_blank" rel="noopener">${esc(c.commons_title || 'Wikimedia Commons')}</a>, <a href="${esc(c.license_url || c.source_url)}" target="_blank" rel="noopener">${esc(c.license)}</a></li>`).join('')}</ul></div></details>` : ''}
+      ${foldHTML('credits', 'image', ['照片来源', 'Photo credits'], CREDITS.length, `<ul class="credits">${CREDITS.map((c) => `<li>${esc(lang === 'en' ? c.subject_en : c.subject_zh)}: ${esc(c.author)}, <a href="${esc(c.source_url)}" target="_blank" rel="noopener">${esc(c.commons_title || 'Wikimedia Commons')}</a>, <a href="${esc(c.license_url || c.source_url)}" target="_blank" rel="noopener">${esc(c.license)}</a></li>`).join('')}</ul>`, { tag: 'h3' })}
     </section>`;
 }

@@ -71,6 +71,12 @@ function mapFarSay() {
 /* the map's list of every place, by day (ADR-20261128-progressive-disclosure): each day a fold, one line until it's
    opened, with the same day open as in Days (today; before the trip the first day; after it none); the hotel and the
    optional places last */
+/** how many places the map's list holds, for its fold's count, without drawing it */
+function mapListCount() {
+	if (!GEO) return 0;
+	return buildPins().filter((p) => p.type !== 'mrt' && !p.drink && !p.wc && !p.refill && (!p.days.length || p.days.some((d) => d !== ROLE.flight)))
+		.length;
+}
 function mapListHTML() {
 	if (!GEO) return '';
 	const pins = buildPins();

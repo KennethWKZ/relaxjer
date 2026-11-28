@@ -982,13 +982,16 @@ function syncSheet() {
 		SYNC_GATE && syncGate.state === 'pending' && syncGate.code
 			? `<p class="sync-join" data-sync-join>${icon('clock')}<span>${Z('加入码', 'Join code')} <b class="sync-join-code">${esc(syncGate.code)}</b><span class="xsmall muted">${Z('规划人在「全组同步」的「加入请求」里看到同一个码，就是这台设备。', 'A planner sees the same code under Join requests in their Group sync: that’s this device.')}</span></span></p>`
 			: '';
+	// what syncs and what stays on the phone, and that it syncs by itself: behind an (i) with its words (audit batch 10)
+	const info = `<details class="sync-info" data-fold="info"><summary>${icon('info')}<span>${Z('同步什么、留在本机的是什么', 'What syncs, what stays here')}</span>${icon('chev', 'chev')}</summary><div class="sync-info-b">
+        <p class="small">${Z(`加的行程、跳过的站、往后推的时间、改过的航班时间、想去清单加的地方${lists ? `和${lists}的勾选` : ''}，会出现在全组每个人的页面上。语言、主题、其他勾选只留在这台设备。`, `Added stops, skipped stops, pushed-back times, changed flight times and places added to the wishlist${lists ? `, and ticks in ${lists},` : ''} show up on everyone’s page. Language, theme and other ticks stay on this one.`)}</p>
+        <p class="small muted">${Z('改动会自动同步；「现在同步」只是马上再查一次。', 'Changes sync by themselves; Sync now checks again right away.')}</p></div></details>`;
 	return `<div data-sync-sheet><h3 class="spots-h">${icon('users')}${Z('全组同步', 'Group sync')}</h3>
       <p class="sync-state" data-sync-state role="status">${Cap(syncState())}</p>
-      <p class="small">${Z(`加的行程、跳过的站、往后推的时间、改过的航班时间、想去清单加的地方${lists ? `和${lists}的勾选` : ''}，会出现在全组每个人的页面上。语言、主题、其他勾选只留在这台设备。`, `Added stops, skipped stops, pushed-back times, changed flight times and places added to the wishlist${lists ? `, and ticks in ${lists},` : ''} show up on everyone’s page. Language, theme and other ticks stay on this one.`)}</p>
+      ${info}
       ${nameBox}${waitBox}
       ${lead ? `<p class="sync-role">${icon('check')}${Z('你是规划人：可以改、删任何人加的行程，也可以把别人设为规划人', 'You’re a planner: you can change or remove anyone’s stops, and make others planners')}</p>` : claimBox}
       <div class="links-row"><button type="button" class="go-btn sync-now" data-sync-now>${icon('sync')}${Z('现在同步', 'Sync now')}</button></div>
-      <p class="small muted">${Z('改动会自动同步；这个按钮只是马上再查一次。', 'Changes sync by themselves; this checks again right away.')}</p>
       ${SYNC_GATE && lead ? syncAsksHTML() : ''}${syncGroupHTML(m, lead)}${syncGoneHTML()}${reset}</div>`;
 }
 /* an approval trip's join requests, for a planner: each as "Mei · iPad · Safari" with its join code. Approve takes the
@@ -1168,7 +1171,11 @@ function syncGroupHTML(m, lead) {
 	const fold = blocked.length
 		? `<details class="sync-code sync-blocked" data-fold="blocked"><summary>${icon('x')}${Z(`已停用的设备（${blocked.length}）`, `Blocked devices (${blocked.length})`)}${icon('chev', 'chev')}</summary><ul class="sync-list">${blocked.map((dev) => row(dev, { text: nameOf(dev), kit: true })).join('')}</ul></details>`
 		: '';
-	return `<div class="sync-part"><p class="sub-h">${Z('全组', 'The group')}</p><ul class="sync-list">${items.join('')}</ul>${fold}</div>`;
+	return foldHTML('sync-group', 'users', ['全组', 'The group'], items.length, `<ul class="sync-list">${items.join('')}</ul>${fold}`, {
+		tag: 'h4',
+		cls: 'sfold sync-part',
+		attrs: 'data-fold="group"',
+	});
 }
 // an approval trip: a planner's answer to a join request, and a device's name or person in the group, written to the
 // database (syncApi.gate); the sheet redraws from what the database then says
@@ -1268,7 +1275,18 @@ function syncGoneHTML() {
 			: '';
 		return `<li class="sync-row"><span><b>${esc(e.x.name)}</b> · Day ${dayById[e.x.day].n} ${esc(e.x.t)}<span class="xsmall muted sync-row-sub">${esc(Z(`${who}删的 · ${syncAgo(e.at)}`, `removed by ${who} · ${syncAgo(e.at)}`))}</span></span>${back}</li>`;
 	});
-	return `<div class="sync-part" data-sync-gone><p class="sub-h">${Z('最近删掉或跳过的', 'Recently removed or skipped')}</p><ul class="sync-list">${rows.join('')}</ul></div>`;
+	return foldHTML(
+		'sync-gone',
+		'undo',
+		['最近删掉或跳过的', 'Recently removed or skipped'],
+		rows.length,
+		`<ul class="sync-list">${rows.join('')}</ul>`,
+		{
+			tag: 'h4',
+			cls: 'sfold sync-part',
+			attrs: 'data-fold="gone" data-sync-gone',
+		},
+	);
 }
 // the sheet, drawn again in place when what it shows changed (it may not be open)
 // (on the next frame: it's often asked from inside a change or blur on the sheet's own field)
@@ -1305,8 +1323,8 @@ function syncBarPaint() {
 			: waiting
 				? `${icon('clock')}<span data-sync-wait><b>${Z('等规划人', 'Waiting for a planner')}</b>${Z('', ' ')}${Z('让这台设备加入全组的改动', 'to let this device into the group’s changes')}${syncGate.code ? ` · ${Z('加入码', 'join code')} <b>${esc(syncGate.code)}</b>` : ''}</span><button type="button" class="text-btn" data-sync-open>${Z('详情', 'Details')}</button>`
 				: SYNC_GATE
-					? `${icon('users')}<span><b>${Z('全组同步已开', 'Group sync is on')}</b> · ${Z('写上名字，请规划人让这台设备加入', 'add your name to ask a planner to let this device in')}</span><button type="button" class="text-btn" data-sync-open>${Z('写名字', 'Add name')}</button><button type="button" class="text-btn" data-sync-later>${Z('以后', 'Later')}</button>`
-					: `${icon('users')}<span><b>${Z('全组同步已开', 'Group sync is on')}</b> · ${Z('写上名字，大家才知道是谁改的', 'add your name so the group sees who changed what')}</span><button type="button" class="text-btn" data-sync-open>${Z('写名字', 'Add name')}</button><button type="button" class="text-btn" data-sync-later>${Z('以后', 'Later')}</button>`;
+					? `${icon('users')}<span><b>${Z('全组同步已开', 'Group sync is on')}</b> · ${Z('写上名字加入', 'add your name to join')}</span><button type="button" class="text-btn" data-sync-open>${Z('写名字', 'Add name')}</button><button type="button" class="text-btn" data-sync-later>${Z('以后', 'Later')}</button>`
+					: `${icon('users')}<span><b>${Z('全组同步已开', 'Group sync is on')}</b> · ${Z('写上你的名字', 'add your name')}</span><button type="button" class="text-btn" data-sync-open>${Z('写名字', 'Add name')}</button><button type="button" class="text-btn" data-sync-later>${Z('以后', 'Later')}</button>`;
 	if (was !== on) measureBar();
 }
 function syncPaint() {

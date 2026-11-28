@@ -52,7 +52,14 @@ const openSyncSheet = async (page) => {
 	await syncRow(page);
 	await page.locator('#toc [data-sync-open]').click();
 	await expect(sheet(page).locator('[data-sync-sheet]')).toBeVisible();
+	await openSyncFolds(page);
 };
+// The group and Recently removed are folds, shut until asked for (audit batch 10): open them as a reader would
+async function openSyncFolds(page) {
+	const shut = sheet(page).locator('[data-sync-sheet] details.sync-part:not([open]) > summary');
+	// one at a time: a fold opened is no longer "not open", and the sheet may redraw in between (it keeps them open)
+	for (let i = 0; i < 4 && (await shut.count()); i++) await shut.first().click();
+}
 // gives the phone a name in Group sync, then closes the sheet
 const setName = async (page, name) => {
 	await openSyncSheet(page);

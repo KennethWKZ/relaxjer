@@ -4767,12 +4767,22 @@ details.wl-g > summary > .fold-n {
 svg.i.flip {
 	transform: scaleX(-1);
 }
-/* a day's shares by part (step 3 re-audit M1): a line may wrap between parts, never inside one */
+/* a day's shares by part (step 3 re-audit M1): a line may wrap between parts, never inside one; on the day's card the
+   shares sit beside their icon, not under it */
 .pshare {
 	white-space: nowrap;
 }
 .lf.lf-parts {
-	flex-wrap: wrap;
+	display: flex;
+	align-items: flex-start;
+	flex: 1 1 100%;
+}
+.lf.lf-parts > svg.i {
+	flex: none;
+	margin-top: 1px;
+}
+.lf.lf-parts > .part-shares {
+	min-width: 0;
 }
 .total .each .rm-i {
 	white-space: nowrap;
@@ -5744,15 +5754,15 @@ dialog.toc {
 .stop.split .stop-b > * {
 	grid-column: 1 / -1; /* the body's second column is for a photo; a split has none */
 }
-.split-card {
+/* a day's split: its plans and rules a fold in the stop's column (audit batch 10), its name over the plan it shows */
+details.fold.split-card {
 	margin-top: 8px;
 }
 .split-card > summary {
-	padding-block: 10px;
+	padding-block: 8px;
 }
-.split-card > summary > svg.i:first-child {
-	flex: none;
-	color: var(--ink-2);
+.split-card .split-h h4 {
+	font-size: var(--fs-sm);
 }
 .split-h {
 	display: flex;
@@ -6865,11 +6875,44 @@ input[data-rate][aria-invalid='true'] {
 	font-size: var(--fs-sm);
 	font-weight: 750;
 }
-/* the sheet's lists: who added what, and what was removed lately, each row with its one action on the right */
-.sync-part {
-	margin-top: 18px;
-	padding-top: 4px;
-	border-top: 1px solid var(--rule);
+/* the sheet's lists: who added what, and what was removed lately, each row with its one action on the right; each a
+   fold with its count (audit batch 10) */
+details.fold.sfold.sync-part {
+	margin-top: 0;
+}
+details.fold.sfold.sync-part:first-of-type {
+	margin-top: 14px;
+}
+/* what syncs and what stays: behind an (i) with its words, under the sheet's state */
+.sync-info {
+	margin: 0 0 10px;
+}
+.sync-info > summary {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	list-style: none;
+	cursor: pointer;
+	font-size: var(--fs-sm);
+	font-weight: 700;
+	color: var(--link);
+}
+.sync-info > summary::-webkit-details-marker {
+	display: none;
+}
+.sync-info > summary .chev {
+	width: 16px;
+	height: 16px;
+	transition: rotate 200ms var(--ease-out);
+}
+.sync-info[open] > summary .chev {
+	rotate: 180deg;
+}
+.sync-info-b {
+	display: grid;
+	gap: 6px;
+	padding: 2px 0 6px;
 }
 .sync-list {
 	list-style: none;

@@ -166,7 +166,7 @@ function renderToc(mode = 'all') {
    a repeated hint lives once it's put away. A card only when it has a row */
 const tocSettings = () => {
 	const acts = `${geoRow()}${homeRow()}${resetRow()}`;
-	return `<p class="gl-h" id="toc-set-h">${Z('设置', 'Settings')}</p><div class="gl toc-set" role="group" aria-labelledby="toc-set-h">${themeRow()}${skyRow()}${mapsRow()}${syncRow()}</div>
+	return `<p class="gl-h" id="toc-set-h">${Z('设置', 'Settings')}</p><div class="gl toc-set" role="group" aria-labelledby="toc-set-h">${themeRow()}${skyRow()}${mapsRow()}${myMapsRow()}${syncRow()}</div>
       ${curRow()}${acts ? `<div class="gl toc-acts">${acts}</div>` : ''}`;
 };
 /* Days (the bottom bar; ADR-20261128-progressive-disclosure): every day as one line (its mark, short date, Day number
@@ -221,6 +221,11 @@ const skyRow = () =>
 		: '';
 // which app the Map and Directions links open: Google Maps or Apple Maps, kept on this phone
 const mapsRow = () => pickRow('toc-maps', 'data-maps-cycle', 'pin', Z('打开地图用', 'Open maps in'), mapsName(mapsApp));
+// every pin in the phone's Google Maps app, through My Maps: once, a minute's steps, so it sits with the settings
+const myMapsRow = () =>
+	window.KML_B64
+		? `<button type="button" class="rl rl-go toc-mymaps" data-mymaps>${rlTile('map')}<span class="rl-t"><b>${Z('全部地点放进 Google 地图 App', 'All pins in the Google Maps app')}</b><small>${Z('用 My Maps，一次，约1分钟', 'with My Maps, once, about a minute')}</small></span>${icon('chev-r', 'rl-ch')}</button>`
+		: '';
 // which currency the figures lead with (the header's currency button makes the same choice) and the rate (the budget's
 // field is the same value): both kept on this phone, never synced. Only for a trip with a home currency of its own
 const curRow = () => {
