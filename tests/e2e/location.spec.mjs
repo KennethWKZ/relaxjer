@@ -136,7 +136,7 @@ test('far from the trip, "near me" says how far away and counts from the plan, a
 	const near = page.locator('#app [data-near]').first();
 	await show(page, near); // its view (food near me) on screen
 	await near.click();
-	await expect(page.locator('#near .near-far')).toContainText(/km from the trip, so distances count from where the plan has you/);
+	await expect(page.locator('#near .near-far')).toContainText(/From .+ · you’re about [\d,]+ km away/);
 	await expect(card(page)).toHaveCount(0);
 });
 

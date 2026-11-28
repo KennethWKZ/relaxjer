@@ -43,6 +43,8 @@ test("a Tax refund tile in Today's bookings opens its sheet: the rules, the step
 	for (const c of good)
 		await expect(sh.locator('.coupon-card').filter({ hasText: shopEn(c) })).toContainText(c.until ? 'until' : 'No end date shown');
 	await expect(sh.locator('.bsheet-sum'), 'no summary line repeating the box under it').toHaveCount(0);
+	// one name for one place: the sheet is named as its tile (re-audit)
+	await expect(sh.locator('.bsheet-h')).toHaveText('Tax refund');
 	const folds = sh.locator('details.sfold');
 	expect(await folds.count()).toBeGreaterThan(0);
 	expect(await folds.evaluateAll((ds) => ds.filter((d) => d.open).length), 'every fold shut').toBe(0);
@@ -57,14 +59,13 @@ test("a Tax refund tile in Today's bookings opens its sheet: the rules, the step
 	if (t.methods) await expect((await open('tax-ways')).locator('.tier')).toHaveCount(t.methods.length);
 	if (t.airport && (t.airport.rows || t.airport.wifi)) {
 		const air = await open('tax-air');
-		// a place is one line (what, where, when); its note waits behind a tap
+		// a place is a row (what, where, when) with its note under it; no fold inside the fold, so no row has a chevron
+		// and every row reads the same (re-audit)
 		if (t.airport.rows) await expect(air.locator('.tax-place')).toHaveCount(t.airport.rows.length);
-		const withNote = air.locator('details.tax-place').first();
-		if (await withNote.count()) {
-			await expect(withNote.locator('.note')).toBeHidden();
-			await withNote.locator('> summary').click();
-			await expect(withNote.locator('.note')).toBeVisible();
-		}
+		await expect(air.locator('.tax-place svg.chev, details.tax-place')).toHaveCount(0);
+		const notes = (t.airport.rows || []).filter((r) => r.note).length;
+		await expect(air.locator('.tax-place > .note')).toHaveCount(notes);
+		if (notes) await expect(air.locator('.tax-place > .note').first()).toBeVisible();
 		if (t.airport.wifi) {
 			await expect(air.locator('.tax-wifi code').first()).toHaveText(t.airport.wifi.ssid);
 			expect((await air.locator('.tax-copy').first().boundingBox()).height).toBeGreaterThanOrEqual(44);

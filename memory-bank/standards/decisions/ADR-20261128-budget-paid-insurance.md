@@ -122,3 +122,16 @@ company). The number stays in the `tel:` and `wa.me` link and in each button's a
 emergency line: +1 …"), so a screen reader reads it and a long-press shows it. A printed number was the longest thing on
 the card, pushed WhatsApp onto its own line at 390 px, and told the group nothing the label didn't; nobody dials it by
 hand when the button dials it.
+
+## Amendment 2026-11-28
+
+An independent re-audit of the dashboard found it ignored the header's currency switch: the dashboard stayed in the
+home currency while By day and Cash & cards followed the switch, three figures in two currencies on one view. The whole
+budget view now reads in one currency, the one the phone reads (`Money.budgetTally` and `budgetByKind` take `inTrip` to
+sum in the trip's currency): a row written in the other is converted and marked ≈, and what the plan wrote is one tap
+away. By day is drawn in By kind's form (a row a day, one figure, a bar from zero, hatched to the least and dashed to
+the most, the same key), not floating min–max bars with two figures a row under a title that explained the chart; By
+day and Cash & cards are named as their tiles. The headline says "Average each" (平均每人) when a row is for part of the
+group (`Money.forPart` reads its label, "four of us"), since the whole split by everyone is then an average; who each
+row is for, as a field, is a later change. In By kind a name keeps its width and a "+1 TBD" chip wraps under the sum,
+which had overlapped the name at 390 px; a fold's count sits by its word, not after the sum it read as part of.

@@ -87,10 +87,12 @@ function tocPlan(cur, withMap) {
 				: '';
 	const cash = MONEY && MONEY.cash ? railRow('budget-p-cash', rlTile('card'), esc(Z('现金和卡', 'Cash & cards')), []) : '';
 	const facts = FACTS.some((f) => !f.place) ? railRow('fold-facts', rlTile('info'), esc(Z('旅行资料', 'Trip facts')), []) : '';
+	// Today's other fold, the backup ideas (re-audit M8)
+	const backups = BACKUPS.length ? railRow('fold-backups', rlTile('clock'), esc(Z('机动备选', 'Backups if we have time')), []) : '';
 	// after Optional: the shop lists that live in it
 	const at = rows.findIndex((r) => r.includes('href="#optional"'));
 	rows.splice(at < 0 ? rows.length : at + 1, 0, shopsRow);
-	return [...rows, cash, facts].filter(Boolean).join('');
+	return [...rows, cash, facts, backups].filter(Boolean).join('');
 }
 /** with group sync, the stops recently removed or skipped (kept on this phone): a row into the Group sync sheet, where
  *  they wait with Put back */

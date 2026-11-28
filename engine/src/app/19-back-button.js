@@ -71,11 +71,12 @@ function syncBackPill() {
 	const b = $('#backPill');
 	if (b) b.dataset.show = history.state && history.state.tpJump && !overlays.length ? '1' : '0';
 }
-function openDialog(d) {
+function openDialog(d, shown) {
 	if (!d || d.open) return;
 	whenSettled(() => {
 		if (d.open) return;
 		d.showModal();
+		if (shown) requestAnimationFrame(shown); // what needs the sheet's own size (a tab scrolled into sight)
 		const o = openOverlay(() => {
 			if (d.open) d.close();
 		});

@@ -52,7 +52,7 @@ two of them seniors.
   tiles as Today's in the same order with tonight's hotel among them (Flights, Airport, Entry, Hotel, Checklist,
   Budget, Tax refund, Insurance), each opening what Today's opens (the very sheet, and Back closes it); **Trip info**,
   the rest of the plan as rows (Optional, the shop lists, Wishlist, Food & drinks, Weather, Priorities, Cash & cards,
-  Trip facts); with group sync, **Recently removed or skipped** and how many, into the Group sync sheet; then the
+  Trip facts, and Today's Backups if we have time); with group sync, **Recently removed or skipped** and how many, into the Group sync sheet; then the
   settings: the theme, the snow's pause (in a look with a sky), which maps app opens, the Group sync
   row, Amounts and rate, Location (while it's off), Install, and the reset. The item for what's on screen is lit, in the day's colour on a day.
 - **Lists like a phone's settings.** Days, More, the rail and the Sections menu are all drawn the same way, as an
@@ -345,7 +345,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   points), and breakfast and late-night food near the hotel. Near me picks the meal by the clock, lists what's within 2.5 km (else the nearest six), hides what's closed
   today (with a count), and gives the walk and directions. Without location it starts from the plan's current stop or
   the hotel, and "Start from somewhere else" lets you choose. Far from the trip (still at home), it starts from there
-  too, and says how far away you are, so nothing is ranked by a distance of thousands of km.
+  too, and says so in one line ("From the hotel · you're about 3,200 km away"), so nothing is ranked by a distance of
+  thousands of km. Opened from a tile in More, the tab for that kind is in sight.
 - **All (全部):** the first tab near me lists every place to eat or drink at once (each meal's food and wishlist food,
   the drinks and rest spots), nearest first, with the wishlist's tag; what's shut right now by its hours is left out and
   counted ("4 closed now"), and a place whose hours can't be read stays in. Once you pick All, this phone opens on it
@@ -410,8 +411,9 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   accuracy circle and a heading arrow when you move.
 - **Far from the trip** (still at home, say: outside the box around the trip's places and a margin of 25–80 km), the
   map stays on the trip and says so in one quiet line over it, "You're about 3,200 km away · the map shows the trip";
-  the locate button says the same instead of flying across the world, and near me counts from where the plan has the
-  group. Once you're there, it uses where you are.
+  the locate button makes that line flash instead of flying across the world, and near me counts from where the plan
+  has the group. Once you're there, it uses where you are. A day picked is framed in the part of the map you can see,
+  clear of the bottom bar.
 - **Pinching** on the map zooms the map, never the page. On the home screen the page itself doesn't pinch-zoom (the
   map and the coupon viewer keep their own zoom, and the phone's text size makes every word bigger); in a browser it
   still does, for reading. A page zoomed in anyway shows **Back to normal size** at the top over the map, a sheet or the
@@ -458,20 +460,23 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   options also show in the home currency, at a rate you can change on the page (in the budget or in More;
   it's remembered, and every figure follows it). The currency button turns that around: the home currency first, the
   trip's original beside or under it.
-- **The budget** is a small dashboard. On top, **each person's share** of the whole trip, paid and still to pay, in the
-  home currency and always "about"; under it the group's whole once (and how many rows have no price yet, never
-  counted). One bar shows that whole: what's **paid** solid from the left, what's **still to pay** hatched after it
+- **The budget** is a small dashboard, all of it in the currency the header's button picks (the trip's, or the home
+  currency): a row written in the other is converted and marked "≈", and what the plan wrote is one tap away. On top,
+  **each person's share** of the whole trip, paid and still to pay, always "about" (**Average each** when a row is
+  only for some of the group, like a lesson for four of six); under it the group's whole once (and how many rows have
+  no price yet, never counted). One bar shows that whole: what's **paid** solid from the left, what's **still to pay** hatched after it
   (an estimate), and the end a range could reach as a dashed outline, so a range never looks exact. Under the bar,
-  **Paid** and **To pay** are two lines with their sums and counts; tap one for its rows, a line each (its name and
-  its figure, in the home currency, ≈ where converted), and tap a row for where and when it was paid, its booking
+  **Paid** and **To pay** are two lines with their counts and sums; tap one for its rows, a line each (its name and
+  its figure, ≈ where converted), and tap a row for where and when it was paid, its booking
   number and what the plan wrote. A deposit sits under Paid and its balance under To pay; a row
   whose price isn't known yet says "Price TBD" where a figure would be. **By kind** ranks transport, car, lodging, food,
   tickets, activities, insurance and other, biggest first: its icon, one figure and a bar drawn the same way (a row
-  with no kind counts as Other; the kinds add up to the whole). Then two tiles, **By day** (each day's costs, linking
-  to each day) and **Cash & cards**, the rate, and a fold with the suggestion, which costs don't shrink with fewer
-  people (cars), the group pot (also in the home currency) and what's not included.
-- **Cash and cards:** how much shared cash and each person's share of it, what it's for, where cards work, and the
-  transit card's top-up.
+  with no kind counts as Other; the kinds add up to the whole). Then two tiles, **By day** (a row a day: one figure and
+  a bar drawn the same way, from zero; a tap goes to the day's costs) and **Cash & cards**, the rate, and a fold with
+  the suggestion, which costs don't shrink with fewer people (cars), the group pot and what's not included, in the same
+  one currency.
+- **Cash and cards:** how much shared cash and each person's share of it (in the currency the page reads), what it's
+  for, where cards work, and the transit card's top-up.
 - **Tax refund:** the tag (with the minimum spend) on shops that qualify, in the add sheet and the shop box, and a
   **Tax refund** tile in Today's bookings and in More (the shop box links to it). Its sheet leads with the minimum
   spend and the deadline, then a card for each **coupon** still good: its barcode small, the shop, its best discount
@@ -486,7 +491,7 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
 
 - **The checklist:** the entry ticks (the arrival card, registrations) first, then the trip's groups of ticks, and a
   progress bar. Each item is one line: its box, its words and the date it's due by as a small chip (tinted when it's
-  within a week and not ticked yet). An item with a note or a link has a chevron: tap its words to read the note and
+  due within a week and not ticked yet; once the date has passed, it says how many days late, in red). An item with a note or a link has a chevron: tap its words to read the note and
   find the link; tap the box to tick it, which never opens the note. An item with nothing more ticks wherever you tap
   it. With group sync, a group marked Shared ticks for everyone (bookings, tickets); personal ones (passport, packing)
   stay on each phone; one line at the foot says which, beside "Clear my own ticks", which leaves the shared ones.

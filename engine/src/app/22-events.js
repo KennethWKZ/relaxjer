@@ -924,7 +924,7 @@ document.addEventListener('change', (e) => {
 		else delete checks[c.dataset.check];
 		store.set('checks', checks);
 		updateProgress();
-		if (c.dataset.check.startsWith('entry-')) renderNow();
+		renderNow(); // a tick can take a to-do off the countdown's count, whichever list it's in
 	}
 });
 // a split day's plan, opened: the live bike counts at its docks (the request goes out only then)
@@ -1004,13 +1004,11 @@ function rateSet(v) {
 	$$('[data-cvt]').forEach((el) => {
 		el.textContent = cvPlain(el.dataset.cvt);
 	});
-	// the budget's dashboard (each person's share, paid and still to pay, the kinds) is worked out in the home currency:
-	// drawn again, its open folds kept open
+	// the budget view (each person's share, paid and still to pay, the kinds, By day) is worked out in the currency the
+	// phone reads: drawn again, its open folds kept open
 	budRedraw();
 	if (homeFirst) {
-		const bars = $('#budget-bars'),
-			air = $('#airport-bars');
-		if (bars) bars.innerHTML = budgetBars();
+		const air = $('#airport-bars');
 		if (air) air.innerHTML = airportBars();
 	}
 	$$('input[data-rate]').forEach((i) => {

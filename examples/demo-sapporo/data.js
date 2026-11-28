@@ -993,7 +993,6 @@ const BUDGET = {
 	pool: 150000,
 	poolText: ['公费 ¥150,000', 'Shared pot ¥150,000'],
 	airportNote: ['JR 快速机场 + 车比整段包车接送省约 ¥10,000–14,000', 'JR Rapid Airport plus a taxi saves about ¥10,000–14,000 against a jumbo taxi'],
-	chartNote: ['虚线框 = 估算。不含购物。', 'Dashed = estimate. Excludes shopping.'],
 };
 
 const MONEY = {

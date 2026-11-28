@@ -89,8 +89,17 @@ function optRow(o) {
    ticking never opens the note and opening never ticks. An item with nothing more is one label: a tap anywhere ticks.
    The tick's id and key stay `<group>-<item>`, so every phone's ticks still match */
 const CK_BOX = '<span class="box" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5"/></svg></span>';
-// a due date is soon when it's within a week and not ticked yet (the countdown counts the same to-dos)
-const ckSoon = (due, on) => !on && due && dnum(due) - dnum(tpNow().date) <= 7;
+/* a due date not ticked yet: late once it has passed (its own words, "N days late", in the bad tone), soon from 0 to 7
+   days ahead (the wait tint), else plain (re-audit M6: a late one looked like a soon one) */
+function ckDue(due, on) {
+	if (!due) return '';
+	const left = dnum(due) - dnum(tpNow().date);
+	const late = !on && left < 0;
+	const cls = late ? ' is-late' : !on && left <= 7 ? ' is-soon' : '';
+	const words = late ? Z(`已过 ${-left} 天`, `${-left} day${left === -1 ? '' : 's'} late`) : `${Z('截止', 'By')} ${esc(dateLabel(due))}`;
+	const title = late ? ` title="${esc(Z(`截止 ${dateLabel(due)}`, `Due ${dateLabel(due)}`))}"` : '';
+	return `<span class="ck-due${cls}"${title}>${icon(late ? 'alert' : 'clock')}<span>${words}</span>${late ? `<span class="sr-only">${esc(Z(`，截止 ${dateLabel(due)}`, `, due ${dateLabel(due)}`))}</span>` : ''}</span>`;
+}
 function checkList(items) {
 	return `<ul class="checks">${items
 		.map((it) => {
@@ -98,9 +107,7 @@ function checkList(items) {
 			const on = !!checks[it.id];
 			const input = (more) =>
 				`<input type="checkbox" id="ck-${id}" data-check="${id}"${more ? ` aria-labelledby="ckt-${id}"` : ''} ${on ? 'checked' : ''}>`;
-			const due = it.due
-				? `<span class="ck-due${ckSoon(it.due, on) ? ' is-soon' : ''}">${icon('clock')}<span>${Z('截止', 'By')} ${esc(dateLabel(it.due))}</span></span>`
-				: '';
+			const due = ckDue(it.due, on);
 			const link =
 				it.site && SITES[it.site]
 					? `<a class="mlink" href="${esc(SITES[it.site].url)}" target="_blank" rel="noopener">${icon('ext')}${esc(L(SITES[it.site].name))}</a>`

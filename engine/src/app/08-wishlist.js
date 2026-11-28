@@ -165,49 +165,54 @@ function secWish() {
     </section>`;
 }
 
-// the budget chart: each day's group spend, in the trip's currency or, when the phone reads the home currency, in that
-// (its scale too). Redrawn on its own when the rate changes
-function budgetBars() {
-	const hv = (v) => (homeFirst ? v / rate : v);
-	const hn = (v) => (homeFirst ? Money.roundHome(v / rate).toLocaleString('en-US') : num(v));
-	const dayRows = DAYS.map((d) => {
-		const b = d.blocks.find((x) => x.type === 'budget');
-		return b ? { d, b } : null;
-	}).filter(Boolean);
-	const ax = Chart.axis(Math.max(0, ...dayRows.map((r) => hv(r.b.max))));
-	const maxv = ax.top;
-	return `<div class="bars">${dayRows
+/* By day (re-audit H2; audit batch 5): each day's spend in By kind's form, in the budget view's one currency: the day
+   (its mark, Day N and its date), one figure, and a bar from zero against the biggest day's, still to pay hatched to the
+   least it costs and a dashed outline to the most, as By kind draws what's still to come. A tap goes to the day's own
+   costs. Drawn again when the rate changes */
+function budDaysHTML() {
+	const conv = (v) => (budHome() ? v / rate : v);
+	const rows = DAYS.map((d) => ({ d, b: d.blocks.find((x) => x.type === 'budget') })).filter((r) => r.b);
+	if (!rows.length) return '';
+	const top = Math.max(1, ...rows.map((r) => conv(r.b.max)));
+	return `<ol class="bd-kinds bd-days">${rows
 		.map(({ d, b }) => {
-			const l = (hv(b.min) / maxv) * 100,
-				w = ((hv(b.max) - hv(b.min)) / maxv) * 100;
-			// the figure sits after the bar's end unless it would run past the track: the longer of its two lines (the
-			// range, and each person's share; a CJK character counts twice) flips it sooner, ~2.8% of a phone's track a character
-			const wide = (t) => [...t].reduce((n, ch) => n + (ch > '\u2e7f' ? 2 : 1), 0);
-			const chars = Math.max(wide(`${hn(b.min)}–${hn(b.max)}`), wide(`${Z('每人', '')}${hn(each(b.min))}–${hn(each(b.max))}${Z('', ' each')}`));
-			const lft = l + w > Math.min(70, 100 - chars * 2.8);
-			return `<a class="bar-row2 barlink" href="#${d.id}-budget" style="${colorVars(d.c)}"><span class="bar-lab">${+d.date.slice(8)} ${esc(L(d.dow))}<small>Day ${d.n}${b.est ? Z(' · 估', ' · est.') : ''}</small></span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range ${b.est ? 'est' : ''}" style="left:${l}%;width:${w}%"></div><span class="bar-val${lft ? ' lft' : ''}" style="${lft ? `right:calc(${100 - l}% + 6px)` : `left:calc(${l + w}% + 6px)`}">${hn(b.min)}–${hn(b.max)}<span class="bar-each">${Z('每人', '')}${hn(each(b.min))}–${hn(each(b.max))}${Z('', ' each')}</span></span></div></a>`;
+			const lo = conv(b.min);
+			const hi = conv(b.max);
+			const sum = budAmt(lo, hi, budHome() || b.est);
+			return `<li><a class="bk bk-day" href="#${d.id}-budget" style="${colorVars(d.c)}"><span class="bk-ic">${dayMark(d)}</span><span class="bk-n">Day ${d.n} <small>${dateTag(d.date, d.dow, false)}</small></span><span class="bk-v"><span class="bd-fig">${keepRanges(sum)}</span></span>${budBar(0, [lo, hi], top, `Day ${d.n}: ${plainText(sum)}`, 'bd-bar bk-bar')}</a></li>`;
 		})
-		.join('')}</div>
-      ${axisHTML(ax)}`;
+		.join('')}</ol>${budKey()}`;
 }
+/** what the bars' three marks mean, each mark with its word, never split from it */
+const budKey = () =>
+	`<p class="bd-key" aria-hidden="true"><span class="bd-kk"><span class="bd-sw is-paid"></span>${Z('已付', 'Paid')}</span><span class="bd-kk"><span class="bd-sw is-todo"></span>${Z('还要付（估）', 'Still to pay (est.)')}</span><span class="bd-kk"><span class="bd-sw is-range"></span>${Z('可能更多', 'Could be more')}</span></p>`;
 
 /* the budget as what's been paid and what's still to come (ADR-20261128-budget-paid-insurance): a row can be paid (its
    date, where, a booking number), in the home currency (flights booked at home) or the trip's, in parts (a deposit now,
    the balance on the day), or still without a price (tbd: listed, never counted). The glance is one big number, what
    the group has paid in the home currency (converted figures marked ≈), and one line for what's still to come. A trip
    without a home currency keeps its own; a budget with no payment yet keeps its estimate total */
-const budHome = () => Money.canSwitch(CUR);
-const budTally = () => Money.budgetTally(BUDGET.rows, { rate: budHome() ? rate : 1, home: budHome() ? CUR.home : null });
-const budIsHome = (cur) => cur === 'home' || (budHome() && cur === CUR.home);
-/** a sum in the home currency (or the trip's, without one): "≈ RM 1,230–1,560" */
+/* the budget view reads in one currency, the one this phone reads (the header's switch, re-audit H2): the home
+   currency, or the trip's. Every figure on it is in that one; a row written in the other is converted and marked ≈, its
+   own figure one tap away */
+const budHome = () => Money.canSwitch(CUR) && homeFirst;
+const budOpts = () => ({ rate, home: Money.canSwitch(CUR) ? CUR.home : null, inTrip: !budHome() });
+const budTally = () => Money.budgetTally(BUDGET.rows, budOpts());
+/** a row written in the home currency */
+const budIsHome = (cur) => cur === 'home' || (Money.canSwitch(CUR) && cur === CUR.home);
+/** a row written in the view's own currency (shown as written, exact) */
+const budInView = (cur) => budIsHome(cur) === budHome();
+/** a sum in the view's currency: "≈ RM 1,230–1,560", "NT$12,000–18,000" */
 function budAmt(min, max = min, approx = false) {
 	const r = (v) => num(approx ? Money.roundHome(v) : v);
 	const body = `${r(min)}${Math.round(max) > Math.round(min) ? `–${r(max)}` : ''}`;
-	return budHome() ? `${approx ? '≈ ' : ''}${esc(CUR.home)} ${body}` : `${esc(CUR.sym)}${body}`;
+	// ≈ and the figure stay on one line (a no-break space): a headline that broke after ≈ left it alone on its line
+	return budHome() ? `${approx ? '≈\u00a0' : ''}${esc(CUR.home)}\u00a0${body}` : `${approx ? '≈\u00a0' : ''}${esc(CUR.sym)}${body}`;
 }
-/** each person's share of a sum in the home currency, always "about" */
-const budEach = (min, max = min) =>
-	budHome() ? budAmt(min / PAX, max / PAX, true) : `${esc(CUR.sym)}${num(each(min))}${max > min ? `–${num(each(max))}` : ''}`;
+/** each person's share of a sum in the view's currency, always "about", rounded as a converted figure is */
+const budEach = (min, max = min) => budAmt(min / PAX, max / PAX, true);
+/** a row for part of the group (a lesson for four of six): the headline is then an average, and says so (re-audit M3) */
+const budForPart = () => BUDGET.rows.some((r) => Money.forPart(Array.isArray(r) ? r[0] : r && r.label, PAX));
 const budVia = (v) => (v == null ? '' : Array.isArray(v) ? L(v) : String(v));
 function budName(it) {
 	const n = fmt(it.row.label);
@@ -231,13 +236,17 @@ function budBar(paid, todo, top, label, cls = 'bd-bar') {
 /** a row's figure on its line, in the dashboard's one currency (the home currency, a converted one marked ≈), so the
  *  rows add up to the sum over them by eye; without a home currency, the trip's */
 function budFig(it, min, max) {
-	if (!budHome()) return tripText(min, max);
-	if (budIsHome(it.cur)) return budAmt(min, max);
+	if (budInView(it.cur)) return budAmt(min, max);
 	const h = Array.isArray(it.h) ? it.h : [it.h, it.h];
 	return budAmt(h[0], h[1], true);
 }
-/** the plan's own figure behind a converted row (in the trip's currency, as the planner wrote it), for its opened line */
-const budPlanFig = (it, min, max) => (!it.part && it.row.text ? escText(plainText(it.row.text)) : esc(tripText(min, max)));
+/** the plan's own figure behind a converted row, in the currency it was written in, for its opened line */
+const budPlanFig = (it, min, max) =>
+	budIsHome(it.cur)
+		? esc(`${CUR.home} ${num(min)}${max > min ? `–${num(max)}` : ''}`)
+		: !it.part && it.row.text
+			? esc(plainText(it.row.text))
+			: esc(tripText(min, max));
 /** one row in a fold: its name and its figure on one line; what's behind it on a tap (a row with nothing behind it
  *  stays a plain line, with no chevron) */
 function budRowHTML(it, kind) {
@@ -253,25 +262,27 @@ function budRowHTML(it, kind) {
 			more.push(`<p class="bd-m">${icon(kind === 'paid' ? 'check' : 'card')}<span>${[via && esc(via), when].filter(Boolean).join(' · ')}</span></p>`);
 		const ref = it.part ? it.part.ref : it.row.ref;
 		if (ref) more.push(`<p class="bd-m">${icon('ticket')}<span>${Z('订单号', 'Booking no.')} <b>${esc(ref)}</b></span></p>`);
-		// the figure behind the row's line: the plan's own, in the trip's currency. No share each here: a row can be for
-		// part of the group (a lesson for four of six), and only the whole is split by everyone (the headline)
-		if (!budIsHome(it.cur) && budHome())
+		// the figure behind the row's line: the plan's own, in the currency it was written in. No share each here: a row
+		// can be for part of the group (a lesson for four of six), and only the whole is split by everyone (the headline)
+		if (!budInView(it.cur))
 			more.push(
 				`<p class="bd-m">${icon('list')}<span>${Z('行程写的', 'In the plan')} <span class="cv-o">${budPlanFig(it, min, max)}</span></span></p>`,
 			);
 		if (it.row.anchor === 'airport' && BUDGET.airportNote)
 			more.push(`<p class="bd-m"><a href="#airport">${icon('train')}<span>${escText(L(BUDGET.airportNote))}</span></a></p>`);
 	}
-	const fig = kind === 'tbd' ? `<span class="bd-tbd">${Z('价钱待定', 'Price TBD')}</span>` : `<span class="bd-fig">${budFig(it, min, max)}</span>`;
+	const fig =
+		kind === 'tbd' ? `<span class="bd-tbd">${Z('价钱待定', 'Price TBD')}</span>` : `<span class="bd-fig">${keepRanges(budFig(it, min, max))}</span>`;
 	const name = kind === 'tbd' ? fmt(it.row.label) : budName(it);
 	const head = `<span class="bd-rn">${name}</span>${fig}`;
 	return more.length
 		? `<details class="bd-row"><summary>${head}${icon('chev', 'chev')}</summary><div class="bd-more">${more.join('')}</div></details>`
 		: `<div class="bd-row"><div class="bd-rh">${head}</div></div>`;
 }
-/** a half of the bar as a fold: its swatch, its word, its sum, its count, a chevron; its rows inside */
+/** a half of the bar as a fold: its swatch, its word with its count beside it (a count after a sum read as one number,
+ *  re-audit), its sum, a chevron; its rows inside */
 function budFold(k, word, sum, rows, open) {
-	return `<details class="bd-fold" data-fold="${k}"${open ? ' open' : ''}><summary><span class="bd-sw is-${k === 'paid' ? 'paid' : 'todo'}" aria-hidden="true"></span><span class="bd-k">${word}</span><span class="bd-v">${sum}</span><span class="fold-n">${rows.length}</span>${icon('chev', 'chev')}</summary><div class="bd-rows">${rows.join('')}</div></details>`;
+	return `<details class="bd-fold" data-fold="${k}"${open ? ' open' : ''}><summary><span class="bd-sw is-${k === 'paid' ? 'paid' : 'todo'}" aria-hidden="true"></span><span class="bd-k">${word}<span class="fold-n">${rows.length}</span></span><span class="bd-v">${sum}</span>${icon('chev', 'chev')}</summary><div class="bd-rows">${rows.join('')}</div></details>`;
 }
 /** the dashboard's first widget: each person's share, the group's whole as a bar, and its two halves; open: the folds
  *  open now (a new rate draws it again and keeps them open) */
@@ -282,9 +293,11 @@ function budDashHTML(open = []) {
 	const tbd = T.tbdItems.length;
 	const tbdNote = tbd ? ` · <span class="bd-nw">${Z(`不含 ${tbd} 项待定`, `not counting ${tbd} with no price yet`)}</span>` : '';
 	const counted = T.paidItems.length + T.todoItems.length;
+	// the whole split by everyone: each person's share, or, when a row is for part of the group, an average (re-audit M3)
+	const lab = budForPart() ? Z('平均每人', 'Average each') : Z('每人', 'Each person');
 	const head = counted
-		? `<p class="bd-lab">${Z('每人', 'Each person')}</p><p class="bd-big">${budEach(lo, hi)}</p><p class="bd-all">${Z(`${GROUP[0]}合计`, `In all, ${GROUP[1]}`)} <b>${budAmt(lo, hi, approx)}</b>${tbdNote}</p>`
-		: `<p class="bd-lab">${Z('每人', 'Each person')}</p><p class="bd-big is-tbd">${Z('价钱待定', 'Price TBD')}</p>`;
+		? `<p class="bd-lab">${lab}</p><p class="bd-big">${keepRanges(budEach(lo, hi))}</p><p class="bd-all">${Z(`${GROUP[0]}合计`, `In all, ${GROUP[1]}`)} <b>${budAmt(lo, hi, approx)}</b>${tbdNote}</p>`
+		: `<p class="bd-lab">${lab}</p><p class="bd-big is-tbd">${Z('价钱待定', 'Price TBD')}</p>`;
 	const paidSum = budAmt(T.paid, T.paid, T.paidApprox);
 	const todoSum = budAmt(T.todo[0], T.todo[1], T.todoApprox);
 	const whole = budAmt(lo, hi, approx);
@@ -309,7 +322,7 @@ function budDashHTML(open = []) {
    with only a price not known yet says so, with no bar. The kinds add up to the whole (Money.budgetByKind sums the very
    items Money.budgetTally does) */
 function budKindsHTML() {
-	const K = Money.budgetByKind(BUDGET.rows, { rate: budHome() ? rate : 1, home: budHome() ? CUR.home : null });
+	const K = Money.budgetByKind(BUDGET.rows, budOpts());
 	if (!K.length) return '';
 	const top = Math.max(1, ...K.map((k) => k.paid + k.todo[1]));
 	const rows = K.map((k) => {
@@ -319,21 +332,22 @@ function budKindsHTML() {
 		const sum = has ? budAmt(all[0], all[1], k.paidApprox || k.todoApprox) : '';
 		const tbd = k.tbd ? `<span class="bd-tbd">${has ? `+${k.tbd} ${Z('待定', 'TBD')}` : Z('价钱待定', 'Price TBD')}</span>` : '';
 		const bar = has ? budBar(k.paid, k.todo, top, `${L(name)}: ${plainText(sum)}`, 'bd-bar bk-bar') : '';
-		return `<li class="bk" data-kind="${k.cat}" data-share="${k.share.toFixed(4)}"><span class="bk-ic" aria-hidden="true">${icon(ic)}</span><span class="bk-n">${esc(L(name))}</span><span class="bk-v">${sum ? `<span class="bd-fig">${sum}</span>` : ''}${tbd}</span>${bar}</li>`;
+		return `<li class="bk" data-kind="${k.cat}" data-share="${k.share.toFixed(4)}"><span class="bk-ic" aria-hidden="true">${icon(ic)}</span><span class="bk-n">${esc(L(name))}</span><span class="bk-v">${sum ? `<span class="bd-fig">${keepRanges(sum)}</span>` : ''}${tbd}</span>${bar}</li>`;
 	}).join('');
-	return `<p class="bd-h" id="bk-h">${icon('bars')}<span>${Z('按类别', 'By kind')}</span></p><ol class="bd-kinds" aria-labelledby="bk-h">${rows}</ol><p class="bd-key" aria-hidden="true"><span class="bd-sw is-paid"></span>${Z('已付', 'Paid')}<span class="bd-sw is-todo"></span>${Z('还要付（估）', 'Still to pay (est.)')}<span class="bd-sw is-range"></span>${Z('可能更多', 'Could be more')}</p>`;
+	return `<p class="bd-h" id="bk-h">${icon('bars')}<span>${Z('按类别', 'By kind')}</span></p><ol class="bd-kinds" aria-labelledby="bk-h">${rows}</ol>${budKey()}`;
 }
-/** a new rate: both widgets drawn again in the home currency, the folds that were open kept open */
+/** a new rate: the widgets and By day drawn again in the view's currency, the folds that were open kept open */
 function budRedraw() {
 	const d = $('#budget-dash');
 	if (d) d.outerHTML = budDashHTML($$('#budget-dash details.bd-fold[open]').map((x) => x.dataset.fold));
 	const k = $('#budget-kinds');
 	if (k) k.innerHTML = budKindsHTML();
+	const days = $('#budget-bars');
+	if (days) days.innerHTML = budDaysHTML();
 }
 
 function secBudget() {
 	const B = BUDGET;
-	const sg = numsIn(L(B.suggest));
 	return `<section class="sec" id="budget" data-sec="budget">
       <h2 class="sec-title">${icon('money')}${Z(`${GROUP[0]}预算`, `Budget ${GROUP[1]}`)}</h2>
       ${budDashHTML()}
@@ -345,26 +359,20 @@ function secBudget() {
 						key: 'days',
 						icon: 'chart',
 						t: ['每天', 'By day'],
-						h: [
-							`每天花费（条＝${GROUP[0]}，小字＝每人，${homeFirst ? CUR.home : CUR.sym}）`,
-							`Per day (bar = all ${PAX}, small = each, ${homeFirst ? CUR.home : CUR.sym})`,
-						],
+						h: ['每天', 'By day'],
 						sum: sumB(nItems(DAYS.filter((d) => d.blocks.some((b) => b.type === 'budget')).length, '天', 'day', 'days')),
 						noSum: true, // a count says nothing the chart doesn't (it lists the days)
-						body: `<div id="budget-bars">${budgetBars()}</div><p class="note">${esc(L(B.chartNote || ['虚线框 = 估算。', 'Dashed = estimate.']))}</p>`,
+						body: `<div id="budget-bars">${budDaysHTML()}</div>`,
 					},
 					{
 						key: 'cash',
 						icon: 'card',
 						t: ['现金和卡', 'Cash & cards'],
-						h:
-							Pack.transitCard && MONEY.transitCard
-								? [`现金、信用卡和${Pack.transitCard[0]}`, `Cash, cards and ${Pack.transitCard[1]}`]
-								: ['现金和信用卡', 'Cash and cards'],
+						h: ['现金和卡', 'Cash & cards'], // the sheet is named as its tile
 						sum: `${Z('共同现金', 'Shared cash')} ${cvHtml(esc(MONEY.cash.amt), false)}`,
 						noSum: true, // the sheet's first card says the shared cash, once
 						body: `<div class="tiers">
-        <div class="tier"><p class="tier-h">${icon('money')}${Z('共同现金', 'Shared cash')}</p><p class="wear-main" style="margin-top:6px">${cvHtml(esc(MONEY.cash.amt), false)}</p><p class="xsmall" data-rm="${(numsIn(MONEY.cash.amt) || [0, 0]).join(',')}">${rmText(...(numsIn(MONEY.cash.amt) || [0, 0]))}</p><p class="xsmall">${Z('每人约', 'Each ≈')} <b>${eachText(...(numsIn(MONEY.cash.amt) || [0, 0]))}</b></p>${list(MONEY.cash.uses)}</div>
+        <div class="tier"><p class="tier-h">${icon('money')}${Z('共同现金', 'Shared cash')}</p><p class="wear-main" style="margin-top:6px">${cvHtml(esc(MONEY.cash.amt), false)}</p><p class="xsmall">${Z('每人约', 'Each ≈')} <b>${eachText(...(numsIn(MONEY.cash.amt) || [0, 0]))}</b></p>${list(MONEY.cash.uses)}</div>
         <div class="tier"><p class="tier-h">${icon('card')}${Z('信用卡', 'Credit card')}</p>${list(MONEY.card)}</div>
         ${Pack.transitCard && MONEY.transitCard ? `<div class="tier"><p class="tier-h">${icon('train')}${esc(L(Pack.transitCard))}</p><p style="margin-top:6px">${fmt(MONEY.transitCard)}</p><div class="links-row"><a class="mlink" href="#transit-card">${icon('arrow')}${Z('买卡与加值', 'Buying & topping up')}</a></div></div>` : ''}
       </div>`,
@@ -378,9 +386,9 @@ function secBudget() {
 			'info',
 			['怎么分、不包括什么', 'Splitting it, and what it leaves out'],
 			4,
-			`<p class="note">${fmt(B.suggest)}${sg && !homeFirst ? ` <span data-rm="${sg.join(',')}">${rmText(...sg)}</span>` : ''}</p>
-      <p class="callout">${icon('users')}<span>${fmt(B.split)}</span></p>
-      <p class="callout">${icon('info')}<span>${fmt(B.poolText)}${homeFirst ? '' : ` <span data-rm="${B.pool},${B.pool}">${rmText(B.pool, B.pool)}</span>`}</span></p>
+			`<p class="note">${fmt(B.suggest, false)}</p>
+      <p class="callout">${icon('users')}<span>${fmt(B.split, false)}</span></p>
+      <p class="callout">${icon('info')}<span>${fmt(B.poolText, false)}</span></p>
       <p class="note">${Z('不包括', 'Not included')}: ${B.excludes.map(L).map(esc).join(Z('、', ', '))}</p>`,
 		)}
     </section>`;

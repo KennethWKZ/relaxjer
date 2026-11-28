@@ -76,6 +76,8 @@ test('a group cost row shows the share of five @demo', async ({ page }) => {
 
 test('home-currency figures follow the rate and the rate is remembered', async ({ page }) => {
 	await openTrip(page);
+	// the home-currency lines sit under the plan's figures in the sheets (the budget view reads in one currency)
+	await fillAll(page);
 	const rm = page.locator('#app [data-rm]').first(); // read from its text: it may sit in another view
 	const expected = async (rate) => {
 		const [a, b] = (await rm.getAttribute('data-rm')).split(',').map(Number);
@@ -87,11 +89,13 @@ test('home-currency figures follow the rate and the rate is remembered', async (
 	for (const n of await expected(7)) await expect(rm).toContainText(n);
 	await page.reload();
 	await expect(page.locator('#rate')).toHaveValue('7');
+	await fillAll(page);
 	for (const n of await expected(7)) await expect(page.locator('#app [data-rm]').first()).toContainText(n);
 });
 
 test('the rate takes a home currency worth far more, or far less, than the destination’s', async ({ page }) => {
 	await openTrip(page);
+	await fillAll(page);
 	const rm = page.locator('#app [data-rm]').first(); // read from its text: it may sit in another view
 	const r = (v) => roundHome(v).toLocaleString('en-US'); // the page's own rounding (core/money.mjs)
 	await show(page, '#rate'); // the budget view

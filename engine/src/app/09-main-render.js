@@ -118,6 +118,8 @@ function render() {
 	if (tripName === BRAND) mark.removeAttribute('title');
 	else mark.title = tripName;
 	$('#q').placeholder = L(TRIP.searchHint);
+	// the field's own name (the count and the ✕ sit beside it, not in its label: it read "14 Clear", re-audit)
+	$('#q').setAttribute('aria-label', Z('搜索这一页', 'Search the page'));
 	$('#searchBtn').setAttribute('aria-label', Z('搜索', 'Search'));
 	homeSync();
 	updSync();

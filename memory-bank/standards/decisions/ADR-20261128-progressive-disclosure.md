@@ -192,3 +192,9 @@ it. The ticks keep their keys (`<group>-<item>`), so every phone's ticks still m
 quiet line at the list's foot, beside clearing them, no longer a sentence over it. A part's sheet that holds several
 parts of its own (the tax refund's, the insurance's) folds them the same way: the Fold, one line with its icon, its
 words, a count and a chevron, shut each time the sheet opens (`sheetFold`, `data-keep-shut`).
+
+## Amendment 2026-11-28
+
+Re-audit: a checklist date that has passed, not ticked, read as one coming up. Late is its own state, in words ("已过 N
+天 / N days late") on the bad tone; the wait tint is for 0 to 7 days ahead. An item's chevron keeps its column with or
+without a date chip. The countdown counts every list's dated to-dos, not Entry prep's alone.

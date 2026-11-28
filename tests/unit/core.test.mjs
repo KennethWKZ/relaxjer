@@ -56,6 +56,19 @@ test('Money: a budget tallies what was paid (in the home currency) and what is s
 	assert.equal(Money.budgetTally(rows.slice(0, 2), { rate: 7.8, home: 'RM' }).paidApprox, false);
 	// a trip without a home currency keeps its own figures
 	assert.deepEqual(Money.budgetTally([[['a', 'a'], 'x', 100, 200]]).todo, [100, 200]);
+	// in the trip's currency (the phone reads it): the home currency's payments times the rate, marked converted
+	const tt = Money.budgetTally(rows, { rate: 7.8, home: 'RM', inTrip: true });
+	assert.equal(Math.round(tt.paid), Math.round((4200 + 2350) * 7.8 + 1560));
+	assert.equal(tt.paidApprox, true, 'the flights were converted');
+	assert.deepEqual(tt.todo, [3900 + 7800, 3900 + 15600], 'the trip-currency rows as written');
+	assert.equal(tt.todoApprox, false);
+});
+
+test('Money: a budget row for part of the group, read from its label', () => {
+	assert.equal(Money.forPart(['滑雪课（四人）', 'Ski lesson (four of us)'], 6), true);
+	assert.equal(Money.forPart(['包车', 'Charter for 4'], 6), true);
+	assert.equal(Money.forPart(['机票（来回）', 'Flights, return'], 6), false);
+	assert.equal(Money.forPart(['门票', 'Tickets for 5'], 5), false, 'the whole group is not a part of it');
 });
 
 test("Plan: a day's one-line name falls back to the first place of its route and how many", () => {

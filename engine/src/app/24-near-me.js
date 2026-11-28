@@ -197,27 +197,24 @@ function renderNear() {
 		(pid) => placeLL(pid) && PLACES[pid],
 	);
 	box.innerHTML = `<div class="toc-head"><h2 id="near-h">${meal === 'all' ? Z('附近现在开着的', 'Open near me now') : meal === 'refill' ? Z('附近装水', 'Refill near me') : meal === 'wc' ? Z('附近厕所', 'Toilets near me') : meal === 'drink' ? Z('附近饮料', 'Drinks near me') : meal === 'rest' ? Z('附近坐下歇脚', 'Sit & rest near me') : Z('附近吃什么', 'Food near me')}</h2><button type="button" class="icon-btn" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button></div>
-      ${near.from ? `<p class="small">${icon('pin')} ${Z('起点：', 'From: ')}${esc(near.label)}</p>` : ''}
-      ${near.far !== false && near.far != null ? `<p class="near-far">${icon('info')}<span>${esc(nearFarLine())}</span></p>` : ''}
+      ${near.from ? (near.far !== false && near.far != null ? `<p class="near-far">${icon('pin')}<span>${esc(nearFarLine())}</span></p>` : `<p class="small">${icon('pin')} ${Z('起点：', 'From: ')}${esc(near.label)}</p>`) : ''}
       <div class="map-ctrl near-meals" role="group" aria-label="${Z('哪一餐', 'Which meal')}">${tabs}</div>
       ${body}
       <details class="more"><summary>${icon('pin')}${Z('换一个起点', 'Start from somewhere else')}${icon('chev', 'chev')}</summary><div class="more-body"><div class="pills">${`<button type="button" class="tag pinbtn" data-near-gps>${Z('我的位置', 'My location')}</button>`}${starts.map((pid) => `<button type="button" class="tag pinbtn" data-near-from="${pid}">${esc(L(PLACES[pid].name))}</button>`).join('')}</div></div></details>
       <p class="xsmall">${Z('位置只在本机算距离，不上传。距离为直线，步行时间为估计。', 'Location used on this device only for distance; never uploaded. Straight-line distances; walking times estimated.')}</p>`;
-	// the picked tab in sight: Refill and Toilets sit past the meals, beyond a phone's width
-	const on = box.querySelector('[data-near-meal][aria-pressed="true"]');
+	nearTabInView();
+}
+/** the picked tab in sight: Refill and Toilets sit past the meals, beyond a phone's width. Again once the sheet has its
+ *  size (a sheet opened from More is still closing the other one: re-audit M7) */
+function nearTabInView() {
+	const on = $('#near [data-near-meal][aria-pressed="true"]');
 	if (on && on.parentElement) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - on.parentElement.offsetLeft - 16);
 }
-// far from the trip: how far, and where the distances count from instead (the start line above it names the place)
+// far from the trip: where the distances count from, and how far away the phone is, one line (re-audit M7)
 const nearFarLine = () =>
 	near.far
-		? Z(
-				`你离行程约 ${num(near.far)} 公里，距离先按行程所在地算；到了会自动用你的位置。`,
-				`You’re about ${num(near.far)} km from the trip, so distances count from where the plan has you. Once you’re there, it uses where you are.`,
-			)
-		: Z(
-				'你还不在行程范围内，距离先按行程所在地算；到了会自动用你的位置。',
-				'You’re not near the trip yet, so distances count from where the plan has you. Once you’re there, it uses where you are.',
-			);
+		? Z(`从${near.label}算 · 你在约 ${num(near.far)} 公里外`, `From ${near.label} · you’re about ${num(near.far)} km away`)
+		: Z(`从${near.label}算 · 你还不在行程范围内`, `From ${near.label} · you’re not near the trip yet`);
 function nearFrom(pid, why) {
 	near.from = placeLL(pid);
 	near.gps = false;
@@ -295,6 +292,6 @@ function nearLocate() {
 }
 function openNear(meal) {
 	near = { meal: meal || null, from: null, label: '', gps: false, note: '' };
-	openDialog($('#near'));
+	openDialog($('#near'), nearTabInView);
 	nearLocate();
 }

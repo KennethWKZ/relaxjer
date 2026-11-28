@@ -4,7 +4,7 @@
 // only when the trip has it, each going where Today's goes. Any trip; the Taipei demo has every kind.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import { hasBar } from '../support/page.mjs';
-/* global TAX, INSURANCE, SHOPLISTS, FACTS */
+/* global TAX, INSURANCE, SHOPLISTS, FACTS, BACKUPS */
 
 async function openMore(page) {
 	await openTrip(page);
@@ -23,6 +23,7 @@ const has = (page) =>
 		rest: (window.DRINKS || []).some((x) => x.cat === 'rest'),
 		shops: typeof SHOPLISTS !== 'undefined' ? SHOPLISTS.filter((l) => l.shops.length).length : 0,
 		facts: typeof FACTS !== 'undefined' && FACTS.some((f) => !f.place),
+		backups: typeof BACKUPS !== 'undefined' && BACKUPS.length > 0,
 	}));
 
 test('near me: a tile for each kind the trip has, each saying it uses the location; they fit the sheet', async ({ page }) => {
@@ -62,7 +63,18 @@ test('a near-me tile opens near me on its kind (refill here)', async ({ page }) 
 	await toc.locator('[data-near="refill"]').click();
 	await expect(toc).toBeHidden();
 	await expect(page.locator('#near')).toBeVisible();
-	await expect(page.locator('#near [data-near-meal="refill"]')).toHaveAttribute('aria-pressed', 'true');
+	const tab = page.locator('#near [data-near-meal="refill"]');
+	await expect(tab).toHaveAttribute('aria-pressed', 'true');
+	// the picked kind's tab in sight in its row, past the meals (re-audit M7)
+	await expect
+		.poll(() =>
+			tab.evaluate((t) => {
+				const r = t.getBoundingClientRect();
+				const p = t.parentElement.getBoundingClientRect();
+				return r.left >= p.left - 1 && r.right <= p.right + 1;
+			}),
+		)
+		.toBe(true);
 });
 
 test("bookings and info: Today's tiles in Today's order, the hotel among them; none twice as a row", async ({ page }) => {
@@ -103,7 +115,7 @@ test('the Tax refund and Insurance tiles open the very sheets Today opens; Back 
 	}
 });
 
-test('the rest of the plan: cash and cards, the trip facts and the shop lists each go where they live', async ({ page }) => {
+test('the rest of the plan: cash and cards, the trip facts, the backups and the shop lists each go where they live', async ({ page }) => {
 	const toc = await openMore(page);
 	const h = await has(page);
 	await toc.locator('a.rl[href="#budget-p-cash"]').click();
@@ -114,6 +126,14 @@ test('the rest of the plan: cash and cards, the trip facts and the shop lists ea
 		const t2 = await openMore(page);
 		await t2.locator('a.rl[href="#fold-facts"]').click();
 		await expect(page.locator('#fold-facts')).toHaveJSProperty('open', true);
+		await expect(page.locator('html')).toHaveAttribute('data-showing', 'top');
+	}
+	// Today's backup ideas too (re-audit M8)
+	if (h.backups) {
+		await page.goBack();
+		const t4 = await openMore(page);
+		await t4.locator('a.rl[href="#fold-backups"]').click();
+		await expect(page.locator('#fold-backups')).toHaveJSProperty('open', true);
 		await expect(page.locator('html')).toHaveAttribute('data-showing', 'top');
 	}
 	if (h.shops > 1) {

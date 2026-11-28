@@ -83,12 +83,15 @@ export function homeAmount(min, max, rate, home) {
  * ref, est, anchor } for one payment, { label, parts: [{ amt, cur, paid, via, label }] } for one paid in parts (a deposit
  * now, the balance on the day), or { label, tbd: true } for one whose price isn't known yet. `cur` 'home' (or the home
  * code) is the group's home currency, else the trip's. Sums come back in the home currency (`rate`: the trip's units for
- * one home unit; without a home currency pass rate 1 and home null), approx when any figure in them was converted. A
- * paid amount is exact; a row with no price is listed but never counted, so the page never invents a number.
+ * one home unit; without a home currency pass rate 1 and home null), or with `inTrip` in the trip's (the currency the
+ * phone reads, so the whole budget view is one currency), approx when any figure in them was converted. A paid amount
+ * is exact; a row with no price is listed but never counted, so the page never invents a number.
  */
-export function budgetTally(rows, { rate = 1, home = null } = {}) {
+export function budgetTally(rows, { rate = 1, home = null, inTrip = false } = {}) {
 	const isHome = (c) => c === 'home' || (home != null && c === home);
-	const toHome = (v, c) => (isHome(c) || !(rate > 0) ? v : v / rate);
+	// a figure in the view's currency: the home currency's figures times the rate in the trip's, the trip's over it in the home's
+	const toHome = inTrip ? (v, c) => (isHome(c) && rate > 0 ? v * rate : v) : (v, c) => (isHome(c) || !(rate > 0) ? v : v / rate);
+	const converts = inTrip ? (c) => isHome(c) && rate > 0 && rate !== 1 : (c) => home != null && !isHome(c);
 	const out = { paid: 0, paidApprox: false, todo: [0, 0], todoApprox: false, paidItems: [], todoItems: [], tbdItems: [] };
 	for (const raw of rows || []) {
 		// an estimate row as an object; a kind name after its figures is its cat, anything else there its anchor
@@ -104,7 +107,7 @@ export function budgetTally(rows, { rate = 1, home = null } = {}) {
 			? row.parts.map((part) => ({ part, min: part.amt, max: part.amt, cur: part.cur ?? row.cur, paid: part.paid }))
 			: [{ part: null, min: row.min, max: row.max, cur: row.cur, paid: row.paid }];
 		for (const p of pieces) {
-			const conv = home != null && !isHome(p.cur);
+			const conv = converts(p.cur);
 			// each item keeps what it added to the sums (`h`, in the home currency) and whether it was converted, so a
 			// breakdown (budgetByKind) adds up to exactly these totals
 			if (p.paid) {
@@ -194,6 +197,22 @@ export function budgetByKind(rows, opts = {}) {
 /** "≈ RM 100" / "≈ RM 100–140": the home-currency line under a figure */
 export function homeText(min, max, rate, home) {
 	return `≈ ${homeAmount(min, max, rate, home)}`;
+}
+
+/**
+ * Is a budget row for part of the group only, by its label ("滑雪课（四人）", "Ski lesson (four of us)", "… for 4")? Its
+ * cost split by everyone is then an average, not each person's share. The label is the only sign until rows carry who
+ * they're for.
+ */
+const EN_N = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+export function forPart(label, pax) {
+	const t = (Array.isArray(label) ? label.join(' ') : String(label || '')).toLowerCase();
+	for (let n = 1; n < pax; n++) {
+		const zh = [CN[n], n === 2 ? '两' : null, String(n)].filter(Boolean).map((x) => `${x}人`);
+		if (zh.some((w) => t.includes(w))) return true;
+		if (new RegExp(`\\b(?:for ${n}|${EN_N[n]} of us|${n} of us)\\b`).test(t)) return true;
+	}
+	return false;
 }
 
 /** can the page show its figures in the home currency? Only with a home currency that isn't the trip's own, and a rate */

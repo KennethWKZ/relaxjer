@@ -4,7 +4,7 @@
 // with a home currency of its own; a trip without one has no button.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import * as Money from '../../engine/src/core/money.mjs';
-import { curBtn, openSections, overflow, show, tripAmounts } from '../support/page.mjs';
+import { curBtn, fillAll, openSections, overflow, show, tripAmounts } from '../support/page.mjs';
 import { STORE_KEY } from '../support/store-key.mjs';
 /* global TRIP -- the trip data, read inside the page */
 
@@ -60,7 +60,8 @@ test("the rate is one value in the budget and the Sections menu: figures follow 
 	const r1 = +(cur.rate * 2).toFixed(2);
 	const r2 = +(cur.rate / 2).toFixed(2);
 
-	// trip currency first: the home-currency lines follow the budget's field
+	// trip currency first: the home-currency lines (under the plan's figures, in the sheets) follow the budget's field
+	await fillAll(page);
 	const rm = page.locator('#app [data-rm]').first();
 	const [a, b] = (await rm.getAttribute('data-rm')).split(',').map(Number);
 	await show(page, '#rate'); // the budget view

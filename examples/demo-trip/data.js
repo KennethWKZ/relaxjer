@@ -1012,7 +1012,6 @@ const BUDGET = {
 	pool: 40000,
 	poolText: ['公费 NT$40,000', 'Group pot NT$40,000'],
 	airportNote: ['Day 1搭机场捷运比接送省约NT$600–1,200', 'Day 1 Airport MRT vs van saves ~NT$600–1,200'],
-	chartNote: ['虚线框 = 估算。不含购物。', 'Dashed = estimate. Excludes shopping.'],
 };
 
 // the group's travel insurance (ADR-20261128-budget-paid-insurance): synthetic, a made-up insurer, numbers from the
@@ -1260,7 +1259,7 @@ const CHECKLIST = [
 		shared: true,
 		items: [
 			{ id: 'passport', t: ['护照有效期6个月以上', 'Passports valid 6+ months'] },
-			{ id: 'arrival', t: ['填好入境登记表', 'Fill in the arrival card'], site: 'twac' },
+			{ id: 'arrival', t: ['填好入境登记表', 'Fill in the arrival card'], due: '2027-03-10', site: 'twac' },
 			{ id: 'concert', t: ['音乐会门票已买（示范）', 'Concert tickets bought (demo)'], sub: ['五人 NT$5,000', 'NT$5,000 for 5'], site: 'concert' },
 			{ id: 'charter', t: ['包车已预约（示范）', 'Charter car booked (demo)'] },
 		],
@@ -1443,8 +1442,5 @@ const ENTRY = {
 const ENTRY_CHECKS = {
 	id: 'entry',
 	h: ['入境准备', 'Entry prep'],
-	items: [
-		{ id: 'entry-card', t: ['填入境登记表', 'Fill in the arrival card'], due: '2027-03-10', site: 'twac' },
-		{ id: 'entry-lucky', t: ['登记旅客抽奖（示范）', 'Register for the lucky draw (demo)'], due: '2027-03-06', sub: ['示范', 'Demo'] },
-	],
+	items: [{ id: 'entry-lucky', t: ['登记旅客抽奖（示范）', 'Register for the lucky draw (demo)'], due: '2027-03-06', sub: ['示范', 'Demo'] }],
 };

@@ -159,3 +159,8 @@ Weather, Priorities, Cash & cards, Trip facts; a part that's a tile above isn't 
 short list of them); with group sync, **Recently removed or skipped** with its count, into the Group sync sheet at that
 part; then the settings. Flights is a tile because it is one in Today. The desktop's Sections sheet keeps Now and Next,
 Today and each day, then the same parts, with the map among the rows (a desktop has no bar).
+
+## Amendment 2026-11-28
+
+Re-audit: More's Trip info rows also hold Today's other fold, Backups if we have time (when the trip has them), so
+everything the trip has is reachable from More.

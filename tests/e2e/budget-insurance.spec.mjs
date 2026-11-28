@@ -3,26 +3,38 @@
 // The view is a small dashboard (amended 2026-11-28): each person's share, the group's whole as one bar, its two halves
 // as folds of one-line rows, and the kinds as ranked bars; each number once.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { show } from '../support/page.mjs';
-import { budgetByKind, budgetTally, roundHome } from '../../engine/src/core/money.mjs';
+import { curBtn, show } from '../support/page.mjs';
+import { budgetByKind, budgetTally, forPart, roundHome } from '../../engine/src/core/money.mjs';
 /* global BUDGET, TRIP */
 
 const DASH = '#budget-dash';
 const KINDS = '#budget-kinds';
 const fold = (k) => `${DASH} details.bd-fold[data-fold="${k}"]`;
 
-/** the trip's rows and currency, and the tally the page should show (the trip's own rate) */
-async function tripBudget(page) {
+/** the trip's rows and currency, and the tally the page should show (the trip's own rate), in the currency the view
+ *  reads: the trip's, as a phone starts, or the home currency once the header's switch picks it (inHome) */
+async function tripBudget(page, inHome = false) {
 	const t = await page.evaluate(() => ({ rows: BUDGET.rows, cur: TRIP.currency || {}, pax: TRIP.pax }));
-	const home = t.cur.home && t.cur.home !== t.cur.sym && t.cur.rate > 0 ? t.cur.home : null;
-	return { ...t, home, tally: budgetTally(t.rows, { rate: home ? t.cur.rate : 1, home }) };
+	const code = t.cur.home && t.cur.home !== t.cur.sym && t.cur.rate > 0 ? t.cur.home : null;
+	const view = inHome && code ? code : null; // the code the view reads in, null for the trip's own currency
+	const opts = { rate: t.cur.rate || 1, home: code, inTrip: !view };
+	return { ...t, code, home: view, opts, tally: budgetTally(t.rows, opts) };
 }
 const fig = (v, approx) => (approx ? roundHome(v) : Math.round(v)).toLocaleString('en-US');
 const amt = (b, lo, hi, approx) => {
-	const f = (v) => (b.home && approx ? roundHome(v) : Math.round(v)).toLocaleString('en-US');
+	const f = (v) => (approx ? roundHome(v) : Math.round(v)).toLocaleString('en-US');
 	const body = `${f(lo)}${Math.round(hi) > Math.round(lo) ? `–${f(hi)}` : ''}`;
-	return b.home ? `${approx ? '≈ ' : ''}${b.home} ${body}` : `${b.cur.sym}${body}`;
+	return b.home ? `${approx ? '≈ ' : ''}${b.home} ${body}` : `${approx ? '≈ ' : ''}${b.cur.sym}${body}`;
 };
+/** each person's share as the headline writes it, always "about", rounded as a converted figure is */
+const eachAmt = (b, lo, hi) => amt(b, lo / b.pax, hi / b.pax, true);
+/** the header's switch to the home currency, when the trip has one */
+async function toHome(page) {
+	const btn = curBtn(page);
+	if (!(await btn.count())) return false;
+	await btn.click();
+	return true;
+}
 
 test('the budget leads with each person’s share of the whole; one bar for paid and still to pay, its halves as folds', async ({ page }) => {
 	await openTrip(page, '#budget');
@@ -32,10 +44,13 @@ test('the budget leads with each person’s share of the whole; one bar for paid
 	const lo = T.paid + T.todo[0];
 	const hi = T.paid + T.todo[1];
 	const approx = T.paidApprox || T.todoApprox;
-	// the headline: each person's share, always "about", in the home currency
+	// the headline: each person's share, always "about", in the currency the view reads; an average when a row is for
+	// part of the group (re-audit M3)
 	const big = page.locator(`${DASH} .bd-big`);
 	await expect(big).toBeVisible();
-	if (b.home) await expect(big).toHaveText(amt(b, lo / b.pax, hi / b.pax, true));
+	await expect(big).toHaveText(eachAmt(b, lo, hi));
+	const part = b.rows.some((r) => forPart(Array.isArray(r) ? r[0] : r && r.label, b.pax));
+	await expect(page.locator(`${DASH} .bd-lab`)).toHaveText(part ? 'Average each' : 'Each person');
 	// the group's whole, once, and what it leaves out
 	await expect(page.locator(`${DASH} .bd-all`)).toContainText(amt(b, lo, hi, approx));
 	if (T.tbdItems.length) await expect(page.locator(`${DASH} .bd-all`)).toContainText(/not counting|不含/);
@@ -59,15 +74,15 @@ test('the budget leads with each person’s share of the whole; one bar for paid
 	}
 	// each number once: the paid sum shows in one place on the view
 	const paidText = amt(b, T.paid, T.paid, T.paidApprox);
-	const times = await page.locator(DASH).evaluate((s, t) => s.innerText.split(t).length - 1, paidText);
+	const times = await page.locator(DASH).evaluate((s, t) => s.innerText.replace(/\u00a0/g, ' ').split(t).length - 1, paidText);
 	expect(times, `${paidText} once`).toBe(T.paidItems.length ? 1 : 0);
 	// a new rate redraws it, an open fold kept open
-	if (b.home && approx) {
+	if (b.code && approx) {
 		const f = page.locator(fold(T.paidItems.length ? 'paid' : 'todo'));
 		await f.locator('> summary').click();
 		await show(page, '#rate');
 		await page.locator('#rate').fill(String(b.cur.rate * 2));
-		const t2 = budgetTally(b.rows, { rate: b.cur.rate * 2, home: b.home });
+		const t2 = budgetTally(b.rows, { ...b.opts, rate: b.cur.rate * 2 });
 		await expect(page.locator(`${DASH} .bd-all`)).toContainText(amt(b, t2.paid + t2.todo[0], t2.paid + t2.todo[1], true));
 		await expect(page.locator(fold(T.paidItems.length ? 'paid' : 'todo'))).toHaveJSProperty('open', true);
 	}
@@ -111,25 +126,49 @@ test('a price not known yet is listed under To pay, never counted and never a ze
 	await expect(page.locator(`${DASH} .bd-all`)).toContainText(/not counting|不含/);
 });
 
-test('the rows read in the dashboard’s one currency, the plan’s own figure behind a tap', async ({ page }) => {
+// the whole budget view reads in one currency, the one the header's switch picks (re-audit H2): the dashboard, its
+// rows, By kind, By day and Cash & cards; a row written in the other is converted (≈), its own figure behind a tap
+test('the whole budget view reads in the currency the phone reads, the plan’s own figure behind a tap', async ({ page }) => {
 	await openTrip(page, '#budget');
-	const b = await tripBudget(page);
-	test.skip(!b.home, 'no home currency on this trip');
-	for (const k of ['paid', 'todo']) {
-		const f = page.locator(fold(k));
-		if (!(await f.count())) continue;
-		await f.locator('> summary').click();
-		const figs = await f.locator('.bd-fig').allInnerTexts();
-		expect(
-			figs.filter((t) => !t.replace(/^≈\s*/, '').startsWith(b.home)),
-			`${k}: every row in ${b.home}`,
-		).toEqual([]);
-	}
-	// a converted row says what the plan wrote, once opened
-	const conv = page.locator(`${DASH} details.bd-row`, { hasText: '≈' }).first();
-	if (await conv.count()) {
-		await conv.locator('> summary').click();
-		await expect(conv.locator('.bd-more')).toContainText(/In the plan|行程写的/);
+	const start = await tripBudget(page);
+	test.skip(!start.code, 'no home currency on this trip');
+	for (const inHome of [false, true]) {
+		if (inHome) await toHome(page);
+		const b = await tripBudget(page, inHome);
+		const mine = b.home || b.cur.sym;
+		const other = b.home ? b.cur.sym : b.code;
+		await expect(page.locator(`${DASH} .bd-big`)).toContainText(mine);
+		for (const k of ['paid', 'todo']) {
+			const f = page.locator(fold(k));
+			if (!(await f.count())) continue;
+			if (!(await f.evaluate((d) => d.open))) await f.locator('> summary').click();
+			const figs = await f.locator('.bd-fig').allInnerTexts();
+			expect(
+				figs.filter((t) => !t.replace(/^≈\s*/, '').startsWith(mine)),
+				`${k}: every row in ${mine}`,
+			).toEqual([]);
+		}
+		// nothing in the view, its sheets filled, names the other currency, but a converted row's own figure (.cv-o) and the
+		// rate field
+		const stray = await page.evaluate((o) => {
+			if (window.RJ_FILL) window.RJ_FILL();
+			const out = [];
+			const roots = [document.getElementById('budget'), ...document.querySelectorAll('[id^="budget-p-"]')];
+			const re = new RegExp(`(?<![A-Za-z])${o.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s?\\d`);
+			for (const r of roots) {
+				const walk = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
+				for (let n = walk.nextNode(); n; n = walk.nextNode())
+					if (re.test(n.textContent) && !n.parentElement.closest('.cv-o, .fx')) out.push(n.textContent.trim().slice(0, 60));
+			}
+			return out;
+		}, other);
+		expect(stray, `nothing in ${other} while the view reads ${mine}`).toEqual([]);
+		// a converted row says what the plan wrote, once opened
+		const conv = page.locator(`${DASH} details.bd-row`, { hasText: '≈' }).first();
+		if (await conv.count()) {
+			await conv.locator('> summary').click();
+			await expect(conv.locator('.bd-more')).toContainText(/In the plan|行程写的/);
+		}
 	}
 });
 
@@ -138,7 +177,7 @@ test('the rows read in the dashboard’s one currency, the plan’s own figure b
 test('By kind ranks each kind of spend, biggest first, with a bar, adding up to the totals', async ({ page }) => {
 	await openTrip(page, '#budget');
 	const b = await tripBudget(page);
-	const kinds = budgetByKind(b.rows, { rate: b.home ? b.cur.rate : 1, home: b.home });
+	const kinds = budgetByKind(b.rows, b.opts);
 	test.skip(!kinds.length, 'this trip has no budget rows');
 	const rows = page.locator(`${KINDS} li.bk`);
 	await (await show(page, KINDS)).isVisible();
@@ -168,6 +207,36 @@ test('By kind ranks each kind of spend, biggest first, with a bar, adding up to 
 			await expect(r.locator('.bd-tbd')).toHaveText(/Price TBD|价钱待定/);
 		}
 	}
+	// a kind's name and its figure never run into each other, a TBD chip with them (re-audit H1)
+	const clash = await rows.evaluateAll((ls) =>
+		ls.flatMap((l) => {
+			const n = l.querySelector('.bk-n').getBoundingClientRect();
+			const v = l.querySelector('.bk-v').getBoundingClientRect();
+			const apart = n.right <= v.left + 0.5 || v.bottom <= n.top + 0.5 || n.bottom <= v.top + 0.5;
+			return apart || !v.width ? [] : [l.dataset.kind];
+		}),
+	);
+	expect(clash, 'name and figure apart').toEqual([]);
+});
+
+// By day in By kind's form (re-audit H2, audit batch 5): a row a day with a budget, its one figure, its bar from zero
+// (never floating), the sheet named as its tile
+test('By day: a row a day, one figure, its bar from zero, in the view’s currency', async ({ page }) => {
+	await openTrip(page, '#budget');
+	const days = await page.evaluate(() => DAYS.filter((d) => d.blocks.some((x) => x.type === 'budget')).length); // eslint-disable-line no-undef
+	test.skip(!days, 'no day budget on this trip');
+	await (await show(page, '#budget [data-part="budget-p-days"]')).click();
+	const sh = page.locator('#budget-p-days');
+	await expect(sh).toBeVisible();
+	await expect(sh.locator('.bsheet-h')).toHaveText('By day');
+	const rows = sh.locator('a.bk-day');
+	await expect(rows).toHaveCount(days);
+	for (const r of await rows.all()) {
+		await expect(r.locator('.bd-fig')).toHaveCount(1);
+		const gap = await r.locator('.bd-bar').evaluate((bar) => bar.firstElementChild.getBoundingClientRect().left - bar.getBoundingClientRect().left);
+		expect(Math.abs(gap), 'the bar starts at zero').toBeLessThan(1);
+	}
+	await expect(sh.locator('.bd-key .bd-kk')).toHaveCount(3);
 });
 
 test('the Insurance tile shows only when the trip has a policy; the first number to call is in sight, the rest folded', async ({ page }) => {

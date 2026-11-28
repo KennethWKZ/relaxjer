@@ -57,7 +57,8 @@ function mapAim(shownPts) {
 	if (mapCat !== 'all') return { pts: shownPts };
 	return { view: FIRST_VIEW };
 }
-/** the locate button while the phone is far: no flight across the world; the line says why, once more */
+/** the locate button while the phone is far: no flight across the world; the line says why, once more. A toast only
+ *  where the line isn't on the map (the two said the same, both read out: re-audit M4) */
 function mapFarSay() {
 	mapFarSync();
 	const el = $('.map-wrap .map-far');
@@ -65,8 +66,7 @@ function mapFarSay() {
 		el.classList.remove('is-said');
 		void el.offsetWidth;
 		el.classList.add('is-said');
-	}
-	toast(farLine());
+	} else toast(farLine());
 }
 /* the map's list of every place, by day (ADR-20261128-progressive-disclosure): each day a fold, one line until it's
    opened, with the same day open as in Days (today; before the trip the first day; after it none); the hotel and the
@@ -158,16 +158,27 @@ function paneAim() {
 	const c = paneCover();
 	return { x: Math.round(c.left / 2), y: -Math.round(c.bottom / 2) };
 }
-/** fitting pins or an area: room around them, and for the pane while the map keeps enough to show them */
+/** how much of the map's foot sits under the bottom bar (or below the screen): a map taller than what's left above the
+ *  bar hides its last stops there (re-audit M9) */
+function barCover() {
+	const box = $('#mapbox');
+	const bar = $('#tabbar');
+	if (!box) return 0;
+	const b = box.getBoundingClientRect();
+	const seen = bar && bar.getClientRects().length ? Math.min(innerHeight, bar.getBoundingClientRect().top) : innerHeight;
+	return Math.max(0, Math.round(b.bottom - seen));
+}
+/** fitting pins or an area: room around them, and for the pane and the bottom bar while the map keeps enough to show them */
 function panePad(base) {
 	const c = paneCover();
 	const box = $('#mapbox');
 	const W = box ? box.clientWidth : 0;
 	const H = box ? box.clientHeight : 0;
+	const under = Math.max(c.bottom, barCover());
 	return {
 		top: base,
 		right: base,
-		bottom: base + (H - c.bottom > 2 * base + 120 ? c.bottom : 0),
+		bottom: base + (H - under > 2 * base + 120 ? under : 0),
 		left: base + (W - c.left > 2 * base + 160 ? c.left : 0),
 	};
 }
@@ -305,7 +316,8 @@ function paneShow(on) {
 const mapFiltDay = () => mapDay !== 'all' && dayById[mapDay];
 const mapFiltLabel = (d = mapFiltDay()) => {
 	const cat = mapCat !== 'all' && MAP_CATS.find(([k]) => k === mapCat);
-	return `${d ? `Day ${d.n} · ${+d.date.slice(8)} ${Z(`周${d.dow[0]}`, d.dow[1])}` : Z('全部天', 'All days')}${cat ? ` · ${L(cat[1])}` : ''}`;
+	// the day as every day row writes it (Time.compactDate, as dateTag: "3/16 周一", "Mon 16 Mar")
+	return `${d ? `Day ${d.n} · ${Time.compactDate(d.date, lang, d.dow)}` : Z('全部天', 'All days')}${cat ? ` · ${L(cat[1])}` : ''}`;
 };
 function mapFiltSync() {
 	const b = $('[data-mapfilters]');

@@ -92,3 +92,9 @@ never hands a pinch to the page, and a page zoomed anyway gets a "Back to normal
 
 You're changing how the map frames a day, an area or a place; anything that reads the phone's position against the
 trip; the viewport, `touch-action`, or anything that fills the screen and takes a gesture (the map, a sheet, a viewer).
+
+## Amendment 2026-11-28
+
+Re-audit: the locate button's toast said what the far line over the map already said, both read out as status; the
+toast is gone where the line shows. A day's frame also leaves room for the part of the map under the bottom bar (a map
+taller than the screen above the bar hid its last stops there), whichever of that and the list pane is more.

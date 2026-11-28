@@ -102,3 +102,9 @@ sheet opens, one line each with a count: How it works (the rules in short, the n
 or in cash, At the airport (a place a line, what · where · when, its note on a tap; the customs Wi-Fi), Coupon terms
 (each coupon whole, still good first, an expired one folded to Expired) and Sources. Nothing is dropped. The sheet no
 longer repeats its tile's summary over the box that says the same.
+
+## Amendment 2026-11-28
+
+Re-audit: the sheet is named as its tile, 退税 / Tax refund, and so is the shop box's link into it (one name for one
+place); `TAX.h` is no longer drawn. At the airport each place is a row with its note under it, no fold inside the fold:
+some rows had a chevron and some didn't.

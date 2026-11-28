@@ -91,7 +91,7 @@ function topParts() {
 		hasTax() && {
 			key: 'tax',
 			icon: 'receipt',
-			h: TAX.h || ['退税', 'Tax refund'],
+			h: ['退税', 'Tax refund'], // one name for one place: the tile's word is the sheet's name and the links' (re-audit)
 			t: ['退税', 'Tax refund'],
 			n: taxCoupons().good.length,
 			sum: taxSum(),
@@ -563,7 +563,7 @@ function freeIdeasHTML() {
 // tourist tax refund, under the shopping ideas: one row into its sheet in Today's bookings, where all of it lives
 const taxHTML = () =>
 	hasTax()
-		? `<a class="mlink tax-go" href="#top-p-tax">${icon('receipt')}<span>${esc(L(TAX.h || ['退税', 'Tax refund']))}</span>${trsMin() ? `<span class="wg-n">${trsMin()}+</span>` : ''}${icon('chev-r')}</a>`
+		? `<a class="mlink tax-go" href="#top-p-tax">${icon('receipt')}<span>${Z('退税', 'Tax refund')}</span>${trsMin() ? `<span class="wg-n">${trsMin()}+</span>` : ''}${icon('chev-r')}</a>`
 		: '';
 /* the tourist tax refund (TAX; ADR-20261128-tax-refund): a tile in Today's bookings opens it. The rules in short with the
    pack's minimum spend and the deadline; the shop coupons, each with its barcode full width (a tap opens it full screen
@@ -632,13 +632,10 @@ function taxSheetHTML() {
 	const copyBtn = (text, what) =>
 		`<button type="button" class="mlink tax-copy" data-copy-text="${esc(text)}" aria-label="${esc(Z(`复制${what}`, `Copy the ${what}`))}">${icon('copy')}<span>${Z('复制', 'Copy')}</span></button>`;
 	const rows = ar && Array.isArray(ar.rows) ? ar.rows : [];
-	// a place at the airport, one line: what · where · when; its note on a tap
-	const place = (r) => {
-		const line = `<span class="tax-pl"><b>${fmt(r.what)}</b>${r.where ? `<span>${fmt(r.where)}</span>` : ''}${r.when ? `<span>${icon('clock')}${fmt(r.when)}</span>` : ''}</span>`;
-		return r.note
-			? `<details class="tax-place"><summary>${line}${icon('chev', 'chev')}</summary><p class="note">${fmt(r.note)}</p></details>`
-			: `<div class="tax-place"><div class="tax-ps">${line}</div></div>`;
-	};
+	// a place at the airport, a row: what · where · when, its note under it. No fold inside the fold: every row the same,
+	// none with a chevron (re-audit: some had one, some didn't)
+	const place = (r) =>
+		`<div class="tax-place"><div class="tax-ps"><span class="tax-pl"><b>${fmt(r.what)}</b>${r.where ? `<span>${fmt(r.where)}</span>` : ''}${r.when ? `<span>${icon('clock')}${fmt(r.when)}</span>` : ''}</span></div>${r.note ? `<p class="note">${fmt(r.note)}</p>` : ''}</div>`;
 	const wf = wifi
 		? `<div class="tax-wifi"><p class="tax-what">${icon('wifi')}<b>${Z('海关 Wi-Fi', 'Customs Wi-Fi')}</b></p><p class="tax-wf"><span>${Z('名称', 'Network')}</span><code>${esc(wifi.ssid)}</code>${copyBtn(wifi.ssid, Z('名称', 'network name'))}</p>${wifi.pass ? `<p class="tax-wf"><span>${Z('密码', 'Password')}</span><code>${esc(wifi.pass)}</code>${copyBtn(wifi.pass, Z('密码', 'password'))}</p>` : ''}${wifi.note ? `<p class="note">${fmt(wifi.note)}</p>` : ''}</div>`
 		: '';

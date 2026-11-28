@@ -434,6 +434,13 @@ svg.i {
 .search-field svg.i {
 	color: var(--ink-3);
 }
+/* the glass is the field's label: a tap on it puts the cursor in the field */
+.search-ic {
+	display: grid;
+	place-items: center;
+	flex: none;
+	cursor: text;
+}
 .search-field input {
 	flex: 1;
 	min-width: 0;
@@ -1717,6 +1724,7 @@ details.more > .more-body {
 	display: none;
 }
 .ck-x > summary > .chev {
+	grid-column: 3; /* the chevron keeps its column with or without a due chip (re-audit M5) */
 	width: 20px;
 	height: 20px;
 	color: var(--ink-3);
@@ -1769,6 +1777,14 @@ details.more > .more-body {
 }
 .ck-due.is-soon svg.i {
 	color: var(--warn);
+}
+/* late: past its date and not ticked, said in words ("3 days late") on the bad tone, never the soon tint */
+.ck-due.is-late {
+	background: color-mix(in srgb, var(--bad) 12%, var(--paper));
+	color: var(--ink);
+}
+.ck-due.is-late svg.i {
+	color: var(--bad);
 }
 .ck:has(input:checked) .ck-due {
 	opacity: 0.6;
@@ -2744,12 +2760,6 @@ dialog.sheet {
 	min-height: 40px;
 	border-radius: 4px;
 	background: var(--c);
-}
-.barlink {
-	text-decoration: none;
-	color: var(--ink);
-	border-radius: 8px;
-	min-height: 44px;
 }
 .steps li + li {
 	margin-top: 6px;
@@ -4555,24 +4565,6 @@ body {
 .icon.flip,
 svg.i.flip {
 	transform: scaleX(-1);
-}
-.bar-track:has(.bar-each) {
-	height: 40px;
-}
-.bar-val:has(.bar-each) {
-	height: auto;
-	top: 3px;
-	flex-direction: column;
-	align-items: flex-start;
-	line-height: 1.2;
-}
-.bar-val.lft:has(.bar-each) {
-	align-items: flex-end;
-}
-.bar-each {
-	color: var(--ink-3);
-	font-weight: 650;
-	font-size: 0.6875rem;
 }
 .total .each .rm-i {
 	white-space: nowrap;
@@ -8647,7 +8639,7 @@ details.dd:not([open]) > summary .rl-t small {
 }
 .bd-big {
 	margin: 2px 0 0;
-	font-size: 2rem;
+	font-size: clamp(1.625rem, 7.4vw, 2rem); /* a long range ("≈ ¥101,000–106,000") stays on one line at 390 px */
 	font-weight: 800;
 	line-height: 1.15;
 	letter-spacing: -0.025em;
@@ -8728,7 +8720,7 @@ details.bd-fold + details.bd-fold {
 }
 details.bd-fold > summary {
 	display: grid;
-	grid-template-columns: 16px auto minmax(0, 1fr) auto 22px;
+	grid-template-columns: 16px auto minmax(0, 1fr) 22px;
 	align-items: center;
 	gap: 10px;
 	min-height: 56px;
@@ -8740,7 +8732,11 @@ details.bd-fold > summary::-webkit-details-marker,
 details.bd-row > summary::-webkit-details-marker {
 	display: none;
 }
+/* the word, and its count beside it: a count after a sum read as part of the sum (re-audit) */
 .bd-k {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
 	font-weight: 750;
 }
 .bd-v {
@@ -8879,9 +8875,11 @@ details.bd-row > summary:focus-visible {
 	margin: 0;
 	padding: 0;
 }
+/* the name keeps its width (a kind's or a day's name is short); the figure takes what's left and wraps a TBD chip under
+   the sum, so the two never overlap (re-audit H1) */
 .bk {
 	display: grid;
-	grid-template-columns: 32px minmax(0, 1fr) auto;
+	grid-template-columns: 32px max-content minmax(0, 1fr);
 	align-items: center;
 	column-gap: 10px;
 	padding: 10px 0 12px;
@@ -8906,15 +8904,45 @@ details.bd-row > summary:focus-visible {
 	height: 19px;
 }
 .bk-n {
-	min-width: 0;
 	font-weight: 750;
 }
+.bk-n small {
+	margin-left: 4px;
+	color: var(--ink-2);
+	font-size: var(--fs-xs);
+	font-weight: 650;
+}
 .bk-v {
-	display: inline-flex;
+	display: flex;
 	flex-wrap: wrap;
 	justify-content: flex-end;
+	justify-self: end;
 	align-items: center;
 	gap: 4px 8px;
+	min-width: 0;
+	text-align: end;
+}
+/* By day: the same rows, each a way to the day's own costs; the day's mark where a kind's icon goes */
+.bd-days > li {
+	border-bottom: 1px solid var(--rule);
+}
+.bd-days > li:last-child {
+	border-bottom: 0;
+}
+a.bk-day {
+	color: var(--ink);
+	text-decoration: none;
+	border-bottom: 0;
+}
+a.bk-day:active {
+	background: var(--paper-2);
+}
+.bk-day .bk-ic {
+	background: none;
+}
+.bk-day .bk-ic :is(svg, .day-mark) {
+	width: 28px;
+	height: 28px;
 }
 .bk .bd-bar {
 	grid-column: 2 / -1;
@@ -8932,8 +8960,13 @@ details.bd-row > summary:focus-visible {
 	font-size: var(--fs-2xs);
 	font-weight: 650;
 }
-.bd-key .bd-sw:not(:first-child) {
-	margin-left: 8px;
+/* a mark and its word stay together; the pairs wrap as wholes */
+.bd-kk {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-right: 10px;
+	white-space: nowrap;
 }
 @media (prefers-contrast: more) {
 	.bd-bar {
@@ -9181,33 +9214,15 @@ button.coupon-card:active {
 .tax-place + .tax-place {
 	border-top: 1px solid var(--rule);
 }
-.tax-place > summary,
 .tax-ps {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) 20px;
 	align-items: center;
-	gap: 8px;
 	min-height: 52px;
 	padding: 8px 0;
-	list-style: none;
 }
-.tax-ps {
-	grid-template-columns: minmax(0, 1fr);
-}
-.tax-place > summary {
-	cursor: pointer;
-}
-.tax-place > summary::-webkit-details-marker {
-	display: none;
-}
-.tax-place > summary > .chev {
-	width: 20px;
-	height: 20px;
-	color: var(--ink-3);
-	transition: rotate 200ms var(--ease-out);
-}
-.tax-place[open] > summary > .chev {
-	rotate: 180deg;
+.tax-ps:has(+ .note) {
+	min-height: 0;
+	padding-bottom: 2px;
 }
 .tax-place > .note {
 	margin: 0 0 12px;
@@ -9303,7 +9318,6 @@ button.coupon-card:active {
 	.ck-x > summary > .chev,
 	details.bd-fold > summary > .chev,
 	details.bd-row > summary > .chev,
-	.tax-place > summary > .chev,
 	.ins-claim > summary > .chev,
 	.ck-tick .box,
 	button.coupon-card {

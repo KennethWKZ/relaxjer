@@ -74,11 +74,14 @@ test('a phone far from the trip never pulls the map out: it says how far, and th
 	const before = await page.evaluate(() => window.__ml.moves.length);
 	await page.locator('#livemap .ml-loc').evaluate((b) => b.click());
 	await expect(page.locator('#livemap .me-dot'), 'the phone is known').toBeAttached();
-	// one quiet line over the map, and the same words as the button's answer; no flight across the world
+	// one quiet line over the map; no flight across the world
 	const line = page.locator('.map-wrap .map-far');
 	await expect(line).toBeVisible();
 	await expect(line).toContainText(/You’re about [\d,]+ km away · the map shows the trip/);
-	await expect(page.locator('#toast')).toContainText('km away');
+	// the button asked again: the line says it once more, and no toast says it a second time (re-audit M4)
+	await page.locator('#livemap .ml-loc').evaluate((b) => b.click());
+	await expect(line).toHaveClass(/is-said/);
+	await expect(page.locator('#toast')).not.toContainText('km away');
 	const moves = await page.evaluate((n) => window.__ml.moves.slice(n), before);
 	expect(
 		moves.filter((m) => m.kind === 'ease' && Math.abs(m.center[1] - home.lat) < 1),
@@ -107,7 +110,8 @@ test('far from the trip, near me counts from where the plan has the group, and s
 	await page.evaluate((h) => (window.__here = h), home);
 	await (await show(page, '#app button[data-near=""]')).click();
 	const box = page.locator('#near');
-	await expect(box.locator('.near-far')).toContainText(/You’re about [\d,]+ km from the trip, so distances count from where the plan has you/);
+	// one line: where it counts from, and how far away the phone is (re-audit M7)
+	await expect(box.locator('.near-far')).toContainText(/From .+ · you’re about [\d,]+ km away/);
 	// no distance in the thousands of km in the list
 	const far = await box.locator('.near-dist').allInnerTexts();
 	expect(

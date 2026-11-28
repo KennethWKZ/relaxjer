@@ -11,7 +11,8 @@ function renderNow() {
 	if (td < t0) {
 		const n = t0 - td;
 		const todo = [
-			...ENTRY_CHECKS.items.map((i) => ({ ...i, gid: 'entry' })),
+			// every list's to-do with a date it's due by (the arrival card can sit in Before the trip as well as Entry prep)
+			...[ENTRY_CHECKS, ...CHECKLIST].flatMap((g) => g.items.map((i) => ({ ...i, gid: g.id }))),
 			...WEATHER.when
 				.filter((w) => w.d)
 				.map((w, i) => ({ id: 'wx' + i, t: [Z('看天气：', 'Weather: ') + L(w.v), Z('看天气：', 'Weather: ') + L(w.v)], due: w.d, gid: 'wx' })),
