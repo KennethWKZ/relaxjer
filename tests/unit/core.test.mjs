@@ -101,6 +101,9 @@ test('Time: dates and labels', () => {
 	assert.equal(Time.rangeLabel('2027-03-13', '2027-03-19', 'en'), '13–19 Mar');
 	assert.equal(Time.rangeLabel('2027-03-13', '2027-03-19', 'zh'), '3.13–3.19');
 	assert.equal(Time.rangeLabel('2027-03-30', '2027-04-02', 'en'), '30 Mar – 2 Apr');
+	// one day in the same form (the insurance sheet's one-day cover beside a week's: re-audit 2 L7)
+	assert.equal(Time.rangeLabel('2027-03-16', '2027-03-16', 'en'), '16 Mar');
+	assert.equal(Time.rangeLabel('2027-03-16', '2027-03-16', 'zh'), '3.16');
 });
 
 test('Time: weekday index, Monday first', () => {

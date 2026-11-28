@@ -148,8 +148,9 @@ test('the whole budget view reads in the currency the phone reads, the plan’s 
 				`${k}: every row in ${mine}`,
 			).toEqual([]);
 		}
-		// nothing in the view, its sheets filled, names the other currency, but a converted row's own figure (.cv-o) and the
-		// rate field
+		// nothing in the view, its sheets filled, names the other currency, but a converted row's own figure (.cv-o), the
+		// rate field, and the shared cash, which reads in the notes the group carries with its home value beside it (step 2
+		// re-audit L6)
 		const stray = await page.evaluate((o) => {
 			if (window.RJ_FILL) window.RJ_FILL();
 			const out = [];
@@ -158,7 +159,7 @@ test('the whole budget view reads in the currency the phone reads, the plan’s 
 			for (const r of roots) {
 				const walk = document.createTreeWalker(r, NodeFilter.SHOW_TEXT);
 				for (let n = walk.nextNode(); n; n = walk.nextNode())
-					if (re.test(n.textContent) && !n.parentElement.closest('.cv-o, .fx')) out.push(n.textContent.trim().slice(0, 60));
+					if (re.test(n.textContent) && !n.parentElement.closest('.cv-o, .fx, .cash-lines')) out.push(n.textContent.trim().slice(0, 60));
 			}
 			return out;
 		}, other);
@@ -169,6 +170,27 @@ test('the whole budget view reads in the currency the phone reads, the plan’s 
 			await conv.locator('> summary').click();
 			await expect(conv.locator('.bd-more')).toContainText(/In the plan|行程写的/);
 		}
+	}
+});
+
+// the one exception to the view's one currency (step 2 re-audit L6): shared cash is the notes the group carries, so it
+// says the trip's currency first and its home value after it, whichever currency the phone reads
+test('Cash & cards says the shared cash in the trip’s currency first, about how much at home after it, either way', async ({ page }) => {
+	await openTrip(page, '#budget');
+	const t = await tripBudget(page);
+	const cash = await page.evaluate(() => (typeof MONEY !== 'undefined' && MONEY.cash ? MONEY.cash.amt : null)); // eslint-disable-line no-undef
+	test.skip(!t.code || !cash, 'no home currency or no shared cash on this trip');
+	for (const inHome of [false, true]) {
+		if (inHome) await toHome(page);
+		await (await show(page, '#budget [data-part="budget-p-cash"]')).click();
+		const lines = page.locator('#budget-p-cash .cash-lines p');
+		await expect(lines).toHaveCount(2);
+		for (const l of await lines.all()) {
+			const text = (await l.innerText()).replace(/\u00a0/g, ' ').replace(/^(每人约|Each ≈)\s*/, '');
+			expect(text.startsWith(t.cur.sym), `"${text}" leads with the trip's currency`).toBe(true);
+			expect(text, 'its home value after it').toContain(`≈ ${t.code}`);
+		}
+		await page.goBack();
 	}
 });
 
@@ -219,24 +241,46 @@ test('By kind ranks each kind of spend, biggest first, with a bar, adding up to 
 	expect(clash, 'name and figure apart').toEqual([]);
 });
 
-// By day in By kind's form (re-audit H2, audit batch 5): a row a day with a budget, its one figure, its bar from zero
-// (never floating), the sheet named as its tile
-test('By day: a row a day, one figure, its bar from zero, in the view’s currency', async ({ page }) => {
+// Day-to-day spend (re-audit H2, audit batch 5; step 2 re-audit H2): a row a day with a budget, its one figure, its bar
+// from zero (never floating), the sheet named as its tile and saying what it counts, for the whole group. Only a day the
+// plan merely estimates is hatched; today is hollow, a day gone by quieter; the key names only the marks in use
+test('Day-to-day spend: a row a day, one figure, its bar from zero, hatched only when estimated, today hollow', async ({ page }) => {
 	await openTrip(page, '#budget');
-	const days = await page.evaluate(() => DAYS.filter((d) => d.blocks.some((x) => x.type === 'budget')).length); // eslint-disable-line no-undef
-	test.skip(!days, 'no day budget on this trip');
+	const t = await page.evaluate(() => {
+		/* eslint-disable no-undef */
+		const ds = DAYS.filter((d) => d.blocks.some((x) => x.type === 'budget'));
+		const b = (d) => d.blocks.find((x) => x.type === 'budget');
+		return { n: ds.length, est: ds.map((d) => !!b(d).est), range: ds.some((d) => b(d).max > b(d).min), pax: TRIP.pax };
+		/* eslint-enable no-undef */
+	});
+	test.skip(!t.n, 'no day budget on this trip');
 	await (await show(page, '#budget [data-part="budget-p-days"]')).click();
 	const sh = page.locator('#budget-p-days');
 	await expect(sh).toBeVisible();
-	await expect(sh.locator('.bsheet-h')).toHaveText('By day');
+	await expect(sh.locator('.bsheet-h')).toHaveText('Day-to-day spend');
+	await expect(sh.locator('.bd-days-h')).toContainText(`For all ${t.pax}`);
 	const rows = sh.locator('a.bk-day');
-	await expect(rows).toHaveCount(days);
-	for (const r of await rows.all()) {
+	await expect(rows).toHaveCount(t.n);
+	const today = await page.evaluate(() => document.querySelector('#budget-p-days .bd-bar.is-now') !== null);
+	for (const [i, r] of (await rows.all()).entries()) {
 		await expect(r.locator('.bd-fig')).toHaveCount(1);
-		const gap = await r.locator('.bd-bar').evaluate((bar) => bar.firstElementChild.getBoundingClientRect().left - bar.getBoundingClientRect().left);
+		const bar = r.locator('.bd-bar');
+		const gap = await bar.evaluate((el) => el.firstElementChild.getBoundingClientRect().left - el.getBoundingClientRect().left);
 		expect(Math.abs(gap), 'the bar starts at zero').toBeLessThan(1);
+		await expect(bar.locator('.bd-seg').first(), 'hatched only when the plan merely estimates the day').toHaveClass(t.est[i] ? /is-todo/ : /is-paid/);
 	}
-	await expect(sh.locator('.bd-key .bd-kk')).toHaveCount(3);
+	// the key: one mark per kind of bar the list draws, never a Paid it doesn't use
+	const kinds = [t.est.some((e) => !e), t.est.some(Boolean), t.range, today].filter(Boolean).length;
+	await expect(sh.locator('.bd-key .bd-kk')).toHaveCount(kinds);
+	await expect(sh.locator('.bd-key')).not.toContainText('Paid');
+	if (today) {
+		// today hollow: its bar's fill is clear, its edge drawn
+		const now = await sh
+			.locator('.bd-bar.is-now .bd-seg')
+			.first()
+			.evaluate((el) => getComputedStyle(el).backgroundColor);
+		expect(now).toBe('rgba(0, 0, 0, 0)');
+	}
 });
 
 test('the Insurance tile shows only when the trip has a policy; the first number to call is in sight, the rest folded', async ({ page }) => {

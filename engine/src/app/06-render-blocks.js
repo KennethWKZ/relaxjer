@@ -324,7 +324,7 @@ function tileCount(b) {
 function partBtn(scope, p) {
 	// a decision the group settled shows a tick on the good tint where a count would be, and says so to a screen reader
 	const mark = p.pick ? `<b class="tile-n tile-ok">${icon('check')}</b>` : p.n ? `<b class="tile-n">${p.n}</b>` : '';
-	const inner = `<span class="tile-ic" aria-hidden="true">${icon(p.icon || 'list')}${mark}</span><span class="tile-l">${fmt(p.t || p.h)}</span>${p.t && plainText(p.t) !== plainText(p.h) ? `<span class="sr-only">${Z('：', ': ')}${fmt(p.h)}</span>` : ''}${p.pick ? `<span class="sr-only">${Z('，已定', ', chosen')}</span>` : p.n ? `<span class="sr-only">${Z(`，${p.n} 项`, `, ${p.n} items`)}</span>` : ''}`;
+	const inner = `<span class="tile-ic" aria-hidden="true">${icon(p.icon || 'list')}${mark}</span><span class="tile-l">${fmt(p.t || p.h)}</span>${p.t && plainText(p.t) !== plainText(p.h) ? `<span class="sr-only">${Z('：', ': ')}${fmt(p.h)}</span>` : ''}${p.pick ? `<span class="sr-only">${Z('，已定', ', chosen')}</span>` : p.n ? `<span class="sr-only">${Z('，', ', ')}${nItems(p.n, '项', 'item', 'items')}</span>` : ''}`;
 	if (p.href) return `<a class="part tile go" href="${esc(p.href)}">${inner}</a>`;
 	return `<button type="button" class="part tile" data-part="${partId(scope, p)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="${partId(scope, p)}">${inner}</button>`;
 }

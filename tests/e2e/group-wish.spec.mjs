@@ -4,7 +4,7 @@
 // it into a stop through the add sheet; Remove has an Undo. Without group sync it stays on this phone. Any trip with a
 // wishlist view; the two-phone side is in sync.spec.mjs.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { fillAll, goToView, show } from '../support/page.mjs';
+import { fillAll, goToView, setStored, show } from '../support/page.mjs';
 import { stubGoogle } from '../support/google-stub.mjs';
 /* global EXTRA, DAYS */
 
@@ -24,7 +24,8 @@ test('a place typed by name joins Added by the group: one line, its card searche
 	await expect(ours(page), 'nothing added yet').toHaveCount(0);
 	await page.locator('#wish [data-gwish-new]').click();
 	await sheet(page).locator('[data-gwish-name]').fill('Demo Typed Place');
-	await sheet(page).locator('[data-gwish-save]').click();
+	// the keyboard's Done adds it, as the Add button does (step 2 re-audit M2)
+	await sheet(page).locator('[data-gwish-name]').press('Enter');
 	await expect(page.locator('#toast')).toContainText('Added Demo Typed Place to the wishlist');
 	// first in the wishlist's card, its count, shut until asked for, the place one line inside
 	await expect(page.locator('#wish .wl-groups > details').first()).toHaveClass(/wl-ours/);
@@ -37,6 +38,8 @@ test('a place typed by name joins Added by the group: one line, its card searche
 	await row.click();
 	const card = sheet(page).locator('article.gwish');
 	await expect(card.locator('.hang-name')).toHaveText('Demo Typed Place');
+	// no name without group sync: what happened and when, with no empty "by whom" (Kenneth, 2026-11-28)
+	await expect(card.locator('.hang-meta')).toHaveText('Added to the wishlist · just now');
 	await expect(card.locator('a[href*="google.com/maps/search"]')).toHaveAttribute('href', /query=Demo%20Typed%20Place/);
 	await card.locator('[data-gwish-find]').click();
 	await expect(sheet(page).locator('[data-addq]')).toHaveValue('Demo Typed Place');
@@ -51,6 +54,36 @@ test('a place typed by name joins Added by the group: one line, its card searche
 	await expect(ours(page), 'gone from the wishlist').toHaveCount(0);
 	await page.locator('#toast [data-toast-act]').click();
 	await expect(ours(page).locator('> summary .fold-n'), 'back with Undo').toHaveText('1');
+});
+
+// step 2 re-audit H1: the id and the time were read from the clock twice, so a tick between the reads gave the record an
+// id it didn't carry; it didn't fit, a null went into the list and the page threw. A clock that moves on at every read
+test('with a clock that ticks between reads, a typed place and one from a ＋ each go in once, newest first', async ({ page }) => {
+	await page.addInitScript(() => {
+		const real = Date.now.bind(Date);
+		let k = 0;
+		Date.now = () => real() + ++k;
+	});
+	await openTrip(page, '#eat');
+	const row = page.locator('#eat a.food-row').first();
+	test.skip(!(await row.count()), 'no food rows in the food view');
+	await (await show(page, row)).click();
+	await sheet(page).locator('[data-add]').first().click();
+	await sheet(page).locator('[data-gwish-add]').click();
+	await expect(page.locator('#toast')).toContainText('to the wishlist');
+	await page.evaluate(() => (location.hash = '#wish'));
+	await page.locator('#wish [data-gwish-new]').click();
+	await sheet(page).locator('[data-gwish-name]').fill('Demo Ticking Place');
+	await sheet(page).locator('[data-gwish-save]').click();
+	await expect(page.locator('#toast')).toContainText('Added Demo Ticking Place to the wishlist');
+	const kept = await page.evaluate(() => {
+		const k = Object.keys(localStorage).find((x) => x.endsWith('gwish'));
+		return JSON.parse(localStorage.getItem(k));
+	});
+	expect(kept, 'two places, no hole').toHaveLength(2);
+	expect(kept.every((w) => w && w.id && w.name)).toBe(true);
+	await openOurs(page);
+	await expect(ours(page).locator('.wl-row').first(), 'the newest first').toContainText('Demo Ticking Place');
 });
 
 test('from a ＋: Add to wishlist keeps where the place is and its hours, gives it a pin, and is offered once', async ({ page }) => {
@@ -113,6 +146,8 @@ test('a Google result added from a ＋ keeps its hours: the day’s hours or clo
 	// the search asked Google for the hours, and the add sheet says the day's
 	const calls = await page.evaluate(() => window.__gCalls);
 	expect(calls.search.at(-1).fields).toContain('regularOpeningHours');
+	// the add sheet's look at Google's details: its rating, which the wishlist keeps too
+	await expect(sheet(page).locator('.gstars')).toContainText('4.6');
 	const hours = sheet(page).locator('[data-add-hours]');
 	if (day.sunday) await expect(hours).toContainText(/closed|休息/);
 	else await expect(hours).toContainText('10:00–18:00');
@@ -125,6 +160,7 @@ test('a Google result added from a ＋ keeps its hours: the day’s hours or clo
 	});
 	expect(kept.hours.split('\n')).toHaveLength(7);
 	expect(kept.week).toEqual(['10:00–18:00', '10:00–18:00', '10:00–18:00', '10:00–18:00', '10:00–18:00', '10:00–18:00', 'closed']);
+	expect([kept.rating, kept.reviews, kept.rsrc], 'the rating the add sheet showed').toEqual([4.6, 1234, 'Google Maps']);
 	// its card: the whole week behind a fold
 	await goToView(page, 'wish');
 	await openOurs(page);
@@ -132,4 +168,30 @@ test('a Google result added from a ＋ keeps its hours: the day’s hours or clo
 	const card = sheet(page).locator('article.gwish');
 	await expect(card.locator('.ghours li')).toHaveCount(7);
 	await expect(card.locator('.ghours li').last()).toHaveText('Sun: Closed');
+	await expect(card.locator('.rating')).toContainText('4.6');
+	await expect(card.locator('.rating')).toContainText('1,234 reviews');
+});
+
+// outside the trip's dates a place that keeps the same hours every day says so in one line, its week still behind a fold
+// (Kenneth, 2026-11-28: a lone fold read as no hours)
+test('outside the trip, a group place open the same hours every day says Daily in one line, the week in its fold', async ({ page }) => {
+	await openTrip(page, '#wish');
+	const before = await page.evaluate(() => new Date(Date.parse(`${DAYS[0].date}T12:00:00Z`) - 30 * 864e5).toISOString().slice(0, 10));
+	const lines = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d) => `${d}: 8:45 AM – 5:10 PM`);
+	const place = {
+		id: 'gw-daily',
+		name: 'Demo Daily Place',
+		q: 'Demo Daily Place',
+		lat: 25.04,
+		lng: 121.5,
+		hours: lines.join('\n'),
+		week: Array(7).fill('8:45–17:10'),
+		at: 1,
+	};
+	await setStored(page, { now: `${before} 10:00`, gwish: [place] });
+	await openOurs(page);
+	await ours(page).locator('.wl-row', { hasText: 'Demo Daily Place' }).click();
+	const card = sheet(page).locator('article.gwish');
+	await expect(card).toContainText('Daily 8:45–17:10');
+	await expect(card.locator('.ghours li')).toHaveCount(7);
 });

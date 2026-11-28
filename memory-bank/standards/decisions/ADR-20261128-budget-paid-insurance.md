@@ -135,3 +135,15 @@ day and Cash & cards are named as their tiles. The headline says "Average each" 
 group (`Money.forPart` reads its label, "four of us"), since the whole split by everyone is then an average; who each
 row is for, as a field, is a later change. In By kind a name keeps its width and a "+1 TBD" chip wraps under the sum,
 which had overlapped the name at 390 px; a fold's count sits by its word, not after the sum it read as part of.
+
+## Amendment 2026-11-28
+
+Step 2 re-audit (H2, L6). By day counted each day's own budget block (food, rides, tickets), never the flights or the
+hotel, so its days never added up to the dashboard's To pay; it is named for what it counts, **Day-to-day spend**
+(每天花费), and says so over its list, for the whole group. Its bars are hatched only where the plan calls a day a rough
+estimate (`est`), solid elsewhere, with the dashed outline to the most; today is drawn hollow (the running period) and
+the days gone by quieter; its key names only the marks it draws (no Paid).
+
+Cash & cards is the one exception to the view's one currency: shared cash is the notes the group carries, so it says the
+trip's currency first and about how much that is at home after it, on the shared figure and on each person's share,
+whichever currency the phone reads.

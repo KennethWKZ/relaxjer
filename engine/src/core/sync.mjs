@@ -90,8 +90,9 @@ const isWeek = (w) => Array.isArray(w) && w.length === 7 && w.every((x) => typeo
 /**
  * A place the group added to the wishlist (ADR-20261128-group-wishlist), as it travels: its name, what a map search
  * should look for (q), and, when it came from a place the page or Google knows, where it is (lat, lng, gpid), its
- * address and its hours (the words, a line or Google's seven, and the week they say, for "closed that day"), so nearby
- * chips and map pins work; who added it (by, dev) and when (at). A name typed in has only its name. Undefined when it
+ * address and its hours (the words, a line or Google's seven, and the week they say, for "closed that day") and its
+ * rating (with its count and source), so nearby chips and map pins work and its card says what the add sheet said;
+ * who added it (by, dev) and when (at). A name typed in has only its name. Undefined when it
  * doesn't fit.
  */
 export function cleanWish(id, v) {
@@ -101,6 +102,7 @@ export function cleanWish(id, v) {
 	const lat = num(v.lat);
 	const lng = num(v.lng);
 	const at = lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+	const rated = num(v.rating) > 0 && num(v.rating) <= 5;
 	return {
 		id,
 		name,
@@ -110,6 +112,10 @@ export function cleanWish(id, v) {
 		...(v.addr ? { addr: text(v.addr, 120) } : {}),
 		...(v.hours ? { hours: text(v.hours, 320) } : {}),
 		...(isWeek(v.week) ? { week: [...v.week] } : {}),
+		// the rating the add sheet showed, with its count and where it's from (Google Maps, or the trip's own source)
+		...(rated ? { rating: Math.round(num(v.rating) * 10) / 10 } : {}),
+		...(rated && (num(v.reviews) ?? -1) >= 0 ? { reviews: Math.min(Math.round(num(v.reviews)), 1e8) } : {}),
+		...(rated && typeof v.rsrc === 'string' && v.rsrc.trim() ? { rsrc: text(v.rsrc.trim(), 40) } : {}),
 		...(WISH_KINDS.includes(v.kind) ? { kind: v.kind } : {}),
 		...(typeof v.by === 'string' && v.by.trim() ? { by: text(v.by.trim(), 24) } : {}),
 		...(typeof v.dev === 'string' && DEV.test(v.dev) ? { dev: v.dev } : {}),

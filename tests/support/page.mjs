@@ -180,7 +180,8 @@ export function splitWords(page, sel, skip = null, numbers = false) {
 
 /**
  * Figures in the trip's currency (TRIP.currency.sym and a digit) in the page's text, other than the originals a
- * converted figure keeps beside it (.cv-o) or under it ([data-rm]): [{ where, text }]. With `all`, the originals too.
+ * converted figure keeps beside it (.cv-o) or under it ([data-rm]) and the shared cash (.cash-lines, always the trip's
+ * notes first): [{ where, text }]. With `all`, those too.
  */
 export function tripAmounts(page, all = false) {
 	return page.evaluate((all) => {
@@ -192,7 +193,8 @@ export function tripAmounts(page, all = false) {
 		for (let n = walk.nextNode(); n; n = walk.nextNode()) {
 			const el = n.parentElement;
 			if (!re.test(n.textContent) || el.closest('script, template')) continue;
-			if (!all && el.closest('.cv-o, [data-rm]')) continue;
+			// the shared cash reads in the trip's notes whichever currency the page reads (step 2 re-audit L6)
+			if (!all && el.closest('.cv-o, [data-rm], .cash-lines')) continue;
 			out.push({ where: el.closest('[id]')?.id ?? '?', text: n.textContent.trim().slice(0, 80) });
 		}
 		return out;

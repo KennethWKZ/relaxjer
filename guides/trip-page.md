@@ -325,9 +325,12 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
 - **The group's own wishlist** (大家加的 / Added by the group): anyone adds a place, from the same ＋ that adds a stop
   (Add to wishlist in the add sheet, from a Google result, a map card, a food card or a free-time idea) or by typing its
   name under **Add a place** at the top of the wishlist. It's the wishlist's first group, a place a line with who added
-  it and the day it's on once it became a stop. Its card has who added it and when, its address and hours (a place
-  found through the page or Google keeps them: the hours on the day it's on, or today, with "closed that day" when it
-  is, and Google's whole week behind a fold; it gets a pin on the map and a nearby chip at stops within 700 m, left out
+  it and the day it's on once it became a stop, the newest first, in the same row as Optional's plans and the shop
+  lists. Every trip has a wishlist, so the group can start one the planner didn't write; the keyboard's Done adds a
+  typed name. Its card has who added it and when ("Added to the wishlist · just now" without group sync), the rating
+  the add sheet showed, its address and hours (a place found through the page or Google keeps them: the hours on the
+  day it's on, or today, with "closed that day" when it is; outside the trip "Daily 8:45–17:10" when every day is the
+  same; Google's whole week behind a fold; it gets a pin on the map and a nearby chip at stops within 700 m, left out
   on a day it's closed; a typed name is a name only, and Map searches for it), Map, Directions, **Add to plan** (the add sheet, to pick the day) and
   Remove with an Undo. With group sync it's on every phone, and only the phone that added it, or a planner, removes
   it; without group sync it stays on your phone. Places reported closed or moved are flagged and left out of suggestions; a paused one is flagged. Under
@@ -484,12 +487,14 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   number and what the plan wrote. A deposit sits under Paid and its balance under To pay; a row
   whose price isn't known yet says "Price TBD" where a figure would be. **By kind** ranks transport, car, lodging, food,
   tickets, activities, insurance and other, biggest first: its icon, one figure and a bar drawn the same way (a row
-  with no kind counts as Other; the kinds add up to the whole). Then two tiles, **By day** (a row a day: one figure and
-  a bar drawn the same way, from zero; a tap goes to the day's costs) and **Cash & cards**, the rate, and a fold with
+  with no kind counts as Other; the kinds add up to the whole). Then two tiles, **Day-to-day spend** (each day's own
+  food, rides and tickets for the whole group, not the flights or the hotel: a row a day, one figure and a bar from
+  zero, solid where the plan prices the day, hatched only where it's a rough estimate, today drawn hollow and the days
+  gone by quieter; a tap goes to the day's costs) and **Cash & cards**, the rate, and a fold with
   the suggestion, which costs don't shrink with fewer people (cars), the group pot and what's not included, in the same
   one currency.
-- **Cash and cards:** how much shared cash and each person's share of it (in the currency the page reads), what it's
-  for, where cards work, and the transit card's top-up.
+- **Cash and cards:** how much shared cash and each person's share of it, in the trip's own currency (the notes you
+  carry) with about how much that is at home beside each, what it's for, where cards work, and the transit card's top-up.
 - **Tax refund:** the tag (with the minimum spend) on shops that qualify, in the add sheet and the shop box, and a
   **Tax refund** tile in Today's bookings and in More (the shop box links to it). Its sheet leads with the minimum
   spend and the deadline, then a card for each **coupon** still good: its barcode small, the shop, its best discount
@@ -541,7 +546,8 @@ Off unless the planner sets it up for the trip (the `sync-setup` skill). With it
   the stops you already added, on every phone. A planner's name can't be taken, except by another of that planner's
   devices once it has given the planner code.
 - **Who can change what.** Each phone changes or removes only the stops it added ("only the person who added it, or a
-  planner"), and "Remove the N stops I added" clears them. The same goes for the places it added to the wishlist. Skipping a planned stop, pushed-back times, flight changes
+  planner"), and "Remove the N stops I added" clears them. The same goes for the places it added to the wishlist (The
+  group counts them beside each phone's stops; a place that names no phone is a planner's to take off). Skipping a planned stop, pushed-back times, flight changes
   and ticks stay open to everyone.
 - **Planners** (a device that gave the planner code under "I'm a planner") can change anyone's stops, remove one
   phone's, put the whole group back on the original plan (skips too), make another phone a planner, and block a stray
@@ -650,7 +656,7 @@ Everything above that isn't listed here is on every page. The fields are in
 | Day cards (decide, rain, budget, wear…)                                                    | `DAYS[i].blocks`                                                                                                                                                                                                                         |
 | The budget's Paid and To pay, a deposit and its balance, a price TBD                       | `BUDGET.rows` written as payments (`paid`, `cur`, `via`, `ref`), in `parts`, or `tbd`; estimate rows stay as they were                                                                                                                   |
 | The budget's By kind, and its row for each kind                                            | each row's `cat` in `BUDGET.rows` (an estimate's last item); without one, Other (an airport-anchored estimate counts as Transport)                                                                                                       |
-| The group's own wishlist (Added by the group, Add to wishlist, Add a place)                | nothing in the trip: it's on every page with a Wishlist view (the trip's `WISH`, or once a place is added); with group sync it's shared                                                                                                  |
+| The group's own wishlist (Added by the group, Add to wishlist, Add a place)                | nothing in the trip: every page has a Wishlist view, with the trip's `WISH` or without; with group sync it's shared                                                                                                                      |
 | Insurance in Today's bookings                                                              | `INSURANCE` (`policies`, `claims`)                                                                                                                                                                                                       |
 | A card's tile word                                                                         | `tile` on a card; else its heading when that's short, else the word for its kind                                                                                                                                                         |
 | A day's short name on its row (the week, Days, the rail, the map's list)                   | `DAYS[i].short`; without it, the first place of the day's `title` and how many                                                                                                                                                           |

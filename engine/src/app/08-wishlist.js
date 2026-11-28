@@ -114,20 +114,25 @@ document.addEventListener(
 	true,
 );
 /* the wishlist (audit batch 2): one grouped card of folds, a fold a day the places fit on, its summary the day's row
-   as in Days (its mark, its short date · Day N, its short name), its count and a chevron; inside, a place a line (its
-   kind, its name, a flag when it's closed, ›), each opening its card in the place sheet. A group with no day (any
+   as in Days (its mark, its short date · Day N, its short name), its count and a chevron; inside, a place a line in the
+   place row Optional and the shop lists use (its kind on a tile, its name, a flag when it's closed, ›; re-audit 2 L11),
+   each opening its card in the place sheet. A group with no day (any
    evening, its own trip, other) takes an icon for the mark. The rows are built when their fold first opens (lazy), and
    an address naming a place (#wish-…) opens its fold and lands on its row */
 const wishRow = (w) => {
 	const br = wBest(w);
 	const shut = w.status === 'closed' || br.paused;
 	const tag = shut ? `<span class="fr-x">${w.status === 'closed' ? Z('停业？', 'Closed?') : Z('暂停营业', 'Paused')}</span>` : '';
-	return `<a class="wl-row" id="wish-${esc(w.id)}" href="#wish-${esc(w.id)}"><span class="wl-k" aria-hidden="true">${icon(WISH_ICON[w.kind] || 'pin')}</span><span class="wl-n"${altX(wName(w), w.name_zh, w.name_en, w.name_trad, w.list_name)}>${mustB(w)}${esc(wName(w))}</span>${tag}${icon('chev-r', 'wl-ch')}</a>`;
+	return `<a class="food-row ln-row wl-row" id="wish-${esc(w.id)}" href="#wish-${esc(w.id)}">${lnIcon(WISH_ICON[w.kind] || 'pin')}<span class="fr-main"><span class="fr-name wl-n"${altX(wName(w), w.name_zh, w.name_en, w.name_trad, w.list_name)}>${mustB(w)}${esc(wName(w))}</span></span>${tag}${icon('chev', 'fr-chev')}</a>`;
 };
 function wGroup(g, items) {
 	const d = dayById[g.k];
 	const mark = d ? dayMark(d) : rlTile(g.ic || 'star');
-	const head = d ? `<b>${dateTag(d.date, d.dow, false)} · Day ${d.n}</b><small>${esc(dayShort(d))}</small>` : `<b>${esc(g.h)}</b>`;
+	// a day's head as Days says it on a phone; where the rail lists the days (a desktop), as the rail does, its date
+	// alone (re-audit 2 L5)
+	const head = d
+		? `<b>${dateTag(d.date, d.dow, false)}<span class="wl-dn"> · Day ${d.n}</span></b><small>${esc(dayShort(d))}</small>`
+		: `<b>${esc(g.h)}</b>`;
 	const key = lazyKey(
 		() => items.map(wishRow).join(''),
 		items.map((w) => `wish-${w.id}`),
@@ -143,29 +148,31 @@ function gwishRow(w) {
 	const st = gwishStop(w);
 	const d = st && dayById[st.day];
 	const side = [gwishWho(w) && esc(gwishWho(w)), d && `Day ${d.n}`].filter(Boolean).join(' · ');
-	return `<a class="wl-row" id="gwish-${esc(w.id)}" href="#gwish-${esc(w.id)}"><span class="wl-k" aria-hidden="true">${icon(WISH_ICON[w.kind] || 'star')}</span><span class="wl-n">${esc(w.name)}</span>${side ? `<span class="wl-by">${side}</span>` : ''}${icon('chev-r', 'wl-ch')}</a>`;
+	return `<a class="food-row ln-row wl-row" id="gwish-${esc(w.id)}" href="#gwish-${esc(w.id)}">${lnIcon(WISH_ICON[w.kind] || 'star')}<span class="fr-main"><span class="fr-name wl-n">${esc(w.name)}</span></span>${side ? `<span class="wl-by">${side}</span>` : ''}${icon('chev', 'fr-chev')}</a>`;
 }
+// newest first: the place someone just added is the one the group looks for (re-audit 2 L1)
+const gwishNewest = (list) => [...list].sort((a, b) => (b.at || 0) - (a.at || 0) || (a.id < b.id ? 1 : -1));
 function gwishGroup(list) {
-	return `<details class="dd wl-g wl-ours" data-wl="ours"><summary class="rl dd-h">${rlTile('users')}<span class="rl-t"><b>${Z('大家加的', 'Added by the group')}</b></span><span class="fold-n">${list.length}</span>${icon('chev', 'chev rl-ch dd-ch')}</summary><div class="dd-body">${list.map(gwishRow).join('')}</div></details>`;
+	return `<details class="dd wl-g wl-ours" data-wl="ours"><summary class="rl dd-h">${rlTile('users')}<span class="rl-t"><b>${Z('大家加的', 'Added by the group')}</b></span><span class="fold-n">${list.length}</span>${icon('chev', 'chev rl-ch dd-ch')}</summary><div class="dd-body">${gwishNewest(list).map(gwishRow).join('')}</div></details>`;
 }
 function gwishCard(w) {
 	const st = gwishStop(w);
 	const d = st && dayById[st.day];
 	const who = gwishWho(w);
 	const when = w.at ? syncAgo(w.at) : '';
-	const meta = [who ? Z(`${who}加的`, `Added by ${who}`) : Z('加到想去清单的', 'Added to the wishlist'), when].filter(Boolean).join(' · ');
+	// who added it and when; with no name (no group sync), what happened and when (Kenneth, 2026-11-28)
+	const meta = [who ? Z(`${who}加的`, `Added by ${who}`) : Z('加到想去清单', 'Added to the wishlist'), when].filter(Boolean).join(' · ');
 	const here = w.lat != null && w.lng != null;
 	const add = here
 		? addBtn(w.name, w.lat, w.lng, w.gpid, w.q, w.addr)
 		: `<button type="button" class="mlink add-btn" data-gwish-find="${esc(w.id)}">${icon('plus')}${Z('加入行程', 'Add to plan')}</button>`;
 	const del = canEditWish(w) ? `<button type="button" class="mlink" data-gwish-del="${esc(w.id)}">${icon('x')}${Z('移除', 'Remove')}</button>` : '';
 	return `<article class="hang wishcard gwish" id="gwish-${esc(w.id)}">
-      <div class="hang-h"><span class="kind-ic">${icon(WISH_ICON[w.kind] || 'star')}</span><div><p class="hang-name">${esc(w.name)}</p><p class="hang-meta">${esc(meta)}</p></div></div>
+      <div class="hang-h"><span class="kind-ic">${icon(WISH_ICON[w.kind] || 'star')}</span><div><p class="hang-name">${esc(w.name)}</p><p class="hang-meta">${esc(meta)}</p>${infoRating(gwishInfo(w))}</div></div>
       ${d ? `<p class="xsmall">${icon('calendar')} ${esc(Z(`已在 Day ${d.n} · ${st.t}`, `On Day ${d.n} · ${st.t}`))}</p>` : ''}
       ${w.addr ? `<p class="addr">${icon('pin')}<span>${escText(w.addr)}</span></p>` : ''}
       ${gwishHours(w, d)}
-      ${here ? '' : `<p class="xsmall muted">${Z('只有名字：「地图」会用名字去搜。', 'A name only: Map searches for it.')}</p>`}
-      <div class="links-row">${extI(gmSearch(w.q || w.name, w.gpid), Z('地图', 'Map'), 'pin')}${here ? extI(gmDir(w.q || w.name, 'transit', undefined, w.gpid), Z('路线', 'Directions'), 'route') : ''}${add}${del}</div>
+      <div class="links-row">${ext(gmSearch(w.q || w.name, w.gpid), Z('地图', 'Map'), 'pin')}${here ? ext(gmDir(w.q || w.name, 'transit', undefined, w.gpid), Z('路线', 'Directions'), 'route') : ''}${add}${del}</div>
     </article>`;
 }
 /** a group place's hours: on the day it's on (else today on the trip), closed that day said as a warning, then the whole
@@ -182,7 +189,6 @@ function gwishHours(w, d) {
 function gwishNewSheet() {
 	return `<div class="gwish-new"><h3 class="spots-h">${icon('star')}${Z('加一个想去的地方', 'Add a place to the wishlist')}</h3>
       <label class="gwish-l">${Z('地方的名字', 'The place’s name')}<input type="text" data-gwish-name maxlength="80" autocomplete="off" enterkeyhint="done"></label>
-      <p class="xsmall muted">${Z('只存名字，「地图」用名字去搜。', 'A name only; Map searches for it.')}</p>
       ${SYNC ? syncAddNote() : `<p class="xsmall muted">${Z('只存在这台设备。', 'Saved on this device.')}</p>`}
       <div class="links-row add-act"><button type="button" class="go-btn" data-gwish-save>${icon('check')}${Z('加入', 'Add')}</button></div></div>`;
 }
@@ -205,11 +211,12 @@ function secEat() {
     </section>`;
 }
 function secWish() {
+	// drawn on every trip: Add a place is its first row, so the group can start a list the planner didn't (re-audit 2 M1)
 	const ours = gwishAll();
-	if (!WISH.length && !ours.length) return '';
 	const buckets = [
 		...DAYS.filter((d) => d.id !== ROLE.flight).map((d) => ({ k: d.id })),
-		{ k: 'any-evening', h: Z('酒店附近 · 任何晚上', 'Near the hotel · any evening'), ic: 'moon' },
+		// the dot stays with the words before it: a narrow column breaks after it, never leaving it to start a line
+		{ k: 'any-evening', h: Z('酒店附近\u00a0· 任何晚上', 'Near the hotel\u00a0· any evening'), ic: 'moon' },
 		{ k: 'special', h: Z('要专程去', 'Needs its own trip'), ic: 'route' },
 	];
 	const placed = new Set();
@@ -229,27 +236,55 @@ function secWish() {
 	return `<section class="sec" id="wish" data-sec="wish">
       <h2 class="sec-title">${icon('star')}${Z('想去清单', 'Wishlist')}</h2>
       <div class="gl wl-groups"><button type="button" class="rl rl-act wl-add" data-gwish-new>${rlTile('plus')}<span class="rl-t"><b>${Z('加一个想去的地方', 'Add a place')}</b></span></button>${ours.length ? gwishGroup(ours) : ''}${groups}${rest.length ? wGroup({ k: 'other', h: Z('其他', 'Other'), ic: 'pin' }, rest) : ''}</div>
-      <p class="xsmall muted sec-foot">${icon('info')}<span>${Z(`全部可选，主行程优先，顺路有空才去。地址、营业时间查于${checkedOn('ymd')}，可能变；出发前看 Google 地图。`, `All optional: the main plan comes first. Addresses and hours checked ${checkedOn('long')}; confirm on Google Maps first.`)}</span></p>
+      ${WISH.length ? `<p class="xsmall muted sec-foot">${icon('info')}<span>${Z(`全部可选，主行程优先，顺路有空才去。规划的地点：地址、营业时间查于${checkedOn('ymd')}，可能变；出发前看 Google 地图。`, `All optional: the main plan comes first. The planned places' addresses and hours were checked ${checkedOn('long')}; confirm on Google Maps first.`)}</span></p>` : ''}
     </section>`;
 }
 
-/* By day (re-audit H2; audit batch 5): each day's spend in By kind's form, in the budget view's one currency: the day
-   (its mark, Day N and its date), one figure, and a bar from zero against the biggest day's, still to pay hatched to the
-   least it costs and a dashed outline to the most, as By kind draws what's still to come. A tap goes to the day's own
-   costs. Drawn again when the rate changes */
+/* Day-to-day spend (re-audit H2; audit batch 5; step 2 re-audit H2): each day's own costs (its budget block: food,
+   rides, tickets; the flights and the hotel are the dashboard's), in the budget view's one currency, for the whole
+   group, said once over the list. A row: the day (its mark, Day N and its date), one figure, and a bar from zero against
+   the biggest day's. A day the plan prices is solid to the least it costs; a day it only estimates (`est`) is hatched;
+   either runs on as a dashed outline to the most. Today is drawn hollow, a day gone by is quieter, and the key names
+   only the marks the list uses. A tap goes to the day's own costs. Drawn again when the rate changes */
 function budDaysHTML() {
 	const conv = (v) => (budHome() ? v / rate : v);
 	const rows = DAYS.map((d) => ({ d, b: d.blocks.find((x) => x.type === 'budget') })).filter((r) => r.b);
 	if (!rows.length) return '';
+	const today = tpNow().date;
 	const top = Math.max(1, ...rows.map((r) => conv(r.b.max)));
-	return `<ol class="bd-kinds bd-days">${rows
+	const used = { plan: false, est: false, range: false, now: false };
+	const items = rows
 		.map(({ d, b }) => {
 			const lo = conv(b.min);
 			const hi = conv(b.max);
+			const now = d.date === today;
+			const past = d.date < today;
+			used[b.est ? 'est' : 'plan'] = true;
+			if (hi > lo) used.range = true;
+			if (now) used.now = true;
 			const sum = budAmt(lo, hi, budHome() || b.est);
-			return `<li><a class="bk bk-day" href="#${d.id}-budget" style="${colorVars(d.c)}"><span class="bk-ic">${dayMark(d)}</span><span class="bk-n">Day ${d.n} <small>${dateTag(d.date, d.dow, false)}</small></span><span class="bk-v"><span class="bd-fig">${keepRanges(sum)}</span></span>${budBar(0, [lo, hi], top, `Day ${d.n}: ${plainText(sum)}`, 'bd-bar bk-bar')}</a></li>`;
+			const bar = `<span class="bd-bar bk-bar${now ? ' is-now' : ''}" role="img" aria-label="${esc(`Day ${d.n}: ${plainText(sum)}${b.est ? Z('（估计）', ' (estimate)') : ''}`)}"><span class="bd-seg ${b.est ? 'is-todo' : 'is-paid'}" style="width:${budW(lo, top)}"></span><span class="bd-seg is-range" style="width:${budW(hi - lo, top)}"></span></span>`;
+			// today says so in words where its date goes (a flag beside the date ran into the figure), and its bar is hollow
+			const when = now ? `<small class="bk-now">${Z('今天', 'Today')}</small>` : `<small>${dateTag(d.date, d.dow, false)}</small>`;
+			return `<li${past ? ' class="is-past"' : ''}><a class="bk bk-day" href="#${d.id}-budget" style="${colorVars(d.c)}"><span class="bk-ic">${dayMark(d)}</span><span class="bk-n">Day ${d.n} ${when}</span><span class="bk-v"><span class="bd-fig">${keepRanges(sum)}</span></span>${bar}</a></li>`;
 		})
-		.join('')}</ol>${budKey()}`;
+		.join('');
+	const key = [
+		used.plan && `<span class="bd-kk"><span class="bd-sw is-paid"></span>${Z('行程估价', 'Planned')}</span>`,
+		used.est && `<span class="bd-kk"><span class="bd-sw is-todo"></span>${Z('粗估', 'Rough estimate')}</span>`,
+		used.range && `<span class="bd-kk"><span class="bd-sw is-range"></span>${Z('可能更多', 'Could be more')}</span>`,
+		used.now && `<span class="bd-kk"><span class="bd-sw is-now"></span>${Z('今天', 'Today')}</span>`,
+	].filter(Boolean);
+	return `<p class="bd-days-h">${Z(`全组 ${PAX} 人 · 每天的吃、交通、门票（机票、住宿不在内）`, `For all ${PAX} · each day's food, rides and tickets (not the flights or the hotel)`)}</p><ol class="bd-kinds bd-days">${items}</ol><p class="bd-key" aria-hidden="true">${key.join('')}</p>`;
+}
+/** the shared cash, in the notes the group will carry: the trip's currency first, then about how much that is at home,
+ *  on both lines whichever currency the phone reads (re-audit 2 L6; ADR-20261128-budget-paid-insurance, amended) */
+function cashLines() {
+	const [lo, hi] = numsIn(MONEY.cash.amt) || [0, 0];
+	const can = Money.canSwitch(CUR) && hi;
+	// the home value stays whole (≈ and its figure on one line), under the big figure and after each person's
+	const home = (a, b) => `<span class="cash-home">≈\u00a0${cvSpan(a, b)}</span>`;
+	return `<div class="cash-lines"><p class="wear-main" style="margin-top:6px">${esc(MONEY.cash.amt)}${can ? `<br>${home(lo, hi)}` : ''}</p><p class="xsmall">${Z('每人约', 'Each ≈')} <b>${eachTrip(lo, hi)}</b>${can ? ` · ${home(each(lo), each(hi))}` : ''}</p></div>`;
 }
 /** what the bars' three marks mean, each mark with its word, never split from it */
 const budKey = () =>
@@ -342,7 +377,9 @@ function budRowHTML(it, kind) {
 	const fig =
 		kind === 'tbd' ? `<span class="bd-tbd">${Z('价钱待定', 'Price TBD')}</span>` : `<span class="bd-fig">${keepRanges(budFig(it, min, max))}</span>`;
 	const name = kind === 'tbd' ? fmt(it.row.label) : budName(it);
-	const head = `<span class="bd-rn">${name}</span>${fig}`;
+	// the name and its figure on one line while they fit; a name too long for both lets the figure go under it, rather
+	// than squeezing itself into three lines (step 2 re-audit M3)
+	const head = `<span class="bd-rl"><span class="bd-rn">${name}</span>${fig}</span>`;
 	return more.length
 		? `<details class="bd-row"><summary>${head}${icon('chev', 'chev')}</summary><div class="bd-more">${more.join('')}</div></details>`
 		: `<div class="bd-row"><div class="bd-rh">${head}</div></div>`;
@@ -426,8 +463,9 @@ function secBudget() {
 					{
 						key: 'days',
 						icon: 'chart',
-						t: ['每天', 'By day'],
-						h: ['每天', 'By day'],
+						// named for what it counts: each day's own spend, not the whole budget by day (step 2 re-audit H2)
+						t: ['每天花费', 'Day-to-day spend'],
+						h: ['每天花费', 'Day-to-day spend'],
 						sum: sumB(nItems(DAYS.filter((d) => d.blocks.some((b) => b.type === 'budget')).length, '天', 'day', 'days')),
 						noSum: true, // a count says nothing the chart doesn't (it lists the days)
 						body: `<div id="budget-bars">${budDaysHTML()}</div>`,
@@ -440,7 +478,7 @@ function secBudget() {
 						sum: `${Z('共同现金', 'Shared cash')} ${cvHtml(esc(MONEY.cash.amt), false)}`,
 						noSum: true, // the sheet's first card says the shared cash, once
 						body: `<div class="tiers">
-        <div class="tier"><p class="tier-h">${icon('money')}${Z('共同现金', 'Shared cash')}</p><p class="wear-main" style="margin-top:6px">${cvHtml(esc(MONEY.cash.amt), false)}</p><p class="xsmall">${Z('每人约', 'Each ≈')} <b>${eachText(...(numsIn(MONEY.cash.amt) || [0, 0]))}</b></p>${list(MONEY.cash.uses)}</div>
+        <div class="tier"><p class="tier-h">${icon('money')}${Z('共同现金', 'Shared cash')}</p>${cashLines()}${list(MONEY.cash.uses)}</div>
         <div class="tier"><p class="tier-h">${icon('card')}${Z('信用卡', 'Credit card')}</p>${list(MONEY.card)}</div>
         ${Pack.transitCard && MONEY.transitCard ? `<div class="tier"><p class="tier-h">${icon('train')}${esc(L(Pack.transitCard))}</p><p style="margin-top:6px">${fmt(MONEY.transitCard)}</p><div class="links-row"><a class="mlink" href="#transit-card">${icon('arrow')}${Z('买卡与加值', 'Buying & topping up')}</a></div></div>` : ''}
       </div>`,
@@ -458,6 +496,7 @@ function secBudget() {
       <p class="callout">${icon('users')}<span>${fmt(B.split, false)}</span></p>
       <p class="callout">${icon('info')}<span>${fmt(B.poolText, false)}</span></p>
       <p class="note">${Z('不包括', 'Not included')}: ${B.excludes.map(L).map(esc).join(Z('、', ', '))}</p>`,
+			{ tag: 'h3' }, // a part of the budget, under its h2 (re-audit 2 L10)
 		)}
     </section>`;
 }

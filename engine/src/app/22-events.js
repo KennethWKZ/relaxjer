@@ -514,8 +514,10 @@ document.addEventListener('click', (e) => {
 	if (t.matches('[data-gwish-add]')) {
 		if (!addItem) return;
 		const info = addItem.ref ? placeInfo(addItem.ref) : null;
-		const w = {
-			id: `gw-${Date.now().toString(36)}`,
+		// the rating the add sheet showed: the page's own, else Google's from its details (placeMemo)
+		const pl = addItem.gpid ? placeMemo.get(addItem.gpid) : null;
+		const rated = info && info.rating ? info : pl && pl.rating ? { rating: pl.rating, reviews: pl.userRatingCount || 0, rsrc: 'Google Maps' } : null;
+		const w = gwishAdd({
 			name: addItem.n,
 			q: addItem.q || addItem.n,
 			lat: addItem.lat,
@@ -524,14 +526,10 @@ document.addEventListener('click', (e) => {
 			addr: addItem.addr || (info && info.addr) || '',
 			hours: (info && info.hours) || '',
 			week: (info && info.week) || null,
+			...(rated ? { rating: +rated.rating, reviews: rated.reviews != null ? +rated.reviews : undefined, rsrc: rated.rsrc || '' } : {}),
 			kind: gwishKindOf(addItem.ref),
-			at: Date.now(),
-			...addedBy(),
-		};
-		gwishSet([...gwishAll(), Sync.cleanWish(w.id, w)]);
-		closeDialog($('#placeSheet'));
-		addItem = null;
-		gwishDone(w);
+		});
+		if (w) addItem = null;
 		return;
 	}
 	if (t.matches('[data-gwish-new]')) {
@@ -550,10 +548,7 @@ document.addEventListener('click', (e) => {
 			if (inp) inp.focus();
 			return;
 		}
-		const w = Sync.cleanWish(`gw-${Date.now().toString(36)}`, { id: `gw-${Date.now().toString(36)}`, name, q: name, at: Date.now(), ...addedBy() });
-		gwishSet([...gwishAll(), w]);
-		closeDialog($('#placeSheet'));
-		gwishDone(w);
+		gwishAdd({ name, q: name });
 		return;
 	}
 	if (t.matches('[data-gwish-find]')) {
@@ -1107,6 +1102,12 @@ document.addEventListener('keydown', (e) => {
 		} else if (e.target.id === 'mapq') {
 			e.preventDefault();
 			if (e.target.value.trim()) mapListOpen(true);
+		} else if (e.target.matches('[data-gwish-name]')) {
+			// Add a place: Done on the keyboard adds it, as the Add button does (re-audit 2 M2)
+			e.preventDefault();
+			const save = $('#placeSheet [data-gwish-save]');
+			if (save) save.click();
+			return;
 		}
 		// a name field's change saves it as it lets go (26-sync.js); the welcome name and the planner code act on their own
 		e.target.blur();

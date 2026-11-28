@@ -91,3 +91,26 @@ Google's seven lines behind a fold; a nearby chip at a stop leaves out a group p
 **Cost:** asking a text search for opening hours bills it as Text Search Enterprise (1,000 free a month, then US$35 per
 1,000) instead of Pro (5,000 free, US$32), per Google's field tiers as `guides/google-maps.md` lists them. Searches are
 typed by hand, a few a day for a group, so a trip stays well inside the free amount.
+
+## Amendment 2026-11-28
+
+Step 2 re-audit and the live check of a Google place:
+
+- **Every trip has a wishlist.** It used to draw only with the planner's `WISH` or once a place was added, and the
+  menus read that once, so Add a place was out of reach on a trip without one. The view is always there; its foot note
+  says when the planned places were checked, and only when there are planned places.
+- **One add.** A place's id and its time are read once (two reads of the clock gave the record an id it didn't carry,
+  so it didn't fit and a null went in); nothing goes in when it still doesn't fit. The keyboard's Done adds a typed name.
+- **The whole place.** A place from a ＋ keeps the rating the add sheet showed (`rating`, `reviews`, `rsrc`: the page's
+  own, or Google's from its details) beside its hours and the week they say, and its card shows it as every place
+  card does. Outside the trip, a week of the same hours reads "Daily 8:45–17:10", the week still behind its fold.
+- **Who.** The newest place comes first. Without group sync the card says "Added to the wishlist · just now". With it,
+  a place that names no phone (nor a version from one) is a planner's to take off, never this phone's by default; The
+  group in the sync sheet counts each phone's places beside its stops, and the sheet says places are shared.
+- **One row.** The wishlist's places use the place row of Optional's plans and the shop lists (a kind's tile, the name
+  in two lines at most, a tag, ›).
+
+**Google's terms:** keeping a Google place's hours and rating on the phones and in the planner's database (sealed) is
+the same open risk the data refresh already carries (ADR-20260930-google-keys, `guides/google-maps.md` § Google's
+terms): Places content other than ids may not be stored. A private page for the planner's own group is the planner's
+call under their own agreement with Google.

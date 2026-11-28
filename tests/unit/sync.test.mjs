@@ -517,6 +517,22 @@ test('Sync: a wishlist place keeps Google’s hours and the week they say, and n
 		assert.equal(Sync.cleanWish('gw-h', { id: 'gw-h', name: 'H', week: bad }).week, undefined, JSON.stringify(bad));
 });
 
+test('Sync: a wishlist place keeps the rating it came with, its count and source, and nothing that isn’t a rating', () => {
+	const w = (v) => Sync.cleanWish('gw-r', { id: 'gw-r', name: 'R', ...v });
+	assert.deepEqual((({ rating, reviews, rsrc }) => ({ rating, reviews, rsrc }))(w({ rating: 3.94, reviews: 18146, rsrc: 'Google Maps' })), {
+		rating: 3.9,
+		reviews: 18146,
+		rsrc: 'Google Maps',
+	});
+	assert.equal(w({ rating: 4.2 }).reviews, undefined, 'no count: none kept');
+	for (const bad of [0, 6, '4.5', null, NaN])
+		assert.deepEqual(
+			[w({ rating: bad, reviews: 10, rsrc: 'x' }).rating, w({ rating: bad, reviews: 10, rsrc: 'x' }).rsrc],
+			[undefined, undefined],
+			String(bad),
+		);
+});
+
 test('Sync: the longest wishlist place still fits the database’s record (4,096 characters of ciphertext)', () => {
 	const id = 'gw-'.padEnd(40, 'x');
 	const big = Sync.cleanWish(id, {
@@ -529,6 +545,9 @@ test('Sync: the longest wishlist place still fits the database’s record (4,096
 		addr: '址'.repeat(300),
 		hours: '时'.repeat(400),
 		week: Array(7).fill('10:00–14:00,15:00–18:00,19:00–21:30,22:00–23:59'),
+		rating: 4.9,
+		reviews: 99999999,
+		rsrc: '源'.repeat(60),
 		kind: 'hotspring',
 		by: '人'.repeat(50),
 		dev: 'd'.repeat(24),

@@ -70,13 +70,16 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   A hint the page repeats (the location ask, Install) shows in full once, then one row, and its ✕ is for good; the
   feature stays in More's settings. A checklist item is one line, its note behind a tap and its tick a target of its
   own; More lists everything the trip has (near me, Today's bookings, the rest of the plan), each only when it's there.
-  Lists you scan (Optional's plans, a shop list, the wishlist) are one line a thing, each opening its card over the
-  page; no view draws a wall of cards. Anyone can add a place to the wishlist, from a ＋ or by name, and with group sync
+  Lists you scan (Optional's plans, a shop list, the wishlist) are one line a thing, in one row form, each opening its
+  card over the page; no view draws a wall of cards. Every trip has a wishlist, and anyone can add a place to it, from
+  a ＋ or by name; it keeps what the page knew of the place (where, its hours, its rating), and with group sync
   everyone sees it and who added it.
 - **Money spent and to come:** the budget is a small dashboard, all in the currency the phone reads: each person's
   share of the whole (an average when a row is for part of the group), one
   bar for paid and still to pay (a range never drawn as exact), its rows folded behind their sums, the kinds as ranked
-  bars, each number once; a price not known yet is shown as such, never guessed or drawn as zero. The group's insurance
+  bars, each number once; a price not known yet is shown as such, never guessed or drawn as zero. Each day's own spend
+  is named for what it counts, hatched only where it's a rough estimate, today hollow; shared cash reads in the notes
+  the group carries, with its home value beside it. The group's insurance
   is one tap from Today and More, its first hotline number a button in sight, and no one's ID details on the page.
 - **The map keeps to the trip** (ADR-20261128-map-trip-area): a day picked frames its own stops; a phone far away never
   pulls the map out (it says how far), and near me never ranks by it. The installed page never gets stuck zoomed in.

@@ -314,7 +314,7 @@ const MAP_CATS = [
 	['food', ['美食', 'Food']],
 	['wish', ['想去', 'Wishlist']],
 	['drink', ['饮料', 'Drinks']],
-	['rest', ['歇脚', 'Rest']],
+	['rest', ['歇脚', 'Sit down']],
 	['wc', ['厕所', 'Toilets']],
 	['refill', ['装水', 'Refill']],
 	['mrt', [METRO[0], Cap(METRO[1])]],
@@ -329,7 +329,7 @@ const PIN_KIND = {
 	shop: ['商店', 'Shop'], // a shop pin names its own list's kind (p.kind)
 	wish: ['想去', 'Wishlist'],
 	drink: ['饮料', 'Drinks'],
-	rest: ['歇脚', 'Rest'],
+	rest: ['歇脚', 'Sit down'],
 	wc: ['厕所', 'Toilet'],
 	refill: ['装水点', 'Refill'],
 	mrt: [`${METRO[0]}站`, Cap(METRO[1])],

@@ -936,9 +936,16 @@ function wishOwner(w) {
 	const ver = m && ((m.pending || {})[`wish:${w.id}`] || (m.known || {})[`wish:${w.id}`]);
 	return Sync.ownerOf(w, ver, m ? m.dev : null);
 }
+/** may this phone take a place off? Without group sync, always. With it, the phone the place names (or whose version
+ *  is the newest) and a planner; a place that names no phone at all is a planner's to take off, never "this phone's"
+ *  by default (re-audit 2 L12); before this phone has joined, only what it made itself, which names no phone yet */
 function canEditWish(w) {
+	if (!SYNC) return true;
 	const m = syncMeta();
-	return !SYNC || !m || wishOwner(w) === m.dev || syncIsPlanner();
+	const ver = m && ((m.pending || {})[`wish:${w.id}`] || (m.known || {})[`wish:${w.id}`]);
+	const owner = w.dev || (ver && ver.d) || null;
+	if (!m) return !owner;
+	return (!!owner && owner === m.dev) || syncIsPlanner();
 }
 function syncSheet() {
 	const m = syncMeta() || {};
@@ -977,7 +984,7 @@ function syncSheet() {
 			: '';
 	return `<div data-sync-sheet><h3 class="spots-h">${icon('users')}${Z('全组同步', 'Group sync')}</h3>
       <p class="sync-state" data-sync-state role="status">${Cap(syncState())}</p>
-      <p class="small">${Z(`加的行程、跳过的站、往后推的时间、改过的航班时间${lists ? `和${lists}的勾选` : ''}，会出现在全组每个人的页面上。语言、主题、其他勾选只留在这台设备。`, `Added stops, skipped stops, pushed-back times and changed flight times${lists ? `, and ticks in ${lists},` : ''} show up on everyone’s page. Language, theme and other ticks stay on this one.`)}</p>
+      <p class="small">${Z(`加的行程、跳过的站、往后推的时间、改过的航班时间、想去清单加的地方${lists ? `和${lists}的勾选` : ''}，会出现在全组每个人的页面上。语言、主题、其他勾选只留在这台设备。`, `Added stops, skipped stops, pushed-back times, changed flight times and places added to the wishlist${lists ? `, and ticks in ${lists},` : ''} show up on everyone’s page. Language, theme and other ticks stay on this one.`)}</p>
       ${nameBox}${waitBox}
       ${lead ? `<p class="sync-role">${icon('check')}${Z('你是规划人：可以改、删任何人加的行程，也可以把别人设为规划人', 'You’re a planner: you can change or remove anyone’s stops, and make others planners')}</p>` : claimBox}
       <div class="links-row"><button type="button" class="go-btn sync-now" data-sync-now>${icon('sync')}${Z('现在同步', 'Sync now')}</button></div>
@@ -1123,12 +1130,15 @@ function syncGroupHTML(m, lead) {
 	const row = (dev, label) => {
 		const g = groups.find((x) => x.dev === dev) || { ids: [] };
 		const n = g.ids.length;
+		const wn = gwishAll().filter((w) => wishOwner(w) === dev).length;
 		const mine = dev === m.dev;
 		const planner = roles[dev] === 'planner';
 		const isBlocked = !!blocks[dev];
 		const sub = [
 			label.kit ? kitLabel(kits[dev]) : '',
 			n ? Z(`加了 ${n} 个行程`, `${n} added stop${n > 1 ? 's' : ''}`) : Z('没有加行程', 'no added stops'),
+			// the places it put on the group's wishlist, counted as its stops are (re-audit 2 L13)
+			wn ? Z(`想去清单 ${wn} 个`, `${wn} wishlist place${wn > 1 ? 's' : ''}`) : '',
 			last[dev] ? Z(`上次改动 ${syncAgo(last[dev])}`, `last change ${syncAgo(last[dev])}`) : '',
 		].filter(Boolean);
 		const acts = [

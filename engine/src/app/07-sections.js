@@ -138,7 +138,8 @@ function insuranceHTML() {
 		const line = [
 			esc(p.insurer),
 			p.plan && esc(L(p.plan)),
-			p.from && keepRanges(esc(p.to && p.to !== p.from ? Time.rangeLabel(p.from, p.to, lang) : dateLabel(p.from))),
+			// one date form for a week's cover and a day's (re-audit 2 L7)
+			p.from && keepRanges(esc(Time.rangeLabel(p.from, p.to || p.from, lang))),
 			p.who && esc(L(p.who)),
 		]
 			.filter(Boolean)
@@ -910,7 +911,7 @@ const ADD_CATS = [
 	['all', ['全部', 'All']],
 	['food', ['美食', 'Food']],
 	['drink', ['饮料', 'Drinks']],
-	['rest', ['歇脚', 'Rest']],
+	['rest', ['歇脚', 'Sit down']],
 	['wish', ['想去', 'Wishlist']],
 	['place', ['景点', 'Sights']],
 	['buy', ['购物', 'Shopping']],
@@ -967,7 +968,7 @@ function addPool() {
 const ADD_KIND = {
 	food: ['美食', 'Food'],
 	drink: ['饮料', 'Drinks'],
-	rest: ['歇脚', 'Rest'],
+	rest: ['歇脚', 'Sit down'],
 	wish: ['想去', 'Wishlist'],
 	place: ['景点', 'Sight'],
 	buy: ['购物', 'Shopping'],
@@ -1180,6 +1181,22 @@ function removeStops(list, ask) {
 }
 const noEditMsg = () => Z('只有加的人或规划人能改这个行程', 'Only the person who added it, or a planner, can change this stop');
 const noWishMsg = () => Z('只有加的人或规划人能移除这个地方', 'Only the person who added it, or a planner, can remove this place');
+/** put a place on the group's wishlist and say so: its id and its time read once (re-audit 2 H1: two reads of the
+ *  clock a millisecond apart gave the record an id it didn't carry, so it didn't fit and a null went in), and nothing
+ *  goes in when it still doesn't fit. Returns the place as kept, or null */
+function gwishAdd(v) {
+	const now = Date.now();
+	const id = `gw-${now.toString(36)}`;
+	const w = Sync.cleanWish(id, { ...v, id, at: now, ...addedBy() });
+	if (!w) {
+		toast(Z('没加上，再试一次', 'Not added: try again'));
+		return null;
+	}
+	gwishSet([...gwishAll(), w]);
+	closeDialog($('#placeSheet'));
+	gwishDone(w);
+	return w;
+}
 /** after a place went on the group's wishlist: the page drawn again, and a way to its row (its fold opens) */
 function gwishDone(w) {
 	const msg = Z(`已加到想去清单「${w.name}」`, `Added ${w.name} to the wishlist`) + (SYNC ? Z('（大家的页面都有）', ' · on everyone’s page') : '');

@@ -5,6 +5,9 @@
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import * as Money from '../../engine/src/core/money.mjs';
 import { curBtn, fillAll, openSections, overflow, show, tripAmounts } from '../support/page.mjs';
+// a figure converted for the switch; the shared cash's home value is there either way, beside the trip's notes (step 2
+// re-audit L6), so it isn't one
+const CONVERTED = '#app .cv:not(.cash-lines .cv)';
 import { STORE_KEY } from '../support/store-key.mjs';
 /* global TRIP -- the trip data, read inside the page */
 
@@ -24,16 +27,16 @@ test('the currency button shows every figure in the home currency and back, and 
 	await expect(btn).toHaveAccessibleName(new RegExp(`Show amounts in ${reEsc(cur.home)}`));
 	const before = await tripAmounts(page);
 	expect(before.length, 'the page shows figures in the trip currency').toBeGreaterThan(0);
-	await expect(page.locator('#app .cv')).toHaveCount(0);
+	await expect(page.locator(CONVERTED)).toHaveCount(0);
 
 	await btn.click();
 	await expect(btn, 'and now the way back').toHaveText(cur.sym);
 	await expect(btn).toHaveAccessibleName(new RegExp(`Show amounts in ${reEsc(cur.sym)}`));
-	await expect(page.locator('#app .cv').first()).toBeAttached();
+	await expect(page.locator(CONVERTED).first()).toBeAttached();
 	expect(await tripAmounts(page), 'every figure in the trip currency shows in the home currency').toEqual([]);
 	expect((await tripAmounts(page, true)).length, 'the originals stay beside or under them').toBeGreaterThan(0);
 	// a converted figure is the home currency at the trip's rate, and says it's rough
-	const cv = page.locator('#app .cv').first();
+	const cv = page.locator(CONVERTED).first();
 	const [a, b] = await cvNums(cv);
 	await expect(cv).toHaveText(Money.homeAmount(a, b, cur.rate, cur.home));
 	if (await page.locator('#app .total .amt').count())
@@ -47,7 +50,7 @@ test('the currency button shows every figure in the home currency and back, and 
 
 	await btn.click();
 	await expect(btn).toHaveText(cur.home);
-	await expect(page.locator('#app .cv')).toHaveCount(0);
+	await expect(page.locator(CONVERTED)).toHaveCount(0);
 	expect((await tripAmounts(page)).length, 'every figure back in the trip currency').toBe(before.length);
 });
 
@@ -70,7 +73,7 @@ test("the rate is one value in the budget and the Sections menu: figures follow 
 
 	// home currency first: so do the converted figures
 	await curBtn(page).click();
-	const cv = page.locator('#app .cv').first();
+	const cv = page.locator(CONVERTED).first();
 	const [c, d] = await cvNums(cv);
 	await expect(cv).toHaveText(Money.homeAmount(c, d, r1, cur.home));
 
@@ -90,7 +93,7 @@ test("the rate is one value in the budget and the Sections menu: figures follow 
 	// kept on this phone, in both fields
 	await page.reload();
 	await expect(page.locator('#rate')).toHaveValue(String(r2));
-	await expect(page.locator('#app .cv').first()).toHaveText(Money.homeAmount(c, d, r2, cur.home));
+	await expect(page.locator(CONVERTED).first()).toHaveText(Money.homeAmount(c, d, r2, cur.home));
 
 	// "use the trip's rate": the phone forgets its own, so a republished rate would reach it too
 	await openSections(page);
@@ -101,7 +104,7 @@ test("the rate is one value in the budget and the Sections menu: figures follow 
 	await expect(reset, 'nothing left to reset').toBeHidden();
 	await expect(page.locator('#toc-rate')).toHaveValue(String(cur.rate));
 	await expect(page.locator('#rate')).toHaveValue(String(cur.rate));
-	await expect(page.locator('#app .cv').first()).toHaveText(Money.homeAmount(c, d, cur.rate, cur.home));
+	await expect(page.locator(CONVERTED).first()).toHaveText(Money.homeAmount(c, d, cur.rate, cur.home));
 	expect(await page.evaluate((k) => localStorage.getItem(`${k}rate`), STORE_KEY)).toBeNull();
 });
 
@@ -130,7 +133,7 @@ test('the Sections menu makes the same choice as the header button, its pressed 
 	}
 	await side('trip').click();
 	await expect(curBtn(page)).toHaveText(cur.home);
-	await expect(page.locator('#app .cv')).toHaveCount(0);
+	await expect(page.locator(CONVERTED)).toHaveCount(0);
 });
 
 for (const lang of ['zh', 'en']) {

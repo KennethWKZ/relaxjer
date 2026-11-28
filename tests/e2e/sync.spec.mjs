@@ -457,6 +457,40 @@ test.describe('group sync', { tag: '@demo' }, () => {
 		await expect(ours(b.page).locator('> summary .fold-n'), 'back on every phone').toHaveText('1', { timeout: 15_000 });
 	});
 
+	// ADR-20261128-group-wishlist: a planner takes anyone's place off; the phone that added it sees it go, and why
+	test('a planner takes another phone’s place off the group’s wishlist, for everyone', async ({ page }) => {
+		const ours = (p) => p.locator('#wish details.wl-ours');
+		const openOurs = async (p) => {
+			await show(p, ours(p).locator('> summary'));
+			if (!(await ours(p).evaluate((d) => d.open))) await ours(p).locator('> summary').click();
+		};
+		await openSync(b.page);
+		await openSync(page);
+		await setName(page, 'Ana');
+		await setName(b.page, 'Lee');
+		await page.evaluate(() => (location.hash = '#wish'));
+		await page.locator('#wish [data-gwish-new]').click();
+		await sheet(page).locator('[data-gwish-name]').fill('Demo Ana Place');
+		await sheet(page).locator('[data-gwish-save]').click();
+		await expect(b.page.locator('#toast')).toContainText('Ana added Demo Ana Place to the wishlist', { timeout: 15_000 });
+
+		// Lee becomes a planner; the sheet counts Ana's place beside her stops
+		await claimPlanner(b.page);
+		await expect(sheet(b.page).locator('.sync-role')).toContainText('planner');
+		await expect(sheet(b.page).locator('.sync-row', { hasText: 'Ana' })).toContainText('1 wishlist place');
+		await sheet(b.page).locator('[data-close]').click();
+
+		// a planner may take it off: gone from both phones, and Ana's Recently removed says who
+		await b.page.evaluate(() => (location.hash = '#wish'));
+		await openOurs(b.page);
+		await ours(b.page).locator('.wl-row', { hasText: 'Demo Ana Place' }).click();
+		await sheet(b.page).locator('[data-gwish-del]').click();
+		await expect(ours(b.page)).toHaveCount(0);
+		await expect(ours(page), 'off the phone that added it').toHaveCount(0, { timeout: 15_000 });
+		await openSyncSheet(page);
+		await expect(sheet(page).locator('.sync-row', { hasText: 'Demo Ana Place' })).toContainText('removed by Lee');
+	});
+
 	// ADR-20261128-skip-planned-stops: skipping is open to every phone, not only planners and not only the one that skipped
 	test('anyone skips a planned stop: every phone folds it, Recently removed says who, and anyone puts it back', async ({ page }) => {
 		await openSync(b.page);

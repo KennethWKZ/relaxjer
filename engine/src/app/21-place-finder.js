@@ -211,8 +211,18 @@ const infoDate = () => (TRIP_DATES.includes(tpNow().date) ? tpNow().date : null)
 function hoursLine(info, date) {
 	const h = infoHours(info, date);
 	if (h.closed) return `<p class="warn">${icon('alert')}<span>${esc(date ? `${dateLabel(date)} ${Z('休息', 'closed')}` : h.text)}</span></p>`;
+	if (!h.text && !info.week) return '';
+	if (!date) {
+		// the whole week: one line when every day keeps the same hours, Google's seven lines behind a fold (Kenneth,
+		// 2026-11-28: outside the trip's dates a lone fold read as no hours)
+		const w0 = info.week && info.week.every((x) => x === info.week[0]) && info.week[0] !== 'closed' ? info.week[0] : null;
+		const lines = h.text.includes('\n') ? h.text.split('\n') : null;
+		const daily = w0
+			? `<p class="xsmall">${icon('clock')} <b>${Z('每天', 'Daily')}</b> ${keepRanges(esc(w0 === '24h' ? Z('24小时', '24 h') : w0.replace(/,/g, ', ')))}</p>`
+			: '';
+		if (daily || lines) return `${daily}${lines ? weekFold(lines) : ''}`;
+	}
 	if (!h.text) return '';
-	if (h.text.includes('\n')) return weekFold(h.text.split('\n'));
 	const when = date ? (date === tpNow().date ? Z('今天', 'Today') : dateLabel(date)) : '';
 	return `<p class="xsmall">${icon('clock')} ${when ? `<b>${esc(when)}</b> ` : ''}${keepRanges(esc(h.text))}</p>`;
 }

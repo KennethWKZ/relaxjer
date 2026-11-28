@@ -59,7 +59,7 @@ const MEAL_NAMES = {
 	supper: ['宵夜', 'Late-night'],
 	snack: ['小吃甜品', 'Snacks & sweets'],
 	drink: ['饮料', 'Drinks'],
-	rest: ['坐下歇脚', 'Sit & rest'],
+	rest: ['歇脚', 'Sit down'], // one name with the More tile that opens it (re-audit 2 L8)
 	wc: ['厕所', 'Toilets'],
 	refill: ['装水', 'Refill'], // near me only, on a trip with refill data (24-near-me.js)
 };
@@ -304,7 +304,17 @@ const gwishSet = (list) => store.set('gwish', list);
 /** the added stop a group wish already is, if any (the same Google place, or the same name): "on Day 3" */
 const gwishStop = (w) => mineAll().find((x) => (w.gpid && x.gpid === w.gpid) || x.name === w.name) || null;
 // a group place's hours in the shape infoHours reads: its words (a line, or Google's seven) and the week they say
-const gwishInfo = (w) => ({ ref: '', n: w.name, hours: w.hours || '', week: w.week || null, closed: [], gpid: w.gpid || null });
+const gwishInfo = (w) => ({
+	ref: '',
+	n: w.name,
+	hours: w.hours || '',
+	week: w.week || null,
+	closed: [],
+	gpid: w.gpid || null,
+	rating: w.rating || null,
+	reviews: w.reviews || null,
+	rsrc: w.rsrc || '',
+});
 /** with group sync, who put a stop in the plan: the name this phone gives in the Group sync sheet (shown on the row),
     and the phone itself (who may change it, ADR-20261002-sync-planners) */
 function addedBy() {
@@ -590,7 +600,7 @@ function spotsSheet(pk, rest, date) {
 		return `<li class="spot"><button type="button" class="spot-main" data-spot="${esc(x.id)}"><span class="spot-n">${esc(drinkName(x))}</span><span class="spot-m">${x.kind ? `<span class="spot-k">${esc(L(REST_KIND[x.kind]))}</span>` : ''}${distLabel(nearOf(x, pk) / 1000)} · ${Z(`走路约${Math.max(1, Math.round(walkMinM(nearOf(x, pk))))}分钟`, `~${Math.max(1, Math.round(walkMinM(nearOf(x, pk))))} min walk`)}${x.rating ? ` · ★${esc(x.rating)}` : ''}</span>${tip && !x.kind ? `<span class="spot-t">${x.brand ? Z('招牌：', 'Try: ') : ''}${esc(tip)}</span>` : ''}${hrs ? `<span class="spot-t">${icon('clock')} ${keepRanges(esc(hrs))}</span>` : ''}</button><span class="spot-a">${extI(gmDir(q, 'walking', undefined, x.gpid), Z('走路去', 'Walk there'), 'route')}</span></li>`;
 	};
 	const h = rest
-		? Z(`${placeTitle(pk)}附近 · 坐下歇脚`, `Sit & rest near ${placeTitle(pk)}`)
+		? Z(`${placeTitle(pk)}附近 · 歇脚`, `Sit down near ${placeTitle(pk)}`)
 		: Z(`${placeTitle(pk)}附近 · 饮料`, `Drinks near ${placeTitle(pk)}`);
 	const sub = rest
 		? Z('茶馆、甜品、咖啡馆：有位子坐，吹冷气歇一下。按距离排。', 'Teahouses, desserts, cafés: seats and AC. Nearest first.')
