@@ -173,7 +173,9 @@ function insuranceHTML() {
 const FC = window.FORECAST || null;
 // which forecast spot a day reads: the day's `forecastSpot`, else the trip's
 const FC_SPOT = Object.fromEntries(DAYS.filter((d) => d.forecastSpot).map((d) => [d.id, d.forecastSpot]));
-const fcIcon = (c) => (c >= 61 || (c >= 51 && c < 60) || c >= 80 ? 'umbrella' : c >= 2 ? 'cloud' : 'sun');
+// a forecast's mark: the same as the days' rows and the band draw (Sky.wordFor), snow as snow (step 3 re-audit M3: the
+// chart drew an umbrella for it)
+const fcIcon = (c) => Sky.wordFor(c, false).icon;
 /** a day's forecast ({ code, tmin, tmax, rain }), or null without one */
 function fcOf(d) {
 	return (d && FC && FC.days && FC.days[d.date] && FC.days[d.date][FC_SPOT[d.id] || TRIP.forecastSpot]) || null;
@@ -720,6 +722,12 @@ function leaveDeadline(x) {
    Change time, Remove) and the drinks and toilets near it, all in the text column. A clash with a fixed time, or a
    leaving time it already runs past, stays in sight under the line */
 function mineInfo(x) {
+	// the page's own place it came from (its ref; an older stop: the page's place of the same name where it is), then the
+	// group's wishlist, so its hours show (step 3 re-audit M5: a drink added from the page lost them)
+	const near = !x.ref && findPool().find((p) => !p.mine && p.name === x.name && p.lat != null && km(p, x) < 0.05 && pinRef(p));
+	const ref = x.ref || (near ? pinRef(near) : '');
+	const own = ref && /^[pfwds]:/.test(ref) ? placeInfo(ref) : null;
+	if (own) return own;
 	const w = gwishAll().find((y) => (x.gpid && y.gpid === x.gpid) || y.name === x.name);
 	return w ? gwishInfo(w) : { ref: '', n: x.name, hours: '', week: null, closed: [], gpid: x.gpid || null };
 }
@@ -744,9 +752,11 @@ function mineStopHTML(d, x, prevLL) {
 			? `<button type="button" class="ibtn" data-mine-edit="${esc(x.id)}">${ibtn('clock', Z('改时间', 'Change time'))}</button><button type="button" class="ibtn" data-mine-del="${esc(x.id)}">${ibtn('x', Z('删除', 'Remove'))}</button>`
 			: '',
 	].join('');
+	const info = mineInfo(x);
+	const addr = x.addr || info.addr || '';
 	const inner = [
-		x.addr ? `<p class="stop-note">${icon('pin')} ${esc(x.addr)}</p>` : '',
-		hoursLine(mineInfo(x), d.date),
+		addr ? `<p class="stop-note">${icon('pin')} ${esc(addr)}</p>` : '',
+		hoursLine(info, d.date),
 		prevLL
 			? `<p class="stop-note">${icon(wk > 20 ? 'car' : 'walk')} ${esc(wk > 20 ? Z(`从上一站 ${distLabel(k)}：计程车约${Math.round(taxiMin(k))}分钟，或搭${METRO[0]}`, `${distLabel(k)} from the stop before: taxi ~${Math.round(taxiMin(k))} min, or the ${METRO[1]}`) : Z(`从上一站 ${distLabel(k)} · 走路约${wk}分钟`, `${distLabel(k)} from the stop before · ~${wk} min walk`))}</p>`
 			: '',
@@ -755,7 +765,7 @@ function mineStopHTML(d, x, prevLL) {
 		nearDrinks(d, { place: x.id, t: x.t }),
 	].join('');
 	const sid = esc(x.id);
-	const name = `<span class="stop-name">${esc(x.name)}<span class="mine-tag">${who}</span></span>`;
+	const name = `<span class="stop-name"><span class="mine-tag">${who}</span>${esc(x.name)}</span>`;
 	return `<li class="stop mine" id="${sid}" data-s="${tMin(x.t)}"><div class="stop-t">${esc(x.t)}</div><div class="stop-knot"></div><div class="stop-b">
       <details class="stop-x" data-stop="${sid}"${stopIsOpen(x.id) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>
       ${cl ? `<p class="warn">${icon('alert')}${esc(Z(`接近固定行程：${L(cl.t)} ${L(cl.what).replace(/\*\*/g, '')}`, `Close to a fixed time: ${L(cl.t)} ${L(cl.what).replace(/\*\*/g, '')}`))}</p>` : ''}
@@ -810,6 +820,12 @@ function splitPanel(d, o, on) {
       ${links.length ? `<div class="links-row">${links.join('')}</div>` : ''}
     </div>`;
 }
+/** a plan's name on the split's switch: what's before its brackets, and what they hold under it, smaller ("Bus (demo
+ *  timetable)" is "Bus" over "demo timetable"; step 3 re-audit M4: two names wrapped to three lines each) */
+function segName(n) {
+	const m = /^(.+?)\s*[（(](.+)[）)]\s*$/.exec(n);
+	return m ? `<span class="seg-n">${esc(m[1])}</span><small class="seg-s">${esc(m[2])}</small>` : esc(n);
+}
 function splitHTML(d) {
 	const sp = d.split;
 	const cur = splitPick(d);
@@ -821,7 +837,7 @@ function splitHTML(d) {
       <details class="more split-card"><summary>${icon(sp.icon || 'bike')}<span class="split-h"><span class="split-name">${Z('路线与规则', 'Plans and rules')}</span><span class="split-sum" data-split-sum>${esc(splitLine(cur))}</span></span>${icon('chev', 'chev')}</summary>
         <div class="more-body stack">
           ${sp.go ? `<div class="decide">${sp.go.map(optRow).join('')}</div>` : ''}
-          ${opts.length > 1 ? `<div class="seg split-seg" role="group" aria-label="${Z('选一个', 'Pick one')}">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" data-split-pick="${d.id}|${esc(o.id)}">${esc(L(o.name))}</button>`).join('')}</div>` : ''}
+          ${opts.length > 1 ? `<div class="seg split-seg" role="group" aria-label="${Z('选一个', 'Pick one')}">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" data-split-pick="${d.id}|${esc(o.id)}">${segName(L(o.name))}</button>`).join('')}</div>` : ''}
           ${opts.map((o) => splitPanel(d, o, o === cur)).join('')}
           ${(sp.lists || []).map((g) => `<p class="tail-sub">${fmt(g.h)}</p>${list(g.list)}`).join('')}
           ${sp.note ? `<p class="note">${fmt(sp.note)}</p>` : ''}
@@ -1485,8 +1501,11 @@ function dayFacts(d, sky) {
 			);
 	}
 	const b = d.blocks.find((x) => x.type === 'budget');
+	// a day with rows for part of the group: a share for each part (dayParts); else one number each
+	const parts = dayParts(b);
 	const span = b ? [b.min, b.max] : d.budgetChip ? numsIn(L(d.budgetChip)) : null;
-	if (span) out.push(`<span class="lf">${icon('money')}<span>${eachOne(span[0], span[1], b && b.est)}</span></span>`);
+	if (parts) out.push(`<span class="lf lf-parts">${icon('money')}${partShares(parts, b.est)}</span>`);
+	else if (span) out.push(`<span class="lf">${icon('money')}<span>${eachOne(span[0], span[1], b && b.est)}</span></span>`);
 	const f = !sky && fcOf(d);
 	if (f) out.push(`<span class="lf">${icon(fcIcon(f.code))}<span>${f.tmin}–${f.tmax}°</span></span>`);
 	const rain = d.blocks.find((x) => x.type === 'rain');
@@ -1583,7 +1602,7 @@ function secDay(d, today) {
 			? `<details class="stop-x" data-stop="${sid}"${stopIsOpen(sid) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>`
 			: `<div class="stop-sum">${name}</div>`;
 		const knot = it.fixed ? '' : `<span class="knot-ic" aria-hidden="true">${icon(stopIcon(d, it))}</span>`;
-		return `<li class="${cls}${it._sh ? ' shifted' : ''}${more ? ' has-more' : ''}" id="${sid}" ${pt.s != null ? `data-s="${pt.s}"` : ''}><div class="stop-t">${tStart(t) === t ? esc(t) : `<span aria-hidden="true">${esc(tStart(t))}</span><span class="sr-only">${esc(t)}</span>`}${it._sh ? `<span class="t-was">${esc(Z(`原 ${tStart(L(it._base))}`, `was ${tStart(L(it._base))}`))}</span>` : ''}</div><div class="stop-knot">${knot}</div><div class="stop-b">
+		return `<li class="${cls}${it._sh ? ' shifted' : ''}${more ? ' has-more' : ''}" id="${sid}" ${pt.s != null ? `data-s="${pt.s}"` : ''}><div class="stop-t${/^[~≈约]/.test(tStart(t)) ? ' is-approx' : ''}">${tStart(t) === t ? esc(t) : `<span aria-hidden="true">${esc(tStart(t))}</span><span class="sr-only">${esc(t)}</span>`}${it._sh ? `<span class="t-was">${esc(Z(`原 ${tStart(L(it._base))}`, `was ${tStart(L(it._base))}`))}</span>` : ''}</div><div class="stop-knot">${knot}</div><div class="stop-b">
         ${head}
         ${it._clash ? `<p class="warn stop-clash">${icon('alert')}<span>${esc(Z(`推迟后会撞到 ${L(it._clash.t)}「${stopName(it._clash)}」：这一项缩短或跳过`, `Now runs into the fixed ${L(it._clash.t)} ${stopName(it._clash)}: shorten or skip this`))}</span>${canSkip(d, it) ? `<button type="button" class="mlink" data-skip="${d.id}|${i}">${icon('skip')}<span>${Z('跳过', 'Skip')}</span></button>` : ''}</p>` : ''}
         ${skipShutHTML(d, it, i, isToday)}
@@ -1802,12 +1821,18 @@ function airportBars() {
 			const l = (hv(m.min) / maxv) * 100,
 				w = Math.max(((hv(m.max) - hv(m.min)) / maxv) * 100, 1.2);
 			const pick = m.pick ? `<small class="bar-pick">${icon('check')}${Z('建议', 'Pick')}</small>` : '';
-			return `<div class="bar-row2${m.pick ? ' is-pick' : ''}"><span class="bar-lab">${esc(L(m.short))}${pick}<small>${Z('每人', 'each')} ${eachText(m.min, m.max)}</small></span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${l}%;width:${w}%;--c:${m.pick ? 'var(--ink)' : 'var(--ink-3)'}"></div><span class="bar-val" style="${l + w > 70 ? `right:calc(${100 - l}% + 6px)` : `left:calc(${l + w}% + 6px)`}">${money(m.min, m.max)}</span></div></div>`;
+			// a converted share is rough, and says so (step 3 re-audit L5)
+			return `<div class="bar-row2${m.pick ? ' is-pick' : ''}"><span class="bar-lab">${esc(L(m.short))}${pick}<small>${Z('每人', 'each')} ${homeFirst ? '≈\u00a0' : ''}${eachText(m.min, m.max)}</small></span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${l}%;width:${w}%;--c:${m.pick ? 'var(--ink)' : 'var(--ink-3)'}"></div><span class="bar-val" style="${l + w > 70 ? `right:calc(${100 - l}% + 6px)` : `left:calc(${l + w}% + 6px)`}">${money(m.min, m.max)}</span></div></div>`;
 		})
 		.join('')}</div>
       ${axisHTML(ax)}`;
 }
 
+/** a fact that only says one way's share each, which the chart under it says too (the fare: step 3 re-audit L5) */
+function airChartSays(A, f) {
+	const n = numsIn(L(f.v));
+	return !!n && A.methods.some((m) => Math.abs(each(m.min) - n[0]) < 1 && Math.abs(each(m.max) - n[1]) < 1);
+}
 function secAirport() {
 	const A = AIRPORT;
 	// the airport's terminals (place ids + codes, the first is where we land and leave) and the hotel
@@ -1815,7 +1840,10 @@ function secAirport() {
 	return `<section class="sec" id="airport" data-sec="airport">
       <h2 class="sec-title">${icon('train')}${Z('机场交通', 'Airport transfer')}</h2>
       <p class="sec-lede">${fmt(A.lede)}</p>
-      <dl class="facts">${A.facts.map((f) => `<div class="fact"><dt>${esc(L(f.k))}</dt><dd>${fmt(f.v)}</dd></div>`).join('')}</dl>
+      <dl class="facts">${A.facts
+				.filter((f) => !airChartSays(A, f))
+				.map((f) => `<div class="fact"><dt>${esc(L(f.k))}</dt><dd>${fmt(f.v)}</dd></div>`)
+				.join('')}</dl>
       <h3 class="sub">${icon('money')}${Z(`Day 1 到酒店：${GROUP[0]}总价，便宜的在前`, `Day 1 to the hotel: total ${GROUP[1]}, cheapest first`)}</h3>
       <div id="airport-bars">${airportBars()}</div>
       ${airportParts(A, TERM)}

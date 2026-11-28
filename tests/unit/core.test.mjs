@@ -16,6 +16,15 @@ import * as Tax from '../../engine/src/core/tax.mjs';
 import * as Drives from '../../engine/src/core/drives.mjs';
 import * as Opening from '../../engine/src/core/opening.mjs';
 import * as Reach from '../../engine/src/core/reach.mjs';
+import * as Chart from '../../engine/src/core/chart.mjs';
+
+test('Chart: an axis keeps its top near the largest bar, in round steps', () => {
+	assert.deepEqual(Chart.axis(460), { top: 600, marks: [0, 150, 300, 450, 600] }, 'RM 460: not an axis to 800');
+	assert.deepEqual(Chart.axis(3600), { top: 4000, marks: [0, 1000, 2000, 3000, 4000] });
+	assert.deepEqual(Chart.axis(1300), { top: 1600, marks: [0, 400, 800, 1200, 1600] });
+	assert.equal(Chart.axis(0).top > 0, true, 'nothing to show still draws an axis');
+	for (const m of [7, 95, 460, 999, 2400, 57900]) assert.ok(Chart.axis(m).top >= m && Chart.axis(m).top <= m * 1.6, `${m}`);
+});
 
 test('Time: clock parsing and formatting', () => {
 	assert.equal(Time.clockMinutes('09:05'), 545);
@@ -71,6 +80,17 @@ test('Money: a budget row for part of the group, read from its label', () => {
 	assert.equal(Money.forPart(['温泉（两人）', 'Onsen (two of us)'], 6), 2);
 	assert.equal(Money.forPart(['机票（来回）', 'Flights, return'], 6), 0);
 	assert.equal(Money.forPart(['门票', 'Tickets for 5'], 5), 0, 'the whole group is not a part of it');
+	// a span or a seat count isn't part of the group (step 3 re-audit M2)
+	assert.equal(Money.forPart('Parking for 2 hours', 6), 0, 'hours');
+	assert.equal(Money.forPart('Charter for 3 days', 6), 0, 'days');
+	assert.equal(Money.forPart('包车（12人座）', 6), 0, 'a 12-seater');
+	assert.equal(Money.forPart('十二人', 6), 0, 'twelve, not two');
+	// still part of the group
+	assert.equal(Money.forPart('滑雪课（四人）', 6), 4);
+	assert.equal(Money.forPart('Lesson for 4', 6), 4);
+	assert.equal(Money.forPart('Lesson for 4 people', 6), 4);
+	assert.equal(Money.forPart('Onsen (four of us)', 6), 4);
+	assert.equal(Money.forPart('温泉（4人）', 6), 4);
 });
 
 test("Plan: a day's one-line name falls back to the first place of its route and how many", () => {

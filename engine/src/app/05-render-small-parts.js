@@ -278,7 +278,7 @@ function nearDrinks(d, it) {
 	if (!dr && !rs && !wcB && !rfB) return '';
 	const btn = (rest, c) =>
 		c
-			? `<button type="button" class="near-pill${rest ? ' is-rest' : ''}" data-spots="${esc(it.place)}|${rest ? 'rest' : 'drink'}|${d.date}">${icon(rest ? 'coffee' : 'boba')}<span>${rest ? Z('歇脚', 'Rest') : Z('饮料', 'Drinks')}</span><b>${c}</b></button>`
+			? `<button type="button" class="near-pill${rest ? ' is-rest' : ''}" data-spots="${esc(it.place)}|${rest ? 'rest' : 'drink'}|${d.date}">${icon(rest ? 'coffee' : 'boba')}<span>${rest ? Z('歇脚', 'Sit down') : Z('饮料', 'Drinks')}</span><b>${c}</b></button>`
 			: '';
 	return `<div class="stop-drink">${btn(false, dr)}${btn(true, rs)}${wcB}${rfB}</div>`;
 }
@@ -538,18 +538,29 @@ function driveStopsAt(d) {
 	});
 	return out;
 }
-const nbsp = (t) => t.replace(/ /g, '\u00a0'); // "1 h 14 min" kept on one line
-/** one rest stop as a row: its kind, its name, how far in, its hours that day, and the way there */
+// a rest stop's minutes in, short enough to leave its km in sight in a phone's stop column: 1小时14分, 1h 14m (an
+// unbreakable space)
+const durShort = (m) => {
+	const h = Math.floor(m / 60);
+	const r = m % 60;
+	return h ? Z(`${h}小时${r ? `${r}分` : ''}`, `${h}h${r ? `\u00a0${r}m` : ''}`) : Z(`${r}分钟`, `${r}\u00a0min`);
+};
+/** one rest stop as a compact row (step 3 re-audit M4: in a stop's text column on a phone a row ran to five lines): its
+ *  kind's icon, its name on one line, then its kind, how long and how far in on one, then its hours that day, and the way
+ *  there */
 function driveStopRow(s) {
 	const k = DRIVE_KIND[s.kind] || DRIVE_KIND.store;
+	const km = s.km >= 100 ? Math.round(s.km) : s.km; // 133 km in, not 132.6: a phone's column keeps it whole
 	const when = s.h24
 		? `<span class="drv-24">${Z('24 小时', 'Open 24 h')}</span>`
 		: s.shut
-			? `<span class="spot-t">${Z('当天休息', 'Closed that day')}</span>`
+			? `<span class="spot-t drv-shut">${Z('当天休息', 'Closed that day')}</span>`
 			: s.hours
-				? `<span class="spot-t">${icon('clock')} ${keepRanges(esc(Z(`当天 ${s.hours}`, `That day ${s.hours}`)))}</span>`
+				? `<span class="spot-t">${keepRanges(esc(Z(`当天 ${s.hours}`, `That day ${s.hours}`)))}</span>`
 				: '';
-	return `<li class="spot drv-stop" data-min="${+s.min}"><span class="drv-ic" aria-hidden="true">${icon(k[2])}</span><div class="spot-main"><span class="spot-n">${escText(s.name)}<span class="drv-flag"></span></span><span class="spot-m"><span class="spot-k drv-k">${Z(k[0], k[1])}</span>${esc(Z(`出发后约 ${nbsp(durText(s.min))} · ${s.km}\u00a0km`, `≈ ${nbsp(durText(s.min))} · ${s.km}\u00a0km in`))}</span>${when}</div><span class="spot-a">${extI(gmDir(`${s.lat},${s.lng}`, 'driving'), Z('导航', 'Directions'), 'route')}</span></li>`;
+	// the whole row is the way there (driving directions in the phone's maps app), its route mark at the end: no separate
+	// button takes the column's width on a phone
+	return `<li class="spot drv-stop" data-min="${+s.min}"><a class="drv-a" href="${esc(gmDir(`${s.lat},${s.lng}`, 'driving'))}" target="_blank" rel="noopener"><span class="drv-ic" aria-hidden="true">${icon(k[2])}</span><span class="spot-main"><span class="spot-n" title="${esc(s.name)}"><span class="drv-nm">${escText(s.name)}</span><span class="drv-flag"></span></span><span class="spot-m"><span class="drv-k">${Z(k[0], k[1])}</span><span class="drv-sep"> · </span>${esc(Z(`${durShort(s.min)} · ${km}\u00a0km`, `≈ ${durShort(s.min)} · ${km}\u00a0km in`))}</span>${when}</span><span class="drv-go">${icon('route')}<span class="sr-only">${Z('导航', 'Directions')}</span></span></a></li>`;
 }
 /** a row's long drives, each folded to "N stops on the way": what the fold lists, and when the drive sets off, so the
  *  page can mark the next one on the day */
@@ -573,7 +584,7 @@ function driveStopsFold(d, sid, list) {
 			const note = `<p class="xsmall muted">${Z('只是参考，不在行程里：想停就停。', 'For reference, not part of the plan: stop when you need to.')}${isDay && dep != null ? Z('「下一个」按出发后的时间估，不看定位；路上慢的话可能还没到。', ' “Next” is guessed from the time since setting off, not your location; on a slow road you may not be there yet.') : ''}</p>`;
 			const credit = `<p class="xsmall muted">${Z('资料：', 'Data: ')}${esc(DRIVE_STOPS.src || 'Google Maps')}${DRIVE_STOPS.checked ? Z(` · ${Time.shortDate(DRIVE_STOPS.checked, 'zh')} 核对`, ` · checked ${Time.shortDate(DRIVE_STOPS.checked, 'en')}`) : ''}</p>`;
 			const timed = isDay && dep != null ? ` data-drv-dep="${dep}" data-drv-len="${+e.min}"` : '';
-			return `<div class="stop-near stop-dstops"${timed}><button type="button" class="sn-tog" data-opts="${key}" aria-expanded="${open}" aria-controls="${key}">${icon('car')}<span class="sn-h">${Z(`沿途休息 · ${n} 个`, `${n} stop${n > 1 ? 's' : ''} on the way`)}${all24.length ? `<small>${Z(` · ${all24.length} 个 24 小时`, ` · ${all24.length} open 24 h`)}</small>` : ''}</span>${icon('chev', 'chev')}</button><div class="sn-list drv-list" id="${key}"${open ? '' : ' hidden'}>${head}${cold}<ol class="spots drv-stops">${e.stops.map(driveStopRow).join('')}</ol>${note}${credit}</div></div>`;
+			return `<div class="stop-near stop-dstops"${timed}><button type="button" class="sn-tog" data-opts="${key}" aria-expanded="${open}" aria-controls="${key}">${icon('car')}<span class="sn-h">${Z(`沿途休息 · ${n} 个`, `${n} stop${n > 1 ? 's' : ''} on the way`)}${all24.length ? `<small class="drv-24n"><span class="drv-sep"> · </span>${Z(`${all24.length} 个 24 小时`, `${all24.length} open 24 h`)}</small>` : ''}</span>${icon('chev', 'chev')}</button><div class="sn-list drv-list" id="${key}"${open ? '' : ' hidden'}>${head}${cold}<ol class="spots drv-stops">${e.stops.map(driveStopRow).join('')}</ol>${note}${credit}</div></div>`;
 		})
 		.join('');
 }

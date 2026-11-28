@@ -258,7 +258,12 @@ test('no part’s sheet repeats its head as a heading, and a summary over it onl
 	const views = await page.evaluate(() =>
 		['top', ...DAYS.map((d) => d.id), 'airport', 'entry', 'budget'].filter((id) => document.getElementById(id)),
 	);
-	const norm = (t) => t.replace(/\s+/g, ' ').trim();
+	// words in brackets aside: "Day 3 spend (estimate)" under a head "Day 3 spend" says the name twice too (step 3 re-audit L9)
+	const norm = (t) =>
+		t
+			.replace(/\s*[（(][^）)]*[）)]/g, '')
+			.replace(/\s+/g, ' ')
+			.trim();
 	let opened = 0;
 	for (const v of views) {
 		await goToView(page, v);

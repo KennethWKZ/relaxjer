@@ -150,10 +150,15 @@ drive times don't apply: an option has no schedule. The whole-minutes element wo
 | `decide`      | options A / B to pick on the day, each with its cost and rule, and its own place and site links | `opts: [{ k, mark, name, cost, when, list, place, site, route }]`, `pick`              |
 | `weather`     | go / wait / stop rows for a weather-dependent plan                                              | `opts: [{ k: 'go' \| 'wait' \| 'stop', name, list, body }]` (an old `flow` is ignored) |
 | `wear`        | what to wear and bring                                                                          | `main`, `bring`, `note`                                                                |
-| `budget`      | the day's costs, each with its share, and a total                                               | `rows: [[[zh, en], amount, …]]`, `total`, `min`, `max`, `est`, `note`                  |
+| `budget`      | the day's costs, each with its share, and a total                                               | `rows: [[[zh, en], amount, tag?, part?]]`, `total`, `min`, `max`, `est`, `note`        |
 | `rain`        | the rain plan                                                                                   | `list`, or `groups: [{ h, list }]`                                                     |
 | `checklist`   | ticks kept on the phone                                                                         | `id`, `items: [[zh, en], …]`                                                           |
 | `groups`      | two side-by-side lists                                                                          | `groups: [{ h, list }]`, `note`                                                        |
+
+A day's `budget` row for part of the group says so in its label ("滑雪课（四人）", "Ski lesson (four of us)", "… for 4"); its
+optional fourth item names that part for the day's shares, `[zh, en]` as the page reads it ("4 人滑雪", "4 skiing"):
+`[['滑雪课（四人）', 'Ski lesson (four of us)'], ['¥19,500–25,500 / 四人', '¥19,500–25,500 for 4'], 'ticket', ['滑雪', 'skiing']]`.
+Without it the page names the part by its label.
 
 Days can be any number, ids `d1`…`dN` in order. The engine reads each day's role from the data (`Plan.dayRoles`):
 the first day is the arrival; the day the group leaves for the airport is the evening before an after-midnight

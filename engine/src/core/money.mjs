@@ -205,12 +205,15 @@ export function homeText(min, max, rate, home) {
  * they're for.
  */
 const EN_N = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+// "for 2" counts people, not "for 2 hours" or "for 3 days" (step 3 re-audit M2: a parking row read as two of the group)
+const EN_SPAN = String.raw`\s*(?:hours?|hrs?|h\b|minutes?|mins?|days?|nights?|weeks?|months?|times?|stops?|km|kg|bags?|cars?|seats?)`;
 export function forPart(label, pax) {
 	const t = (Array.isArray(label) ? label.join(' ') : String(label || '')).toLowerCase();
 	for (let n = 1; n < pax; n++) {
-		const zh = [CN[n], n === 2 ? '两' : null, String(n)].filter(Boolean).map((x) => `${x}人`);
-		if (zh.some((w) => t.includes(w))) return n;
-		if (new RegExp(`\\b(?:for ${n}|${EN_N[n]} of us|${n} of us)\\b`).test(t)) return n;
+		// 四人, 两人, 4人; not the 2 in 12人, 十二人 or 二十人, and not a car's seats (12人座)
+		const zh = [CN[n], n === 2 ? '两' : null, String(n)].filter(Boolean).join('|');
+		if (new RegExp(`(?<![\\d零一二两三四五六七八九十百])(?:${zh})人(?!座)`).test(t)) return n;
+		if (new RegExp(`\\b(?:for ${n}(?!${EN_SPAN})|${EN_N[n]} of us|${n} of us)\\b`).test(t)) return n;
 	}
 	return 0;
 }

@@ -50,6 +50,12 @@ test('Sync: a record from another phone is checked like a share link', () => {
 	assert.equal(Sync.cleanRecord('stop:mine-b', stop('mine-b', { lat: 'north' })), undefined);
 	assert.equal(Sync.cleanRecord('stop:mine-b', stop('mine-b', { t: 'soon' })), undefined);
 	assert.equal(Sync.cleanRecord('stop:mine-b', null), null, 'removed');
+	// the page's place it came from travels too, so every phone reads its hours (step 3 re-audit M5); a Google result's
+	// or anything else isn't kept
+	assert.equal(Sync.cleanRecord('stop:mine-b', stop('mine-b', { ref: 'd:rs-1' })).ref, 'd:rs-1');
+	assert.equal(Sync.cleanRecord('stop:mine-b', stop('mine-b', { ref: 'w:w-tea:0' })).ref, 'w:w-tea:0');
+	assert.equal('ref' in Sync.cleanRecord('stop:mine-b', stop('mine-b', { ref: 'g:ChIJ' })), false);
+	assert.equal('ref' in Sync.cleanRecord('stop:mine-b', stop('mine-b', { ref: 'p:<script>' })), false);
 	// who added it travels with the stop, cut like a name; anything that isn't a name is dropped
 	assert.equal(Sync.cleanRecord('stop:mine-b', stop('mine-b', { by: ` ${'K'.repeat(40)} ` })).by, 'K'.repeat(24));
 	assert.equal('by' in Sync.cleanRecord('stop:mine-b', stop('mine-b', { by: { n: 'x' } })), false);

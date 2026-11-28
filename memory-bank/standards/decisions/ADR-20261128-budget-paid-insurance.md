@@ -157,3 +157,19 @@ us)") shows each share among those it's for ("each of 4"), not the whole group (
 airport's ways run cheapest first, each with each person's share, the recommended one marked in words beside its
 darker bar. The Weather view draws each day's low and high on one scale with its chance of rain, and says "No forecast
 yet" for a day outside the forecast.
+
+## Amendment 2026-11-29
+
+Step 3 re-audit (M1, M2, L4, L5). A day whose spend rows are partly for part of the group (a lesson for four, a bus
+for two) no longer says one "each" for its whole total, which divided every row by the whole group. Its total, its
+tile, the day's card and Copy for chat give one share per part, in Kenneth's form: "4 skiing ≈ ¥8.5–11.4k each · 2 at
+the onsen ≈ ¥4.9–6.2k each" (zh 「4 人滑雪 每人约 ¥8.5–11.4k · 2 人泡汤 每人约 ¥4.9–6.2k」). A part's share is the rows
+everyone shares split by the whole group, plus its own rows split by its people; anyone in no part shows as "the other
+N" (其余 N 人) with the shared rows only. A part is named by the row's optional fourth item, a part word `[zh, en]`,
+else by its label without who it's for and a cost word. Figures of 10,000 and up read in thousands, a range stays a
+range, and a phone's line wraps only between parts (`dayParts`, `partShares`). Days without part rows keep one figure
+each. `Money.forPart` reads people, not a span or a seat count: "for 2 hours", "for 3 days" and "12人座"
+are not part of the group; "四人", "for 4" and "four of us" are. The transit card's top-up reads in the trip's own
+currency first, its home value after it, as the shared cash does. The airport's chart says "≈" on a converted share
+each, drops a fact that only repeats a way's share each, and its axis takes round steps between one and two and past
+three too (`Chart.axis`), so its top sits near the largest bar.

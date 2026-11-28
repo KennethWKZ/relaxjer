@@ -81,6 +81,79 @@ const fmt = (x, orig = true) =>
 	);
 const eachLine = (min, max) =>
 	`<span class="each">${Z('每人约', 'Each ≈')} <b>${eachText(min, max)}</b> <span class="rm-i" data-rm="${each(min)},${each(max)}">${rmText(each(min), each(max))}</span></span>`;
+/* a day's spend when some of its rows are for part of the group (Kenneth, step 3 re-audit M1): one share per part,
+   "4 skiing ≈ ¥8.5–11.4k each · 2 at the onsen ≈ ¥4.9–6.2k each". Each part pays the rows everyone shares, split by the
+   whole group, and its own rows, split by its people; the rest of the group, when the parts don't add up to it, the
+   shared rows only. A part is named by its row's `part` word ([zh, en], the day budget row's fourth item), else by its
+   label without its "(four of us)" and a cost word (滑雪课 → 滑雪). null for a day whose rows are all for everyone */
+function dayParts(b) {
+	if (!b || !Array.isArray(b.rows)) return null;
+	let lo = 0;
+	let hi = 0;
+	const parts = new Map();
+	for (const r of b.rows) {
+		const n = numsIn(r[2] === 'airportMrt' && AIRPORT.mrtFare ? AIRPORT.mrtFare : L(r[1]));
+		const k = Money.forPart(r[0], PAX);
+		if (!k) {
+			if (n) {
+				lo += n[0];
+				hi += n[1];
+			}
+			continue;
+		}
+		const p = parts.get(k) || { n: k, lo: 0, hi: 0, word: null, label: r[0] };
+		if (n) {
+			p.lo += n[0];
+			p.hi += n[1];
+		}
+		if (!p.word && Array.isArray(r[3])) p.word = r[3];
+		parts.set(k, p);
+	}
+	if (!parts.size) return null;
+	const out = [...parts.values()]
+		.sort((x, y) => y.n - x.n)
+		.map((p) => ({ n: p.n, word: p.word, label: p.label, lo: lo / PAX + p.lo / p.n, hi: hi / PAX + p.hi / p.n }));
+	const left = PAX - out.reduce((t, p) => t + p.n, 0);
+	if (left > 0) out.push({ n: left, rest: true, lo: lo / PAX, hi: hi / PAX });
+	return out;
+}
+// a part's word from its row's label: without who it's for and without a cost word (lesson, ticket, fee, bus to the)
+function partWord(label) {
+	const z = plainText(L0(label, String(label || '')))
+		.replace(/[（(][^）)]*[）)]/g, '')
+		.trim();
+	const e = plainText(L1(label, String(label || '')))
+		.replace(/[（(][^）)]*[）)]/g, '')
+		.trim();
+	return [z.replace(/(课程|课|门票|票|费用|费|车费|巴士|大巴|租金)$/, '') || z, `for the ${e.charAt(0).toLowerCase()}${e.slice(1)}`];
+}
+/** each part's share as the page reads amounts: the trip's currency, in thousands ("¥8.5–11.4k") when the day's figures
+ *  run to 10,000 and up, or the home currency (converted, so the figure follows the rate). plain: as text in the trip's
+ *  currency (Copy for chat) */
+function partShareTexts(parts, plain = false) {
+	const home = homeFirst && !plain;
+	const k = !home && Math.max(...parts.map((p) => p.hi)) >= 1e4;
+	const kf = (v) => String(+(v / 1000).toFixed(1));
+	const fig = (lo, hi) => {
+		if (home) return cvSpan(Money.share(lo, 1), Money.share(hi, 1));
+		const a = k ? kf(lo) : num(Money.share(lo, 1));
+		const b = k ? kf(hi) : num(Money.share(hi, 1));
+		return `${plain ? CUR.sym : esc(CUR.sym)}${a === b ? a : `${a}–${b}`}${k ? 'k' : ''}`;
+	};
+	const e = (t) => (plain ? t : esc(t));
+	return parts.map((p) => {
+		const w = p.word || partWord(p.label);
+		const f = fig(p.lo, p.hi);
+		return p.rest
+			? Z(`其余 ${p.n} 人 每人约 ${f}`, `the other ${p.n} ≈ ${f} each`)
+			: Z(`${p.n} 人${e(L0(w))} 每人约 ${f}`, `${p.n} ${e(L1(w))} ≈ ${f} each`);
+	});
+}
+// a phone's line may wrap between parts, at the " · ", never inside one
+const partShares = (parts, est = false) =>
+	`<span class="part-shares">${partShareTexts(parts)
+		.map((t) => `<span class="pshare">${t}</span>`)
+		.join('<span class="pshare-sep"> · </span>')}${est ? Z('（估）', ' (est.)') : ''}</span>`;
 const ddEach = (v, label) => {
 	const n = numsIn(v);
 	if (!n || n[1] < 100) return '';

@@ -66,6 +66,8 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   the week, a day's card and its stops stay open, one line each; lists fold under a big heading with their count, and
   single parts are tiles (an icon over its word) that open their sheets. Words stay under every icon. A cost on the
   glance layer is one number, each person's share, marked "about"; the range and the group's figure are in the sheet.
+  A row for part of the group is never divided by everyone: a day with one gives a share for each part ("4 skiing ≈
+  ¥8.5–11.4k each · 2 at the onsen ≈ ¥4.9–6.2k each"), its line wrapping only between parts.
   A day reads the same on every list: a short name, the seal on a day with a fixed time, the forecast while it has one.
   A hint the page repeats (the location ask, Install) shows in full once, then one row, and its ✕ is for good; the
   feature stays in More's settings. A checklist item is one line, its note behind a tap and its tick a target of its

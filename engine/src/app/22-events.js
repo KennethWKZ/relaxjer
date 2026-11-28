@@ -489,7 +489,10 @@ document.addEventListener('click', (e) => {
 		if (x) {
 			x.day = day;
 			x.t = tm;
-		} else
+		} else {
+			// a place of the page's own keeps its ref, so the stop shows its hours and address (step 3 re-audit M5)
+			const ref = /^[pfwds]:/.test(addItem.ref || '') ? addItem.ref : '';
+			const info = ref ? placeInfo(ref) : null;
 			list.push({
 				id: `mine-${Date.now().toString(36)}`,
 				day,
@@ -499,9 +502,11 @@ document.addEventListener('click', (e) => {
 				lng: addItem.lng,
 				gpid: addItem.gpid,
 				q: addItem.q,
-				addr: addItem.addr,
+				addr: addItem.addr || (info && info.addr) || '',
+				...(ref ? { ref } : {}),
 				...addedBy(),
 			});
+		}
 		mineSet(list);
 		closeDialog($('#placeSheet'));
 		const sid = x ? x.id : list[list.length - 1].id;

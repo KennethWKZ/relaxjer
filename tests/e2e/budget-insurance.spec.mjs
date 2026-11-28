@@ -214,6 +214,46 @@ test('a day’s spend rows share each figure among those it’s for: the whole g
 	}
 });
 
+// step 3 re-audit M1 (Kenneth's format): a day whose rows are partly for part of the group (Sapporo's Day 3: a lesson
+// for four, a bus to the onsen for two) shows one share per part: the rows everyone shares split by six, and the part's
+// own rows by its people. Never one "each" for the whole day
+test.describe('the Sapporo demo’s split day', { tag: '@demo' }, () => {
+	test.skip(!!(process.env.TRIP_DIR || process.env.LEGACY_ENGINE_DIR), 'the Sapporo demo, on this engine');
+	test.use({ tripNow: null });
+
+	// the taxis and the meals (¥22,000–30,000) by six, plus ¥19,500–25,500 by four, or ¥2,400 by two
+	const SKI = '4 skiing ≈ ¥8.5–11.4k each';
+	const ONSEN = '2 at the onsen ≈ ¥4.9–6.2k each';
+
+	test('its total and its card show a share for each part, and its line wraps only between parts', async ({ page }) => {
+		await page.goto('/trip-demo-sapporo.html#d3');
+		await expect(page.locator('#app [data-sec]').first()).toBeAttached();
+		const t = await page.evaluate(() => {
+			const d = DAYS.find((x) => x.id === 'd3'); // eslint-disable-line no-undef
+			const i = d.blocks.findIndex((b) => b.type === 'budget');
+			return { part: `d3-p-b${i}`, rows: d.blocks[i].rows, pax: TRIP.pax };
+		});
+		expect(t.rows.filter((r) => forPart(r[0], t.pax)).length, 'rows for part of the group').toBe(2);
+		const card = page.locator('#d3 .l-facts .part-shares');
+		await expect(card.locator('.pshare')).toHaveText([SKI, ONSEN]);
+		await expect(card).toContainText('(est.)');
+		// each part keeps to one line
+		for (const p of await card.locator('.pshare').all()) {
+			const r = await p.evaluate((e) => ({ h: e.getBoundingClientRect().height, fs: parseFloat(getComputedStyle(e).fontSize) }));
+			expect(r.h, 'a part never wraps inside').toBeLessThan(r.fs * 2);
+		}
+		await (await show(page, `#d3 [data-part="${t.part}"]`)).click();
+		await expect(page.locator(`#${t.part} .total .each .pshare`)).toHaveText([SKI, ONSEN]);
+	});
+
+	test('in Chinese too: 4 人滑雪, 2 人泡汤', async ({ page }) => {
+		await page.goto('/trip-demo-sapporo.html#d3');
+		await expect(page.locator('#app [data-sec]').first()).toBeAttached();
+		await page.locator('#langBtn').click();
+		await expect(page.locator('#d3 .l-facts .pshare')).toHaveText(['4 人滑雪 每人约 ¥8.5–11.4k', '2 人泡汤 每人约 ¥4.9–6.2k']);
+	});
+});
+
 // any trip: By kind ranks the kinds, biggest first, each with a bar drawn as the whole is; the kinds add up to the
 // view's totals (ADR-20261128-budget-paid-insurance, amended)
 test('By kind ranks each kind of spend, biggest first, with a bar, adding up to the totals', async ({ page }) => {

@@ -286,6 +286,13 @@ function cashLines() {
 	const home = (a, b) => `<span class="cash-home">≈\u00a0${cvSpan(a, b)}</span>`;
 	return `<div class="cash-lines"><p class="wear-main" style="margin-top:6px">${esc(MONEY.cash.amt)}${can ? `<br>${home(lo, hi)}` : ''}</p><p class="xsmall">${Z('每人约', 'Each ≈')} <b>${eachTrip(lo, hi)}</b>${can ? ` · ${home(each(lo), each(hi))}` : ''}</p></div>`;
 }
+/** money paid in the trip's own notes (a transit card topped up at the machine) reads in them first, its home value
+ *  after it, whichever currency the page reads (step 3 re-audit L4; the shared cash too, cashLines) */
+function tripCash(x) {
+	const h = esc(L(x)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+	if (!Money.canSwitch(CUR)) return h;
+	return Money.mapAmounts(h, CUR.sym, (a) => (a.hi ? `${a.text}<span class="cash-home"> (≈\u00a0${cvSpan(a.lo, a.hi)})</span>` : a.text), CUR.home);
+}
 /** what the bars' three marks mean, each mark with its word, never split from it */
 const budKey = () =>
 	`<p class="bd-key" aria-hidden="true"><span class="bd-kk"><span class="bd-sw is-paid"></span>${Z('已付', 'Paid')}</span><span class="bd-kk"><span class="bd-sw is-todo"></span>${Z('还要付（估）', 'Still to pay (est.)')}</span><span class="bd-kk"><span class="bd-sw is-range"></span>${Z('可能更多', 'Could be more')}</span></p>`;
@@ -478,7 +485,7 @@ function secBudget() {
 						body: `<div class="tiers">
         <div class="tier"><p class="tier-h">${icon('money')}${Z('共同现金', 'Shared cash')}</p>${cashLines()}${list(MONEY.cash.uses)}</div>
         <div class="tier"><p class="tier-h">${icon('card')}${Z('信用卡', 'Credit card')}</p>${list(MONEY.card)}</div>
-        ${Pack.transitCard && MONEY.transitCard ? `<div class="tier"><p class="tier-h">${icon('train')}${esc(L(Pack.transitCard))}</p><p style="margin-top:6px">${fmt(MONEY.transitCard)}</p><div class="links-row"><a class="mlink" href="#transit-card">${icon('arrow')}${Z('买卡与加值', 'Buying & topping up')}</a></div></div>` : ''}
+        ${Pack.transitCard && MONEY.transitCard ? `<div class="tier"><p class="tier-h">${icon('train')}${esc(L(Pack.transitCard))}</p><p class="cash-lines" style="margin-top:6px">${tripCash(MONEY.transitCard)}</p><div class="links-row"><a class="mlink" href="#transit-card">${icon('arrow')}${Z('买卡与加值', 'Buying & topping up')}</a></div></div>` : ''}
       </div>`,
 					},
 				].filter(Boolean),
@@ -518,12 +525,15 @@ function fcChart() {
 	const lo = Math.floor(Math.min(...have.map((r) => r.f.tmin)) / 5) * 5;
 	const span = Math.max(5, Math.ceil(Math.max(...have.map((r) => r.f.tmax)) / 5) * 5 - lo);
 	const x = (t) => ((t - lo) / span) * 100;
+	const today = tpNow().date;
 	const row = ({ d, f }) => {
-		const lab = `<span class="bar-lab">Day ${d.n}<small>${dateTag(d.date, d.dow, false)}</small></span>`;
+		// today says so where its date goes, as in Day-to-day spend (step 3 re-audit M3)
+		const now = d.date === today;
+		const lab = `<span class="bar-lab">Day ${d.n}${now ? `<small class="fc-now">${Z('今天', 'Today')}</small>` : `<small>${dateTag(d.date, d.dow, false)}</small>`}</span>`;
 		if (!f) return `<div class="fc-row is-none">${lab}<span class="fc-none-t">${Z('预报还没出', 'No forecast yet')}</span></div>`;
 		const w = Sky.wordFor(f.code, false);
-		const said = `Day ${d.n}: ${L(w.name)}, ${f.tmin}–${f.tmax}°, ${Z('降水', 'rain')} ${f.rain}%`;
-		return `<div class="fc-row" role="img" aria-label="${esc(said)}">${lab}<span class="fc-t">${f.tmin}°</span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${x(f.tmin).toFixed(1)}%;width:${Math.max(x(f.tmax) - x(f.tmin), 2).toFixed(1)}%;--c:var(--ink-2)"></div></div><span class="fc-t">${f.tmax}°</span><span class="fc-rain">${icon(fcIcon(f.code))}${f.rain}%</span></div>`;
+		const said = `Day ${d.n}${now ? Z('（今天）', ' (today)') : ''}: ${L(w.name)}, ${f.tmin}–${f.tmax}°, ${Z('降水', 'rain')} ${f.rain}%`;
+		return `<div class="fc-row${now ? ' is-today' : ''}" role="img" aria-label="${esc(said)}">${lab}<span class="fc-t">${f.tmin}°</span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${x(f.tmin).toFixed(1)}%;width:${Math.max(x(f.tmax) - x(f.tmin), 2).toFixed(1)}%;--c:var(--ink-2)"></div></div><span class="fc-t">${f.tmax}°</span><span class="fc-rain">${icon(fcIcon(f.code))}${f.rain}%</span></div>`;
 	};
 	return `<h3 class="sub">${icon('cloud')}${Z('每天的预报', 'Each day’s forecast')}</h3><div class="fc-rows">${rows.map(row).join('')}</div>`;
 }

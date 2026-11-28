@@ -64,6 +64,9 @@ const text = (s, n) => String(s ?? '').slice(0, n);
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 // a skipped planned stop's key (Plan.SKIP_KEY): its day, its fingerprint, the -N of a repeated stop
 const SKIP_ID = /^d\d{1,3}-[a-z0-9]{1,8}(?:-\d{1,2})?$/;
+// the page's own place an added stop came from (a trip place, a meal, a wishlist branch, a drink or rest spot, a shop):
+// every phone reads its hours and address from the trip's data (step 3 re-audit M5)
+const PLACE_REF = /^[pfwds]:[\w:.-]{1,80}$/;
 /**
  * A skip as it travels: who skipped it (by: the name, dev: the phone), when (at), and the move earlier the group took
  * for it (pull: { from: the planned start the move begins at, min }), so putting it back moves those stops back too.
@@ -143,6 +146,7 @@ export function cleanRecord(rid, v) {
 			lng,
 			gpid: v.gpid ? text(v.gpid, 120) : null,
 			addr: text(v.addr, 120),
+			...(typeof v.ref === 'string' && PLACE_REF.test(v.ref) ? { ref: v.ref } : {}), // the page's place it came from
 			...(typeof v.by === 'string' && v.by.trim() ? { by: text(v.by.trim(), 24) } : {}), // who added it
 			...(typeof v.dev === 'string' && DEV.test(v.dev) ? { dev: v.dev } : {}), // the phone that added it
 		};

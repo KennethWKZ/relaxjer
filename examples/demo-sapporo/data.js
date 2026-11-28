@@ -579,8 +579,9 @@ const DAYS = [
 				est: true,
 				rows: [
 					[['两辆计程车', 'Two taxis'], ['¥10,000–14,000 / 六人', '¥10,000–14,000 for 6'], 'car'],
-					[['滑雪课（四人）', 'Ski lesson (four of us)'], ['¥19,500–25,500 / 四人', '¥19,500–25,500 for 4'], 'ticket'],
-					[['温泉巴士（两人）', 'Bus to the onsen (two of us)'], ['≈¥2,400 / 两人', '≈¥2,400 for 2'], 'train'],
+					// the part each is for, named as the day's shares say it: "4 skiing ≈ … each · 2 at the onsen ≈ … each"
+					[['滑雪课（四人）', 'Ski lesson (four of us)'], ['¥19,500–25,500 / 四人', '¥19,500–25,500 for 4'], 'ticket', ['滑雪', 'skiing']],
+					[['温泉巴士（两人）', 'Bus to the onsen (two of us)'], ['≈¥2,400 / 两人', '≈¥2,400 for 2'], 'bus', ['泡汤', 'at the onsen']],
 					[['午餐 + 晚餐', 'Lunch + dinner'], ['¥12,000–16,000 / 六人', '¥12,000–16,000 for 6'], 'food'],
 				],
 				total: ['约 ¥43,900–57,900', '~¥43,900–57,900'],
@@ -775,6 +776,7 @@ const DAYS = [
 				t: '~10:45–13:30',
 				what: ['旭山动物园：企鹅散步（示范时间）', 'Asahiyama Zoo: the penguin walk (demo times)'],
 				place: 'zoo',
+				icon: 'sight', // the penguins walk, not the group: its words alone would draw a walk
 				note: ['企鹅散步只在冬天，时间以园方公告为准', 'The penguin walk runs in winter only; check the zoo’s own times'],
 			},
 			{ t: '13:30–14:15', what: ['午餐：园内餐厅（示范）', 'Lunch at the zoo café (demo)'] },

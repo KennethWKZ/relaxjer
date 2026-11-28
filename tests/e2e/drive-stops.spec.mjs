@@ -37,7 +37,7 @@ test("a long drive's rest stops fold under the row it drives in: shut until tapp
 	for (const r of await rows.all()) {
 		await expect(r.locator('.spot-m')).toContainText(/≈ .+ · [\d.]+\skm in/);
 		await expect(r.locator('.drv-k')).toHaveText(/^(Service area|Parking area|Roadside station|Fuel|Convenience store)$/);
-		await expect(r.locator('.spot-a a'), 'directions there, in the phone’s maps app').toHaveAttribute(
+		await expect(r.locator('a.drv-a'), 'the row is the way there, in the phone’s maps app').toHaveAttribute(
 			'href',
 			/(google\.com\/maps\/dir\/|maps\.apple\.com\/).*-?\d+\.\d+%2C-?\d+\.\d+/,
 		);
@@ -80,6 +80,20 @@ test.describe("the Sapporo demo's drive to the zoo", { tag: '@demo' }, () => {
 		await expect(box).toContainText('“Next” is guessed from the time since setting off');
 		const back = await openFold(page, 'd5-s4');
 		await expect(back.box.locator('.drv-stop.is-next'), 'the way back is not under way').toHaveCount(0);
+	});
+
+	// step 3 re-audit M4: in a stop's column on a phone a rest stop's card ran to five lines; now a compact row
+	test('each rest stop is a compact row: its name on one line, how far in, and the whole row its way there', async ({ page }) => {
+		await atDay5(page, '08:00');
+		const { rows } = await openFold(page, 'd5-s1');
+		for (const r of await rows.all()) {
+			const a = r.locator('a.drv-a');
+			await expect(a).toHaveAttribute('href', /(google\.com\/maps\/dir\/|maps\.apple\.com\/).*-?\d+\.\d+%2C-?\d+\.\d+/);
+			expect((await a.boundingBox()).height, 'a 44 px row').toBeGreaterThanOrEqual(43.5);
+			const nm = await r.locator('.drv-nm').evaluate((e) => ({ h: e.getBoundingClientRect().height, fs: parseFloat(getComputedStyle(e).fontSize) }));
+			expect(nm.h, 'its name on one line').toBeLessThan(nm.fs * 2);
+			await expect(r.locator('.spot-m')).toContainText(/≈ .+ · [\d.]+\skm in/);
+		}
 	});
 
 	test('before the drive sets off nothing is marked, and the plan keeps its times', async ({ page }) => {

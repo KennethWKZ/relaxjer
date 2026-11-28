@@ -436,6 +436,25 @@ test.describe('group sync', { tag: '@demo' }, () => {
 		await expect(sheet(b.page).locator('[data-gwish-del]'), 'only its phone or a planner takes it off').toHaveCount(0);
 		await sheet(b.page).locator('[data-close]').first().click();
 
+		// and asked to anyway (a Remove made by hand, as a stale page could still hold), it says no and keeps the place
+		// on both phones (step 3 re-audit L9)
+		const id = await b.page.evaluate(() => {
+			const btn = document.createElement('button');
+			btn.dataset.gwishDel = [...document.querySelectorAll('#wish details.wl-ours .wl-row')]
+				.map((r) => r.getAttribute('href') || '')
+				.map((h) => h.replace(/^#gwish-/, ''))
+				.find(Boolean);
+			document.querySelector('#app').append(btn);
+			btn.click();
+			btn.remove();
+			return btn.dataset.gwishDel;
+		});
+		expect(id, 'the place to ask about').toBeTruthy();
+		await expect(b.page.locator('#toast')).toContainText('Only the person who added it, or a planner, can remove this place');
+		await expect(ours(b.page).locator('> summary .fold-n'), 'still on the phone that asked').toHaveText('1');
+		await page.waitForTimeout(1500); // nothing on its way to the other phone either
+		await expect(ours(page).locator('> summary .fold-n'), 'still on the phone that added it').toHaveText('1');
+
 		// the database holds only ciphertext
 		const raw = JSON.stringify(await stored(request, testInfo));
 		for (const plain of ['Demo Group Place', 'wish:', 'gw-']) expect(raw, `"${plain}" in the database`).not.toContain(plain);

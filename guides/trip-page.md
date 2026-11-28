@@ -149,12 +149,17 @@ count and a chevron that opens in place). Search still finds what's inside eithe
 - **The heading:** the date big, with Day N beside it (and Today), the day's brushed wish (and its gloss in English),
   the title, and one line of icon facts: the time on the way, what the day costs each person (one number, "about",
   in the currency the phone shows, marked as an estimate where the plan says so; the range and the group's figure are
-  in the Spend tile), the forecast, and whether there's a rain plan. Under a sky (below) the forecast and what to wear
+  in the Spend tile; on a day with rows for part of the group, a share for each part: "4 skiing ≈ ¥8.5–11.4k each ·
+  2 at the onsen ≈ ¥4.9–6.2k each"), the forecast, and whether there's a rain plan. Under a sky (below) the forecast and what to wear
   move into the sky's weather line.
 - **⋯ beside the title:** **Copy for chat** puts the day as text (times, notes, each person's budget, the rain plan,
   the link) on the clipboard; **Copy link** copies the day's address; **See it on the map** opens the map full screen
-  on that day. A day's Spend card shows each row's kind as a small icon where its tag names one (a ride, a meal, a
-  ticket, a car).
+  on that day. A day's Spend card shows each row's kind as a small icon where its tag names one (the ride it names:
+  a train, a bus, a taxi; a meal, a ticket, a car). A row for part of the group ("Ski lesson (four of us)") is shared by
+  those it's for, and the day's total, its card, its tile and Copy for chat then give one share per part: the rows
+  everyone shares split by the whole group, plus that part's own rows split by its people ("the other 2" for anyone in
+  no part); figures of 10,000 and up in thousands (¥8.5–11.4k). A part is named by the row's part word, else by its
+  label. A row's "for 2 hours" or "12-seater" isn't part of the group.
 - **The tiles** under the heading, one for each of the day's parts: **Route** (the day's focus, one line of the day's
   places in order with the way between each and its minutes, a **Whole route** button for the directions of all of it,
   and the day on the map; a leg Google can't time, a train in Japan, shows the minutes the planner gave it), then each
@@ -292,9 +297,11 @@ same; only the colours and the drawings change. Without one, the page is the sky
 - **It checks the rest:** the going-home deadline on the leaving day ("leave here by HH:MM, bags at …", shown even next
   to a fixed-time note), a clash with a fixed time, and, on
   a day that already has four added stops, a word before one more.
-- **On the day:** an added stop is one line, as a planned stop is: its time, a dashed knot, its name and "Added" (or
-  "Added by …" with group sync). A warning (too close to a fixed time, too late on the leaving day) stays in sight
-  under it. Tap it to open it in place: its address, its hours that day when the page knows them, the distance and
+- **On the day:** an added stop is one line, as a planned stop is: its time, a dashed knot, "Added" (or "Added by …"
+  with group sync) and its name. A warning (too close to a fixed time, too late on the leaving day) stays in sight
+  under it. Its name keeps to two lines, like a planned stop's. Tap it to open it in place: its address, its hours that
+  day when the page knows them (a place added from the page's own lists, a drink stand or a meal, keeps its hours and
+  address, on every phone), the distance and
   walk or taxi time from the stop before, Map, Directions, Add after, Change time and Remove, and the drinks, rest
   spots, toilets and refill points near it. It appears on the map too, with Change on its card.
 - **Undo.** Removing a stop asks first, then shows Undo on the toast for 8 seconds.
@@ -310,7 +317,8 @@ same; only the colours and the drawings change. Without one, the page is the sky
 
 When part of the group goes its own way for an afternoon (a bike ride, a visit), the day forks at a dashed knot on its
 string, saying what they do and who goes. Folded under it, "Plans and rules": the go / wait / skip rows, a switch
-between the plans (short or long), and each plan's distance, ride and stop minutes, where to pick up and return the
+between the plans (short or long; a plan's words in brackets on a smaller second line), each plan's rows stacked
+label over words on a phone, and each plan's distance, ride and stop minutes, where to pick up and return the
 bike (with live bikes and free docks when it opens, and "full? return at …"), the time back, the fee and the turn-back
 time. A route opens the map full screen, drawn dashed in the day's colour, and Directions opens bike directions. The
 stop where they come back says "Rejoining here: who (which plan)". Each phone remembers which plan it shows. The split
@@ -473,8 +481,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   place sheet.
 - **Stops on the way (沿途休息):** a drive of 90 minutes or more folds its rest stops under the row the group drives in
   ("5 stops on the way · 2 open 24 h"), shut until tapped: each service area, parking area, roadside station or petrol
-  station in order along the way, how far in (minutes and km), whether it's open 24 hours or its hours that day, and
-  Directions there. In winter it says which are open 24 h. They're for reference, "in case we need one": nothing is
+  station in order along the way, as a compact row (its name on one line, then its kind, minutes and km in, then
+  whether it's open 24 hours or its hours that day); a tap on the row opens Directions there. In winter it says which are open 24 h. They're for reference, "in case we need one": nothing is
   planned around them and no time moves. On the day, while the drive is under way, the one ahead by the clock (not
   your location) is marked **Next**.
 - **Directions** links open the phone's maps app in the right mode (walk, transit, drive, bike).
@@ -512,7 +520,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   the suggestion, which costs don't shrink with fewer people (cars), the group pot and what's not included, in the same
   one currency.
 - **Cash and cards:** how much shared cash and each person's share of it, in the trip's own currency (the notes you
-  carry) with about how much that is at home beside each, what it's for, where cards work, and the transit card's top-up.
+  carry) with about how much that is at home beside each, what it's for, where cards work, and the transit card's top-up,
+  in the trip's own currency first too (you top it up at the machine in it).
 - **Tax refund:** the tag (with the minimum spend) on shops that qualify, in the add sheet and the shop box, and a
   **Tax refund** tile in Today's bookings and in More (the shop box links to it). Its sheet leads with the minimum
   spend and the deadline, then a card for each **coupon** still good: its barcode small, the shop, its best discount
@@ -537,7 +546,9 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   ticks sit at the top of the checklist and show in the countdown when due.
 - **Weather:** what to expect, when to check (a dated check shows up in the countdown), links, the daily checks, what
   to wear where, and the forecast on each trip day within 16 days, drawn as a row a day: its low, a bar on one scale of
-  degrees, its high, and the chance of rain with the day's worst weather as an icon; a day still outside the forecast
+  degrees, its high, and the chance of rain with the day's worst weather as an icon (the same marks as the days' rows:
+  snow as snow), today saying "Today" where its date goes (the band over the Weather view then doesn't say today's
+  forecast again); a day still outside the forecast
   says "No forecast yet", and with none at all one line says when it comes. A line under it says where the forecast
   comes from, when it was checked, the days it covers, and how to read it (the % is the chance of rain at any time that
   day; the icon is the worst weather expected, even briefly).
@@ -546,8 +557,10 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
 
 ## The airport and going home
 
-- **Arriving:** the facts and the steps from the plane, a chart of the ways to the hotel by group total, cheapest
-  first (each person's share under each name, and the recommended one marked "Pick" in words), then tiles for the ways
+- **Arriving:** the facts and the steps from the plane (a fare the chart below already gives each person isn't said
+  again), a chart of the ways to the hotel by group total, cheapest first, on an axis whose top sits near the largest
+  bar (each person's share under each name, "≈" when it's converted, and the recommended one marked "Pick" in words),
+  then tiles for the ways
   (a card for each: door to door, changes, bags, best when, the recommended one, any booking), the rail
   line as a diagram, the rule for deciding on the day, and buying and topping up the transit card; and links from each
   terminal to the hotel.

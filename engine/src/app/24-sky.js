@@ -68,7 +68,9 @@ function skyBands() {
 	$$('#app > section.sec').forEach((s) => {
 		if (s.querySelector(':scope > [data-band]')) return;
 		const h = s.querySelector(':scope > .sec-title');
-		s.insertAdjacentHTML('afterbegin', bandHTML(td ? wxLine(td) : ''));
+		// the Weather view's chart says today's forecast right under its band, today marked: the band doesn't say it too
+		// (step 3 re-audit M3)
+		s.insertAdjacentHTML('afterbegin', bandHTML(td && s.id !== 'weather' ? wxLine(td) : ''));
 		if (h) s.querySelector(':scope > [data-band] .band-col').prepend(h);
 	});
 }

@@ -53,9 +53,11 @@ function renderBlock(b, day, { inSheet = false } = {}) {
 				.map((r) => {
 					let v = L(r[1]);
 					if (r[2] === 'airportMrt' && AIRPORT.mrtFare) v = AIRPORT.mrtFare; // the trip's airport-rail fare for the group
-					// the row's tag, where it names a budget kind, draws that kind's icon, as in the budget's By kind sheet
+					// the row's tag, where it names a budget kind, draws an icon: the ride it names (a train, a bus, a taxi; step 3
+					// re-audit L8: a bus drew the plane of all transport), else its kind's, as in the budget's By kind sheet
 					const k = Money.kindOfTag(r[2]);
-					return `<div><dt>${k ? `<span class="bud-ic" aria-hidden="true">${icon(BUD_KIND[k][0])}</span>` : ''}${fmt(r[0])}</dt><dd>${escText(v).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}${ddEach(v, r[0])}</dd></div>`;
+					const ic = k && ({ train: 'train', airportMrt: 'train', bus: 'bus', taxi: 'car' }[r[2]] || BUD_KIND[k][0]);
+					return `<div><dt>${ic ? `<span class="bud-ic" aria-hidden="true">${icon(ic)}</span>` : ''}${fmt(r[0])}</dt><dd>${escText(v).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}${ddEach(v, r[0])}</dd></div>`;
 				})
 				.join('');
 			return `<div class="block" id="${day.id}-budget">${blockH_('money', b.h)}<dl class="kv kv-each">${rows}</dl><div style="margin-top:10px">${totalBox(
@@ -69,7 +71,7 @@ function renderBlock(b, day, { inSheet = false } = {}) {
 				],
 				b.min,
 				b.max,
-				eachLine(b.min, b.max),
+				dayParts(b) ? `<span class="each">${partShares(dayParts(b))}</span>` : eachLine(b.min, b.max),
 			)}</div>${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}</div>`;
 		}
 		case 'rain':
@@ -237,8 +239,12 @@ function blockSum(b) {
 			return esc(b.opts.map((o) => plainText(o.name)).join(' · '));
 		case 'wear':
 			return escText(plainText(b.main));
-		case 'budget':
+		case 'budget': {
+			// rows for part of the group: a share for each part (dayParts)
+			const parts = dayParts(b);
+			if (parts) return `${sumB(money(b.min, b.max))} ${esc(Z(GROUP[0], GROUP[1]))} · ${partShares(parts, b.est)}`;
 			return `${sumB(money(b.min, b.max))} ${esc(Z(GROUP[0], GROUP[1]))} · ${Z('每人约', '≈')}${eachText(b.min, b.max)}${Z('', ' each')}${b.est ? Z('（估）', ' (est.)') : ''}`;
+		}
 		case 'rain': {
 			const items = b.list || b.groups.flatMap((g) => g.list);
 			return `${sumB(Z('雨天方案', 'Rain plan'))} · ${escText(plainText(items[0]))}`;
