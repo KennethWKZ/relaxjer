@@ -8511,6 +8511,60 @@ details.ml-day > summary:focus-visible {
 .wk > .wk-arrow {
 	grid-column: 5;
 }
+/* today ringed in the day's colour and named where its weekday goes; the days gone by quieter (audit batch 8) */
+.week > li.is-today .wk {
+	box-shadow: inset 0 0 0 2px var(--c, var(--ink));
+}
+.week > li.is-today .wk-date small b {
+	color: var(--ink);
+	font-weight: 800;
+}
+.week > li.is-past .wk {
+	background: transparent;
+	color: var(--ink-2);
+}
+.week > li.is-past .lantern-mark,
+.week > li.is-past .day-mark {
+	opacity: 0.55;
+}
+/* the band's wear line, when the day has a wear card: it opens that card, so the card needs no tile (audit batch 8) */
+button.wx-wear-b {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+button.wx-wear-b .wx-ch {
+	flex: none;
+	width: 14px;
+	height: 14px;
+	opacity: 0.75;
+}
+/* a desktop's rail lists every day already: Today's list steps aside there */
+@media (min-width: 1024px) {
+	#top .week-h,
+	#top ol.week {
+		display: none;
+	}
+}
+/* a row of labelled icon buttons never leaves one alone on its last row: its columns come from how many it holds
+   (actCols, 02-helpers.js; audit batch 8) */
+div.ibtns[style*='--cols'],
+.stop-acts[style*='--cols'] {
+	display: grid;
+	grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+	gap: 8px;
+}
+.stop-acts[style*='--cols'] .ibtn {
+	min-width: 0;
+}
 .wk-date {
 	white-space: nowrap;
 }

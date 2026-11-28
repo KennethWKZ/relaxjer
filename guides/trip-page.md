@@ -114,11 +114,16 @@ count and a chevron that opens in place). Search still finds what's inside eithe
 - **Tonight's hotel** (the first night's before the trip): its name, its dates and nights, and its actions as
   labelled icons: Map, Directions, Show driver, Call (when the trip has its number) and, with the destination's own
   language, Copy name. Its address in both languages, its note and any old-name warning fold under "Address and notes".
-- **The week:** one row per day, the same as in Days, the rail and the map's list: its lantern (in a destination's own
+- **Each day** (a trip can run past a week): one row per day, the same as in Days, the rail and the map's list; today
+  says "Today" where its weekday goes and is ringed in its colour, and the days gone by are quieter. On a desktop the
+  rail lists the days, so this list steps aside there. Each row: its lantern (in a destination's own
   look, the day's activity mark on its colour instead; see below), its date, a small red diamond beside it when the day
   holds a fixed time (a flight, a booked entry), its short name ("Old town walk"; a day without one shows its first
   place and how many, "Maokong Gondola +1 more"), and on the right the forecast's icon and high while the day is inside
   the forecast, nothing after. One line each: a long name ends in "…", never the forecast. The full route is on the day.
+  The sky's band on Today says the trip and its dates; the Now card says which day it is. On a day, the band's "Wear"
+  line opens the day's wear card, which then takes no tile of its own. A row of labelled buttons (the hotel's, an opened
+  stop's) never leaves one alone on its last row.
 - **Bookings and info:** tiles for the flights (a sheet with both) and, going to their own views, the airport, entry,
   the checklist and the budget; and **Insurance** when the trip has a policy (More has the same tiles). Each policy is
   one line (who runs it, the plan, the dates, who it covers) and its first number to call: who answers, then a big

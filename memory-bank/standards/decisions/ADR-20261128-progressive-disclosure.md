@@ -243,3 +243,11 @@ under it, a day's split card, a stop's meal and nearby options and a long drive'
 column on a phone, across the string (audit batch 3). An added stop is now one line in the planned stop's shape, opened
 in place, its actions labelled icons; and nothing opened under a stop leaves its text column, so the string reads
 unbroken from the first stop to the last. A clash or a missed leave-by time stays in sight under the line.
+
+## Amendment 2026-11-29
+
+Today and the desktop (audit batch 8). The list of days on Today is "Each day", not "The week" (a trip can run twelve
+days): today says so where its weekday goes and is ringed, the days gone by are quieter, and from 1024 px, where the
+rail lists the days, the list steps aside. The band says the trip and its dates; the Now card says which day it is, not
+both. A row of labelled buttons takes its columns from how many it holds, so none sits alone on a last row. In a sky's
+band the day's wear line opens the day's wear card, which then has no tile (`noTile`): the tile said what the band said.

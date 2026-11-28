@@ -67,3 +67,26 @@ test("a day's forecast shows on its row only inside the forecast", async ({ page
 	await expect(first0).toHaveText('-3°');
 	await expect(first0).toHaveAttribute('aria-label', /forecast: .+, high -3°/);
 });
+
+// audit batch 8: the list is "Each day" (a trip can run past a week); today is named where its weekday goes and ringed,
+// the days gone by quieter; on a desktop the rail lists the days, so the list steps aside
+test('Today’s list of days: Each day, today named and ringed, the days gone by quieter, and none on a desktop', async ({ page }) => {
+	await openTrip(page);
+	const t = await page.evaluate(() => ({ dates: DAYS.map((d) => d.date) }));
+	await show(page, week);
+	await expect(page.locator('#top .week-h')).toHaveText(/Each day|每天/);
+	const today = page.locator('#top .week > li.is-today');
+	const n = await today.count();
+	expect(n, 'at most one today').toBeLessThanOrEqual(1);
+	if (n) {
+		await expect(today.locator('.wk-date small')).toHaveText(/Today|今天/);
+		const ring = await today.locator('.wk').evaluate((e) => getComputedStyle(e).boxShadow);
+		expect(ring, 'ringed').not.toBe('none');
+		const i = await page.locator('#top .week > li').evaluateAll((ls) => ls.findIndex((l) => l.classList.contains('is-today')));
+		const past = await page.locator('#top .week > li').evaluateAll((ls) => ls.map((l) => l.classList.contains('is-past')));
+		expect(past, 'every day before today, and only those, is quieter').toEqual(t.dates.map((_, k) => k < i));
+	}
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await expect(page.locator('#top ol.week')).toBeHidden();
+	await expect(page.locator('#rail')).toBeVisible();
+});

@@ -2,7 +2,7 @@
 // open sheets (ADR-20261128-progressive-disclosure), a stop's own sheet, the Sections button's rules, jumps that land in the right view, the
 // desktop's week rail and side panel, and nothing wider than a phone in either language. Any trip.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { BAR, goToView, hasBar, openPart, overflow, settle, setStored, switchLang, VIEWS, viewOn } from '../support/page.mjs';
+import { BAR, goToView, hasBar, openPart, overflow, settle, setStored, show, switchLang, VIEWS, viewOn } from '../support/page.mjs';
 
 /* global DAYS -- the trip data, read inside the page */
 
@@ -286,6 +286,68 @@ test('no part’s sheet repeats its head as a heading, and a summary over it onl
 		}
 	}
 	expect(opened, 'sheets opened').toBeGreaterThan(5);
+});
+
+// audit batch 8: a row of labelled icon buttons (an opened stop's, the hotel's) never leaves one alone on its last row
+test('an opened stop’s and the hotel’s buttons never leave one alone on the last row', async ({ page }) => {
+	await openTrip(page);
+	const lone = async (box) =>
+		box.evaluate((b) => {
+			const items = [...b.querySelectorAll('.ibtn')].filter((x) => x.getClientRects().length);
+			if (items.length < 2) return false;
+			// rows by where they sit (a few px apart is the same row)
+			const tops = items.map((x) => x.getBoundingClientRect().top).sort((a, b) => a - b);
+			const counts = [];
+			let last = -Infinity;
+			for (const y of tops) {
+				if (y > last + 8) counts.push(0);
+				counts[counts.length - 1]++;
+				last = y;
+			}
+			return counts.length > 1 && counts.at(-1) === 1;
+		});
+	const hotel = page.locator('#hotel-card .ibtns');
+	if (await hotel.count()) {
+		await show(page, hotel);
+		expect(await lone(hotel), 'the hotel').toBe(false);
+	}
+	const days = await page.evaluate(() => DAYS.map((d) => d.id));
+	let seen = 0;
+	for (const d of days.slice(0, 3)) {
+		await goToView(page, d);
+		for (const st of (await page.locator(`#${d} li.stop details.stop-x`).all()).slice(0, 4)) {
+			await st.locator('summary').click();
+			const acts = st.locator('.stop-acts');
+			if (await acts.count()) {
+				await expect(acts).toBeVisible();
+				await settle(page);
+				expect(await lone(acts), `${d}: an opened stop`).toBe(false);
+				seen++;
+			}
+			await st.locator('summary').click();
+		}
+	}
+	expect(seen, 'opened stops checked').toBeGreaterThan(0);
+});
+
+// audit batch 8: in a sky's band, a day's wear line opens the day's wear card, which then takes no tile of its own
+test('a day’s wear says itself once: the band’s line opens its card, or its tile does', async ({ page }) => {
+	await openTrip(page);
+	const days = await page.evaluate(() =>
+		DAYS.filter((d) => d.blocks.some((b) => b.type === 'wear')).map((d) => ({ id: d.id, i: d.blocks.findIndex((b) => b.type === 'wear') })),
+	);
+	for (const d of days) {
+		await goToView(page, d.id);
+		const part = `${d.id}-p-b${d.i}`;
+		const fromBand = page.locator(`#${d.id} button.wx-wear-b[data-part="${part}"]`);
+		const tile = page.locator(`#${d.id} .part.tile[data-part="${part}"]`);
+		if (await fromBand.count()) {
+			await expect(tile, `${d.id}: no tile beside the band's line`).toHaveCount(0);
+			await fromBand.click();
+			await expect(page.locator(`dialog#${part}`)).toBeVisible();
+			await page.goBack();
+		} else await expect(tile, `${d.id}: its tile`).toHaveCount(1);
+	}
 });
 
 test('a decision the planner settled shows a tick on its tile, and its sheet says which option (world page)', async ({ page }) => {

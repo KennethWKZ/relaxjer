@@ -7,7 +7,7 @@ function secOverview() {
 	// with a live sky the trip's name, its dates and today's weather sit in the sky's band at the top
 	const head = skyOn()
 		? bandHTML(
-				`<p class="band-meta"><span>${icon('calendar')}${esc(Time.rangeLabel(TRIP.start, TRIP.end, lang))}</span>${td ? `<span class="flag">Day ${td.n}</span>` : ''}</p><h1 class="band-h">${esc(L(TRIP.name))}</h1>${td ? wxLine(td) : ''}`,
+				`<p class="band-meta"><span>${icon('calendar')}${esc(Time.rangeLabel(TRIP.start, TRIP.end, lang))}</span></p><h1 class="band-h">${esc(L(TRIP.name))}</h1>${td ? wxLine(td) : ''}`,
 			)
 		: `<h1 class="sr-only">${esc(L(TRIP.name))}</h1>`;
 	return `<section class="sec" id="top" data-sec="top">
@@ -16,8 +16,8 @@ function secOverview() {
       <div class="now-card" id="now" aria-live="polite"></div>
       ${syncAwayHTML()}
       ${hotelCard(hotelNow())}
-      <h2 class="sub">${icon('calendar')}${Z('这一周', 'The week')}</h2>
-      <ol class="week">${DAYS.map((d) => `<li><a class="wk" href="#${d.id}" style="${colorVars(d.c)}">${dayMark(d)}<span class="wk-date">${+d.date.slice(8)}${daySeal(d)}<small>${esc(Z('周' + d.dow[0], d.dow[1]))}</small></span><span class="wk-title">${esc(dayShort(d))}</span>${dayWx(d)}${icon('arrow', 'wk-arrow')}</a></li>`).join('')}</ol>
+      <h2 class="sub week-h">${icon('calendar')}${Z('每天', 'Each day')}</h2>
+      <ol class="week">${DAYS.map((d) => weekRow(d, now.date)).join('')}</ol>
       ${partsHTML('top', topParts(), ['预订和资料', 'Bookings and info'])}
       ${foldHTML(
 				'facts',
@@ -36,6 +36,13 @@ function secOverview() {
 				`<div class="pills">${BACKUPS.map((b) => `<span class="tag">${fmt(b)}</span>`).join('')}</div><div class="links-row"><a class="mlink" href="#optional">${icon('arrow')}${Z('看备选详情', 'See the optional list')}</a></div>`,
 			)}
     </section>`;
+}
+/** a day in Today's list (audit batch 8): today marked in words and lit, the days gone by quieter */
+function weekRow(d, today) {
+	const cls = d.date === today ? ' class="is-today"' : d.date < today ? ' class="is-past"' : '';
+	// today says so where its weekday goes (a flag beside a long name would be cut), and its row is ringed: two cues
+	const dow = d.date === today ? `<b>${Z('今天', 'Today')}</b>` : esc(Z('周' + d.dow[0], d.dow[1]));
+	return `<li${cls}><a class="wk" href="#${d.id}" style="${colorVars(d.c)}">${dayMark(d)}<span class="wk-date">${+d.date.slice(8)}${daySeal(d)}<small>${dow}</small></span><span class="wk-title">${esc(dayShort(d))}</span>${dayWx(d)}${icon('arrow', 'wk-arrow')}</a></li>`;
 }
 /** a collapsed section: a big heading with its count and a chevron that turns, shut until tapped; a native details, so
  *  search finds what's inside and opens it, and a reload reopens it (spotSave). Inside a view that has its own title,
@@ -744,7 +751,7 @@ function mineStopHTML(d, x, prevLL) {
 			? `<p class="stop-note">${icon(wk > 20 ? 'car' : 'walk')} ${esc(wk > 20 ? Z(`从上一站 ${distLabel(k)}：计程车约${Math.round(taxiMin(k))}分钟，或搭${METRO[0]}`, `${distLabel(k)} from the stop before: taxi ~${Math.round(taxiMin(k))} min, or the ${METRO[1]}`) : Z(`从上一站 ${distLabel(k)} · 走路约${wk}分钟`, `${distLabel(k)} from the stop before · ~${wk} min walk`))}</p>`
 			: '',
 		late ? '' : leave,
-		`<div class="stop-acts"><div class="ibtns">${acts}</div></div>`,
+		`<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}"><div class="ibtns">${acts}</div></div>`,
 		nearDrinks(d, { place: x.id, t: x.t }),
 	].join('');
 	const sid = esc(x.id);
@@ -1401,7 +1408,9 @@ let flightT = 0;
 const bandHTML = (inner) =>
 	`<div class="band" data-band><div class="band-col">${inner}<button type="button" class="shake-btn" data-shake>${icon('globe')}<span>${Z('摇一摇', 'Shake the snow')}</span></button></div></div>`;
 // what the forecast says, in words (the sky itself draws it, 24-sky.js), and what to wear beside it
-function wxLine(d, wear) {
+/** the band's line of weather; its wear, when the day has a card for it, opens that card (audit batch 8: the wear tile
+ *  said what the band already said) */
+function wxLine(d, wear, wearPart) {
 	const f = fcOf(d);
 	const now = tpNow();
 	const parts = [];
@@ -1411,7 +1420,12 @@ function wxLine(d, wear) {
 			`<span class="wx-now">${icon(w.icon)}<b>${esc(L(w.name))}</b></span><span>${f.tmin}–${f.tmax}°</span><span class="wx-note">${Z('降水', 'precip.')} ${f.rain}%</span>`,
 		);
 	}
-	if (wear) parts.push(`<span class="wx-wear">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span></span>`);
+	if (wear)
+		parts.push(
+			wearPart
+				? `<button type="button" class="wx-wear wx-wear-b" data-part="${wearPart}" aria-haspopup="dialog" aria-expanded="false" aria-controls="${wearPart}">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span>${icon('chev-r', 'wx-ch')}</button>`
+				: `<span class="wx-wear">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span></span>`,
+		);
 	return parts.length ? `<p class="wx-line">${parts.join('')}</p>` : '';
 }
 /* ── the glance layer of a day (ADR-20261128-progressive-disclosure): its card says three things in one line of icon
@@ -1493,7 +1507,9 @@ function secDay(d, today) {
 	// the date leads, big; the day's number and its mark beside it, small
 	const meta = `<div class="l-meta">${dateTag(d.date, d.dow)}<span class="l-n">Day ${d.n}</span>${motifTag(d)}${isToday ? `<span class="flag inv">${Z('今天', 'Today')}</span>` : ''}</div>`;
 	// with a live sky the day's date, wish, weather and what to wear sit in the sky's band; the card keeps the rest
-	const band = sky ? bandHTML(`${meta}${wishOnly}${wxLine(d, d.wear)}`) : '';
+	// the day's wear card, when the band says what to wear: the band's line opens it, and it takes no tile of its own
+	const wearI = sky && d.wear ? d.blocks.findIndex((b) => b.type === 'wear') : -1;
+	const band = sky ? bandHTML(`${meta}${wishOnly}${wxLine(d, d.wear, wearI >= 0 ? `${d.id}-p-b${wearI}` : '')}`) : '';
 	const photos = (d.photos || []).filter((p) => credit[p]); // optional: a day may have none
 	const stopsTitle = d.stepsTitle ? L(d.stepsTitle) : Z('行程', 'Schedule');
 	// no Add after where nothing can come right after: the row that closes the day (back to the hotel), a moment the next
@@ -1548,7 +1564,9 @@ function secDay(d, today) {
 			it.note && !it.todo ? `<p class="stop-note">${fmt(it.note)}</p>` : '',
 			it.detail ? `<p class="stop-note stop-detail">${fmt(it.detail)}</p>` : '',
 			splitBack(d, it),
-			acts ? `<div class="stop-acts">${acts}</div>` : '',
+			acts
+				? `<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}">${acts.replace(/<div class="ibtns" style="--cols:\d+">/, '<div class="ibtns">')}</div>`
+				: '',
 			nearOpts(d, it, sid),
 			driveStopsFold(d, sid, drives.get(i)),
 		]
@@ -1630,6 +1648,7 @@ function secDay(d, today) {
 			sum: blockSum(b),
 			// the sheet repeats a line only where it adds: the option the group chose, how many ticks are done
 			sheetSum: (b.type === 'decide' && !!b.pick) || b.type === 'checklist',
+			noTile: i === wearI, // the band's wear line opens it
 			body: renderBlock(b, d, { inSheet: true }),
 			fill: () => renderBlock(b, d, { inSheet: true }),
 		})),

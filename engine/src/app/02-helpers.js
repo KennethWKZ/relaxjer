@@ -213,6 +213,10 @@ function placeLinks(pid, opts = {}) {
    word at the Label size, 56 px tall: map, directions, show the driver, call, copy the local name, website. On the hotel
    card and an opened stop; the words stay at every width (seniors read them; affordances rule 9) */
 const ibtn = (ic, label) => `${icon(ic)}<span class="ibtn-l">${esc(label)}</span>`;
+/** how many columns n labelled icon buttons take so none is alone on its last row (audit batch 8): up to four in one row,
+ *  five and six as rows of three, seven and eight as rows of four */
+const actCols = (n) => (n <= 4 ? n : n === 5 || n === 6 || n === 9 ? 3 : 4);
+const nBtns = (h) => (h.match(/class="ibtn[ "]/g) || []).length;
 function placeActs(pid, opts = {}) {
 	const p = PLACES[pid];
 	if (!p) return '';
@@ -234,7 +238,8 @@ function placeActs(pid, opts = {}) {
 	];
 	const s = siteFor(pid);
 	if (s && !opts.noSite) out.push(a(s, 'ext', Z('官网', 'Website')));
-	return `<div class="ibtns">${out.join('')}</div>`;
+	const n = out.filter(Boolean).length;
+	return `<div class="ibtns" style="--cols:${actCols(n)}">${out.join('')}</div>`;
 }
 /* the native layer: the destination's own words (Japanese in Japan) beside the page's two languages, one tap to copy
    them, so the group can match a sign, a menu or a map search to what the page says. On only when the pack names the

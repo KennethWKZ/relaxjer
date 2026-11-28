@@ -339,8 +339,14 @@ function partSheet(scope, p) {
 const TILE_MAX = 8;
 /** a view's tiles under a small heading with their count, and their sheets (out of the flow until one opens) */
 function partsHTML(scope, parts, h) {
-	const ps = parts.filter((p) => p && p.body);
-	if (!ps.length) return '';
+	const every = parts.filter((p) => p && p.body);
+	// a part something else on the view already opens (the wear line in a sky's band) has its sheet and no tile
+	const ps = every.filter((p) => !p.noTile);
+	const quiet = every
+		.filter((p) => p.noTile && !p.href)
+		.map((p) => partSheet(scope, p))
+		.join('');
+	if (!ps.length) return quiet;
 	const over = ps.length > TILE_MAX;
 	const all = over
 		? {
@@ -367,5 +373,5 @@ function partsHTML(scope, parts, h) {
       <div class="parts tiles${over ? ' over' : ''}${five ? ' five' : ''}" style="--cw: ${wide}">${tiles.map((p) => partBtn(scope, p)).join('')}</div>${ps
 				.filter((p) => !p.href)
 				.map((p) => partSheet(scope, p))
-				.join('')}${all ? partSheet(scope, all) : ''}</div>`;
+				.join('')}${all ? partSheet(scope, all) : ''}${quiet}</div>`;
 }
