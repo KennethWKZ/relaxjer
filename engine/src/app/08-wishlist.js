@@ -467,7 +467,6 @@ function secBudget() {
 						t: ['每天花费', 'Day-to-day spend'],
 						h: ['每天花费', 'Day-to-day spend'],
 						sum: sumB(nItems(DAYS.filter((d) => d.blocks.some((b) => b.type === 'budget')).length, '天', 'day', 'days')),
-						noSum: true, // a count says nothing the chart doesn't (it lists the days)
 						body: `<div id="budget-bars">${budDaysHTML()}</div>`,
 					},
 					{
@@ -476,7 +475,6 @@ function secBudget() {
 						t: ['现金和卡', 'Cash & cards'],
 						h: ['现金和卡', 'Cash & cards'], // the sheet is named as its tile
 						sum: `${Z('共同现金', 'Shared cash')} ${cvHtml(esc(MONEY.cash.amt), false)}`,
-						noSum: true, // the sheet's first card says the shared cash, once
 						body: `<div class="tiers">
         <div class="tier"><p class="tier-h">${icon('money')}${Z('共同现金', 'Shared cash')}</p>${cashLines()}${list(MONEY.cash.uses)}</div>
         <div class="tier"><p class="tier-h">${icon('card')}${Z('信用卡', 'Credit card')}</p>${list(MONEY.card)}</div>

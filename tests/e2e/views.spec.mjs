@@ -249,6 +249,45 @@ for (const lang of ['zh', 'en']) {
 	});
 }
 
+// audit batch 1: a sheet says its name once. Its head names it, so nothing inside repeats that name as a heading, and a
+// summary line over its body is there only where it adds something the body doesn't lead with: the option the group
+// chose, how many ticks are done. Every view with tiles: Today, each day, the airport, entry and the budget
+test('no part’s sheet repeats its head as a heading, and a summary over it only says a choice or the ticks', async ({ page }) => {
+	test.setTimeout(120_000);
+	await openTrip(page);
+	const views = await page.evaluate(() =>
+		['top', ...DAYS.map((d) => d.id), 'airport', 'entry', 'budget'].filter((id) => document.getElementById(id)),
+	);
+	const norm = (t) => t.replace(/\s+/g, ' ').trim();
+	let opened = 0;
+	for (const v of views) {
+		await goToView(page, v);
+		const parts = page.locator(`#${v} ${VIEWS.part}`).filter({ visible: true });
+		const n = await parts.count();
+		for (let i = 0; i < n; i++) {
+			const btn = parts.nth(i);
+			if ((await btn.getAttribute('data-part')).endsWith('-p-all')) continue;
+			const sheet = await openPart(page, btn);
+			opened++;
+			const head = norm(
+				await sheet.locator('.bsheet-h').evaluate((h) => {
+					const c = h.cloneNode(true);
+					c.querySelectorAll('small').forEach((x) => x.remove());
+					return c.textContent;
+				}),
+			);
+			const heads = await sheet.locator('.bsheet-body').locator('h2, h3, h4, .block-h, .spots-h').filter({ visible: true }).allInnerTexts();
+			expect(heads.map(norm), `${v}: "${head}" said once`).not.toContain(head);
+			const sum = sheet.locator('.bsheet-sum');
+			if (await sum.count())
+				await expect(sum.locator('.part-pick, [data-sum-checks]'), `${v}: "${head}"'s summary says a choice or the ticks`).toHaveCount(1);
+			await page.goBack();
+			await expect(sheet).toBeHidden();
+		}
+	}
+	expect(opened, 'sheets opened').toBeGreaterThan(5);
+});
+
 test('a decision the planner settled shows a tick on its tile, and its sheet says which option (world page)', async ({ page }) => {
 	await page.goto('/trip-world.html');
 	await expect(page.locator('#app [data-sec]').first()).toBeAttached();

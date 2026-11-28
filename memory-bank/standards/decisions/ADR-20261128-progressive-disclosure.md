@@ -226,3 +226,12 @@ A weather decision (`type: 'weather'` with `flow: true`) drew a fixed flowchart 
 the ride, check five good bikes. It was one trip's bike-share rule, drawn on any trip's rain or snow decision (audit
 batch 4). It is gone, not redrawn from the options: the go / wait / stop rows already say each branch once, with its
 mark and tone, and a chart of the same names would say them twice. `flow` is ignored; the demos no longer set it.
+
+## Amendment 2026-11-28
+
+A part's sheet said its title twice and its first line twice (audit batch 1): the head named it, the card's own heading
+said it again under the summary line, and the summary repeated what the body led with (the wear, the rain plan, a
+total). A sheet now says its name once, in its head: a day's card in a sheet (`renderBlock(b, day, { inSheet: true })`)
+draws no heading, and a part shows its summary line in the sheet only when it says what the body doesn't lead with
+(`sheetSum`: the option the group chose, how many ticks are done). The line stays where it is the only text, in More's
+list of every part. An e2e opens every tile's sheet on Today, each day, the airport, entry and the budget and checks it.

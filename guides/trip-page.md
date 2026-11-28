@@ -150,10 +150,10 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   and the day on the map; a leg Google can't time, a train in Japan, shows the minutes the planner gave it), then each
   card, the tickets, where to eat and the wishlist. Each tile is a big icon over a short word (the card's `tile`, its
   heading when that's short, else the word for its kind), with a count when it holds a list. Tapping it opens the card
-  in a sheet that scrolls on its own, with one line at the top worked out from the card (how many options, or the one
-  the group chose; a table's rows, and the range of its price column; the day's total) or the planner's own words; ✕,
-  a swipe down on its handle or the phone's Back closes it. Past eight tiles, the eighth is **More**, a list of every
-  part with its line.
+  in a sheet that scrolls on its own and says its name once, in its head; a line over the card only where it adds
+  something (the option the group chose, how many ticks are done); ✕, a swipe down on its handle or the phone's Back
+  closes it. Past eight tiles, the eighth is **More**, a list of every part with its line (worked out from the card:
+  how many options, a table's rows and the range of its price column, the day's total, or the planner's own words).
 - **The timeline:** each stop one line: its start time, its kind on the string (a meal, a ride, a walk, a sight, the
   hotel, a flight, shopping: read from the stop, or the planner's `icon`) and its name. A **fixed time** (a flight, a
   show, a booked table) keeps its red 定 seal and its whole time on a second line. A note the group must act on (wear a

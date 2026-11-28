@@ -96,7 +96,6 @@ function topParts() {
 			t: ['退税', 'Tax refund'],
 			n: taxCoupons().good.length,
 			sum: taxSum(),
-			noSum: true, // the sheet leads with the same facts, once (the minimum spend, the coupons)
 			body: taxSheetHTML(),
 			fill: () => taxSheetHTML(), // drawn when it opens: the coupons' images arrive after the first draw (imgLoad)
 		},
@@ -108,7 +107,6 @@ function topParts() {
 			t: ['保险', 'Insurance'],
 			n: insPolicies().length > 1 ? insPolicies().length : 0,
 			sum: sumB([...new Set(insPolicies().map((p) => p.insurer))].map(esc).join(Z('、', ', '))),
-			noSum: true, // each policy says who runs it on its own line
 			body: insuranceHTML(),
 		},
 	].filter(Boolean);
@@ -1578,7 +1576,6 @@ function secDay(d, today) {
 			h: ['今天的路线', "The day's route"],
 			t: ['路线', 'Route'],
 			sum: esc(L(d.title)),
-			noSum: true,
 			body: `${focus}${route}${GEO ? `<div class="gl route-acts">${actRow('', `data-map-day="${d.id}"`, 'map', Z('在地图上看这天', 'This day on the map'))}</div>` : ''}`,
 		},
 		ideas && {
@@ -1597,7 +1594,7 @@ function secDay(d, today) {
 			t: ['门票', 'Tickets'],
 			sum: `${sumB(nItems(tixOk.length, '张', 'ticket', 'tickets'))} · ${escText(lang === 'en' ? tixOk[0].title_en : tixOk[0].title_zh)}`,
 			n: tixOk.length > 1 ? tixOk.length : 0,
-			body: `<div class="block">${blockH('ticket', ['门票与怎么订', 'Tickets & how to book'])}<div class="stack">${tix}</div></div>`,
+			body: `<div class="block"><div class="stack">${tix}</div></div>`,
 		},
 		...d.blocks.map((b, i) => ({
 			key: `b${i}`,
@@ -1607,8 +1604,10 @@ function secDay(d, today) {
 			n: tileCount(b),
 			pick: b.type === 'decide' && !!b.pick,
 			sum: blockSum(b),
-			body: renderBlock(b, d),
-			fill: () => renderBlock(b, d),
+			// the sheet repeats a line only where it adds: the option the group chose, how many ticks are done
+			sheetSum: (b.type === 'decide' && !!b.pick) || b.type === 'checklist',
+			body: renderBlock(b, d, { inSheet: true }),
+			fill: () => renderBlock(b, d, { inSheet: true }),
 		})),
 		food && {
 			key: 'food',

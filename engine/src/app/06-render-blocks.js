@@ -20,31 +20,34 @@ const optRoute = (day, o) =>
 		o.mark ? Z(`${o.mark} 方案的路线`, `Route for option ${o.mark}`) : Z('这个方案的路线', 'Route for this option'),
 		true,
 	);
-function renderBlock(b, day) {
+/** a day's block. In a part's sheet (`inSheet`) it draws no heading of its own: the sheet's head already names it,
+ *  and a heading under the head said the title twice (audit batch 1) */
+function renderBlock(b, day, { inSheet = false } = {}) {
+	const blockH_ = (ic, h, extra) => (inSheet ? '' : blockH(ic, h, extra));
 	const places = b.places
 		? `<div class="links-row">${b.places.map((p) => `<span class="plabel">${esc(L(PLACES[p].name))}</span>${placeLinks(p, { noDriver: true })}`).join('')}</div>`
 		: '';
 	const sites = b.sites ? `<div class="links-row">${b.sites.map((s) => ext(SITES[s].url, L(SITES[s].name), 'ext')).join('')}</div>` : '';
 	switch (b.type) {
 		case 'text':
-			return `<div class="block">${blockH(b.icon, b.h)}<div class="stack">${b.p.map((p) => `<p>${fmt(p)}</p>`).join('')}</div>${b.total ? `<div style="margin-top:10px">${totalBox(b.total.amt, b.total.per, b.total.min, b.total.max, eachLine(b.total.min, b.total.max))}</div>` : ''}${b.link ? `<div class="links-row"><a class="mlink" href="${b.link[0]}">${icon('arrow')}${fmt(b.link[1])}</a></div>` : ''}${places}${sites}</div>`;
+			return `<div class="block">${blockH_(b.icon, b.h)}<div class="stack">${b.p.map((p) => `<p>${fmt(p)}</p>`).join('')}</div>${b.total ? `<div style="margin-top:10px">${totalBox(b.total.amt, b.total.per, b.total.min, b.total.max, eachLine(b.total.min, b.total.max))}</div>` : ''}${b.link ? `<div class="links-row"><a class="mlink" href="${b.link[0]}">${icon('arrow')}${fmt(b.link[1])}</a></div>` : ''}${places}${sites}</div>`;
 		case 'list':
-			return `<div class="block">${blockH(b.icon, b.h)}${list(b.list)}${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}${places}${sites}</div>`;
+			return `<div class="block">${blockH_(b.icon, b.h)}${list(b.list)}${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}${places}${sites}</div>`;
 		case 'costs':
-			return `<div class="block">${blockH(b.icon, b.h)}<dl class="kv">${b.rows.map((r) => `<div><dt>${fmt(r[0])}</dt><dd>${fmt(r[1])}</dd></div>`).join('')}</dl></div>`;
+			return `<div class="block">${blockH_(b.icon, b.h)}<dl class="kv">${b.rows.map((r) => `<div><dt>${fmt(r[0])}</dt><dd>${fmt(r[1])}</dd></div>`).join('')}</dl></div>`;
 		case 'kv':
-			return `<div class="block">${blockH(b.icon, b.h)}<dl class="kv">${b.rows.map((r) => `<div><dt>${fmt(r[0])}</dt><dd class="wrap">${fmt(r[1])}</dd></div>`).join('')}</dl>${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}${places}${sites}</div>`;
+			return `<div class="block">${blockH_(b.icon, b.h)}<dl class="kv">${b.rows.map((r) => `<div><dt>${fmt(r[0])}</dt><dd class="wrap">${fmt(r[1])}</dd></div>`).join('')}</dl>${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}${places}${sites}</div>`;
 		case 'table':
-			return `<div class="block">${blockH(b.icon, b.h)}<div class="tbl-wrap"><table class="tbl"><thead><tr>${b.cols.map((c) => `<th scope="col">${fmt(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${fmt(c)}</th>` : `<td>${fmt(c)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+			return `<div class="block">${blockH_(b.icon, b.h)}<div class="tbl-wrap"><table class="tbl"><thead><tr>${b.cols.map((c) => `<th scope="col">${fmt(c)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${fmt(c)}</th>` : `<td>${fmt(c)}</td>`)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 		case 'route':
-			return `<div class="block">${blockH(b.icon, b.h)}<div class="route">${b.stops.map((s, i) => `${i ? icon('arrow', 'arr') : ''}${s.line && !b.plain ? `<span class="line-tag ${s.line}" style="background:var(--mrt-${s.line})">${s.code ? esc(s.code) : esc(L(s.name))}</span>` : ''}${!s.isLine ? `<span>${esc(L(s.name))}</span>` : ''}`).join('')}</div>
+			return `<div class="block">${blockH_(b.icon, b.h)}<div class="route">${b.stops.map((s, i) => `${i ? icon('arrow', 'arr') : ''}${s.line && !b.plain ? `<span class="line-tag ${s.line}" style="background:var(--mrt-${s.line})">${s.code ? esc(s.code) : esc(L(s.name))}</span>` : ''}${!s.isLine ? `<span>${esc(L(s.name))}</span>` : ''}`).join('')}</div>
           ${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}${b.total ? `<div style="margin-top:10px">${totalBox(b.total.amt, b.total.per, b.total.min, b.total.max, eachLine(b.total.min, b.total.max))}</div>` : ''}${b.note2 ? `<p class="note">${fmt(b.note2)}</p>` : ''}${places}${sites}</div>`;
 		case 'decide':
-			return `<div class="block">${blockH(b.icon, b.h)}<div class="decide">${b.opts.map((o) => `<div class="opt ${o.k}"><span class="opt-mark" aria-hidden="true">${esc(o.mark)}</span><p class="opt-name">${fmt(o.name)}<span class="opt-cost">${fmt(o.cost)}</span></p><p class="opt-body">${fmt(o.when)}</p>${o.list ? list(o.list) : ''}${o.route ? optRoute(day, o) : ''}${o.place || o.site ? `<div class="links-row opt-body">${o.place ? placeLinks(o.place, { noDriver: true }) : ''}${o.site ? ext(SITES[o.site].url, L(SITES[o.site].name), 'ext') : ''}</div>` : ''}</div>`).join('')}</div>${places}${sites}</div>`;
+			return `<div class="block">${blockH_(b.icon, b.h)}<div class="decide">${b.opts.map((o) => `<div class="opt ${o.k}"><span class="opt-mark" aria-hidden="true">${esc(o.mark)}</span><p class="opt-name">${fmt(o.name)}<span class="opt-cost">${fmt(o.cost)}</span></p><p class="opt-body">${fmt(o.when)}</p>${o.list ? list(o.list) : ''}${o.route ? optRoute(day, o) : ''}${o.place || o.site ? `<div class="links-row opt-body">${o.place ? placeLinks(o.place, { noDriver: true }) : ''}${o.site ? ext(SITES[o.site].url, L(SITES[o.site].name), 'ext') : ''}</div>` : ''}</div>`).join('')}</div>${places}${sites}</div>`;
 		case 'weather':
-			return `<div class="block" id="${day.id}-ride">${blockH(b.icon, b.h)}<div class="decide">${b.opts.map(optRow).join('')}</div></div>`;
+			return `<div class="block" id="${day.id}-ride">${blockH_(b.icon, b.h)}<div class="decide">${b.opts.map(optRow).join('')}</div></div>`;
 		case 'wear':
-			return `<div class="block">${blockH('shirt', b.h)}<div class="wear"><p class="wear-main">${fmt(b.main)}</p>${b.bring ? `<div class="pills">${b.bring.map((x) => `<span class="tag">${fmt(x)}</span>`).join('')}</div>` : ''}${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}</div></div>`;
+			return `<div class="block">${blockH_('shirt', b.h)}<div class="wear"><p class="wear-main">${fmt(b.main)}</p>${b.bring ? `<div class="pills">${b.bring.map((x) => `<span class="tag">${fmt(x)}</span>`).join('')}</div>` : ''}${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}</div></div>`;
 		case 'budget': {
 			const rows = b.rows
 				.map((r) => {
@@ -55,7 +58,7 @@ function renderBlock(b, day) {
 					return `<div><dt>${k ? `<span class="bud-ic" aria-hidden="true">${icon(BUD_KIND[k][0])}</span>` : ''}${fmt(r[0])}</dt><dd>${escText(v).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}${ddEach(v)}</dd></div>`;
 				})
 				.join('');
-			return `<div class="block" id="${day.id}-budget">${blockH('money', b.h)}<dl class="kv kv-each">${rows}</dl><div style="margin-top:10px">${totalBox(
+			return `<div class="block" id="${day.id}-budget">${blockH_('money', b.h)}<dl class="kv kv-each">${rows}</dl><div style="margin-top:10px">${totalBox(
 				L(b.total)
 					.replace(/^约 |^About /, '')
 					.replace(` / ${GROUP[0]}`, '')
@@ -70,11 +73,11 @@ function renderBlock(b, day) {
 			)}</div>${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}</div>`;
 		}
 		case 'rain':
-			return `<div class="tail block">${blockH('umbrella', b.h)}${b.list ? list(b.list) : ''}${b.groups ? b.groups.map((g) => `<p class="tail-sub">${fmt(g.h)}</p>${list(g.list)}`).join('') : ''}</div>`;
+			return `<div class="tail block">${blockH_('umbrella', b.h)}${b.list ? list(b.list) : ''}${b.groups ? b.groups.map((g) => `<p class="tail-sub">${fmt(g.h)}</p>${list(g.list)}`).join('') : ''}</div>`;
 		case 'checklist':
-			return `<div class="block">${blockH(b.icon, b.h)}${checkList(b.items.map((t, i) => ({ id: `${b.id}-${i}`, t })))}</div>`;
+			return `<div class="block">${blockH_(b.icon, b.h)}${checkList(b.items.map((t, i) => ({ id: `${b.id}-${i}`, t })))}</div>`;
 		case 'groups':
-			return `<div class="block">${blockH(b.icon, b.h)}<div class="tiers two">${b.groups.map((g) => `<div class="tier"><p class="tier-h">${fmt(g.h)}</p>${list(g.list)}</div>`).join('')}</div>${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}</div>`;
+			return `<div class="block">${blockH_(b.icon, b.h)}<div class="tiers two">${b.groups.map((g) => `<div class="tier"><p class="tier-h">${fmt(g.h)}</p>${list(g.list)}</div>`).join('')}</div>${b.note ? `<p class="note">${fmt(b.note)}</p>` : ''}</div>`;
 		default:
 			return '';
 	}
@@ -323,7 +326,7 @@ function partSheet(scope, p) {
 	const id = partId(scope, p);
 	const k = lazyKey(
 		() =>
-			`<div class="bsheet-head"><span class="bsheet-grip" aria-hidden="true"></span><span class="part-ic" aria-hidden="true">${icon(p.icon || 'list')}</span><h3 class="bsheet-h" id="${id}-h">${fmt(p.h)}${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</h3><button type="button" class="icon-btn bsheet-x" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button></div><div class="bsheet-body">${p.sum && !p.noSum ? `<p class="bsheet-sum">${keepRangesIn(p.sum)}</p>` : ''}${p.fill ? p.fill() : p.body}</div>`,
+			`<div class="bsheet-head"><span class="bsheet-grip" aria-hidden="true"></span><span class="part-ic" aria-hidden="true">${icon(p.icon || 'list')}</span><h3 class="bsheet-h" id="${id}-h">${fmt(p.h)}${p.sub ? `<small>${esc(p.sub)}</small>` : ''}</h3><button type="button" class="icon-btn bsheet-x" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button></div><div class="bsheet-body">${p.sum && p.sheetSum ? `<p class="bsheet-sum">${keepRangesIn(p.sum)}</p>` : ''}${p.fill ? p.fill() : p.body}</div>`,
 	);
 	idsIn(p.body, k).forEach((x) => LAZY_ID.set(x, k));
 	return `<dialog class="sheet bsheet" id="${id}" aria-labelledby="${id}-h" data-lazy="${k}"></dialog>`;
@@ -341,7 +344,6 @@ function partsHTML(scope, parts, h) {
 				icon: 'more',
 				h: ['全部', 'Everything here'],
 				t: ['其他', 'More'],
-				noSum: true,
 				body: `<div class="gl parts-all">${ps
 					.map((p) =>
 						p.href
