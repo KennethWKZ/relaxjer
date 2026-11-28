@@ -220,7 +220,8 @@ Positions and hours aren't written here: the data refresh puts them in `geo.json
 | `AIRPORT`      | `terminals`, `sites`, `departSites`, `route`, `routeTitle`, `routeAlt`, `lede`, `facts`, `rule`, `steps`, `depart`, `methods`, `transitCard*`, `mrtFare`, `sourceNote` | the Airport section (the table above holds the place links)                                                                                              |
 
 `AIRPORT.methods[]` are the ways to the hotel, compared for the whole group and picked on the day: `id`, `pick` (the
-recommended one), `icon`, `short`, `name`, `sub`, `min` / `max` (group cost, for the chart), `cost`, `per`, `time`,
+recommended one), `icon`, `short`, `name`, `sub` (a short kind: "Cheapest", "Least effort"; on the recommended one the
+page shows "Pick" in its place), `min` / `max` (group cost, for the chart), `cost`, `per`, `time`,
 `xfer`, `bags`, `list`, `when`, and `ticket`.
 
 ### The budget's rows (`BUDGET.rows`)

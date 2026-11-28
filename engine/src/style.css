@@ -1926,29 +1926,52 @@ details.more > .more-body {
 }
 
 /* airport methods */
+/* the airport's ways (audit batch 11): a row each, a hairline between, opened in place */
 .methods {
 	display: grid;
-	gap: 10px;
 	grid-template-columns: minmax(0, 1fr);
+	border-top: 1px solid var(--rule);
 }
 .method {
-	border-radius: var(--r-md);
-	border: 1px solid var(--rule);
-	padding: 14px 14px 12px;
-	background: var(--paper);
-}
-.method.pick {
-	border: 2px solid var(--ink);
+	border-bottom: 1px solid var(--rule);
 }
 .method-h {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: flex-start;
-	gap: 10px;
+	display: grid;
+	grid-template-columns: 36px minmax(0, 1fr) auto 20px;
+	align-items: center;
+	gap: 4px 10px;
+	min-height: 60px;
+	padding: 8px 0;
+	list-style: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
 }
-.method-h > div {
-	flex: 1 1 10rem;
+.method-h::-webkit-details-marker {
+	display: none;
+}
+.method-t {
+	display: grid;
+	gap: 1px;
+	flex: 1;
 	min-width: 0;
+}
+.method-h > .chev {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	color: var(--ink-3);
+	stroke-width: 2.3;
+	transition: rotate 200ms var(--ease-out);
+}
+details.method[open] > .method-h > .chev {
+	rotate: 180deg;
+}
+.method-b {
+	padding: 0 0 14px 46px;
+}
+.method-sub .part-pick {
+	margin: 2px 0 0;
+	font-size: var(--fs-2xs);
 }
 .method-h .ic {
 	width: 36px;
@@ -1973,15 +1996,43 @@ details.more > .more-body {
 	font-weight: 650;
 }
 .method-cost {
+	flex: none;
 	margin-left: auto;
 	text-align: right;
 	font-weight: 800;
+	font-variant-numeric: tabular-nums;
 }
 .method-cost small {
 	display: block;
 	font-size: var(--fs-xs);
 	color: var(--ink-3);
 	font-weight: 650;
+}
+/* a phone: what it costs goes under the name, the whole width, so a long name keeps to a line or two */
+@media (max-width: 599px) {
+	.method-h {
+		grid-template-columns: 36px minmax(0, 1fr) 20px;
+	}
+	.method-h .ic {
+		grid-row: 1 / span 2;
+	}
+	.method-h > .chev {
+		grid-column: 3;
+		grid-row: 1 / span 2;
+	}
+	.method-cost {
+		grid-column: 2;
+		grid-row: 2;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 8px;
+		margin-left: 0;
+		text-align: left;
+	}
+	.method-cost small {
+		display: inline;
+	}
 }
 .method {
 	min-width: 0;
@@ -1992,7 +2043,7 @@ details.more > .more-body {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
-	margin-top: 12px;
+	margin-top: 0;
 }
 .mg {
 	flex: 1 1 0;
@@ -2016,15 +2067,6 @@ details.more > .more-body {
 	margin-top: 10px;
 	font-size: var(--fs-sm);
 	color: var(--ink-2);
-}
-.pick-badge {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	margin-top: 10px;
-	font-size: var(--fs-xs);
-	font-weight: 800;
-	color: var(--good); /* a recommendation, not a fixed time: seal red means fixed */
 }
 
 /* range bars (budgets) */
@@ -2506,9 +2548,6 @@ dialog.sheet {
 	.photos {
 		margin-inline: 0;
 		padding-inline: 0;
-	}
-	.methods {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 	.tiers {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -7493,8 +7532,7 @@ dialog.bsheet {
 	.tbl tbody th {
 		white-space: normal;
 	}
-	/* and the airport's ways and the budget's tiers stay one to a row, as on a phone */
-	.methods,
+	/* and the budget's tiers stay one to a row, as on a phone (the airport's ways always are) */
 	.tiers {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -8009,6 +8047,15 @@ body {
 	overflow-wrap: break-word;
 	hyphens: auto;
 	max-width: 100%;
+}
+/* one English word past seven letters ("EasyCard"): whole, never split mid-word; it keeps the Label size, tracks a
+   little tighter and may use the tile's side padding */
+.tile-l.is-long {
+	overflow-wrap: normal;
+	hyphens: manual;
+	letter-spacing: -0.02em;
+	margin-inline: -4px;
+	max-width: calc(100% + 8px);
 }
 .tile-ok {
 	background: var(--good);

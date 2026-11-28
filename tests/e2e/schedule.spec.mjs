@@ -131,6 +131,27 @@ test('the airport chart runs cheapest first, says which is the pick in words, an
 	for (const l of labs) expect(l).toMatch(/each|每人/);
 });
 
+// audit batch 11: the ways to the hotel were four open cards (about 1,300 px at 390) and said the pick twice; now a row
+// each, shut until tapped, and the pick said once, on its row. Tagged @demo: the demo has ways and one pick
+test('the airport’s ways are a row each, opened in place, and the pick is said once @demo', async ({ page }) => {
+	await openTrip(page, '#airport');
+	const n = await page.evaluate(() => AIRPORT.methods.length);
+	const list = await show(page, '.methods');
+	const rows = list.locator('> details.method');
+	await expect(rows).toHaveCount(n);
+	for (const r of await rows.all()) {
+		expect(await r.evaluate((d) => d.open), 'shut until tapped').toBe(false);
+		expect((await r.locator('> summary').boundingBox()).height).toBeGreaterThanOrEqual(44);
+		await expect(r.locator('> summary .method-cost')).not.toBeEmpty();
+	}
+	await expect(list.locator('.part-pick')).toHaveCount(1);
+	await expect(list.locator('details.method.pick > summary .part-pick')).toContainText(/Pick|建议/);
+	const first = rows.first();
+	await first.locator('> summary').click();
+	await expect(first.locator('.method-grid .mg')).toHaveCount(3);
+	await expect(first.locator('.method-grid')).toBeVisible();
+});
+
 test("a day card's site links show, on its cards and on each option of a choice", async ({ page }) => {
 	await openTrip(page);
 	const want = await page.evaluate(() =>

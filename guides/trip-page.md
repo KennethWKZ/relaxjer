@@ -543,8 +543,9 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   stay on each phone; one line at the foot says which, beside "Clear my own ticks", which leaves the shared ones.
 - **Entry:** a button for the entry ticks (how many are done, leading to the checklist), one for each entry
   rule with its warnings (a tile each), then the sources and the date checked, and, in Taiwan, the visitor lucky
-  draw with a calculator for the group (repeat visitors, companions, who can't join, the total in both currencies). Its
-  ticks sit at the top of the checklist and show in the countdown when due.
+  draw with a calculator for the group (repeat visitors, companions, who can't join, the total in both currencies) and
+  its sites. A rule's site is in its sheet; only the entry's other sites are buttons under the tiles. Its ticks sit at
+  the top of the checklist and show in the countdown when due.
 - **Weather:** what to expect, when to check (a dated check shows up in the countdown), links, the daily checks, what
   to wear where, and the forecast on each trip day within 16 days, drawn as a row a day: its low, a bar on one scale of
   degrees, its high, and the chance of rain with the day's worst weather as an icon (the same marks as the days' rows:
@@ -562,7 +563,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   again), a chart of the ways to the hotel by group total, cheapest first, on an axis whose top sits near the largest
   bar (each person's share under each name, "≈" when it's converted, and the recommended one marked "Pick" in words),
   then tiles for the ways
-  (a card for each: door to door, changes, bags, best when, the recommended one, any booking), the rail
+  (one row each: its name and kind, what it costs the group and each, "Pick" in the recommended one's kind; a tap opens
+  door to door, changes, bags, best when and any booking), the rail
   line as a diagram, the rule for deciding on the day, and buying and topping up the transit card; and links from each
   terminal to the hotel.
 - **Going home** (a tile): the evening worked back from take-off (back for the bags, leave, at the airport, with the take-off's

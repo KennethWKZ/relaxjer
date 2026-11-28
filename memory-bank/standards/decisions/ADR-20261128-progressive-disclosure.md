@@ -274,3 +274,11 @@ and attributes; `sfold` inside a sheet), or for My Maps, a set-up done once, a r
 steps in a sheet. The Group sync sheet keeps its state, name and Sync now in sight; what syncs moves behind an ⓘ with
 its words, The group and Recently removed are folds with their counts (kept open across the sheet's redraws), and the
 bar that asks for a name is one short line.
+
+## Amendment 2026-11-29
+
+The airport and entry (audit batch 11). The ways to the hotel were four open cards in their sheet (about 1,300 px at
+390), and the pick said twice. Each way is now one row, opened in place, and the pick is said once, on its row. A
+tile's word goes through the same fit as a day's (`tileFit`: a heading too long takes its kind's word), and one English
+word too wide for a phone's tile stays whole at the Label size (tighter, into the tile's padding) instead of breaking. A button under the entry view's tiles that a
+tile's sheet already holds is gone; the lucky draw's sites move into its sheet.

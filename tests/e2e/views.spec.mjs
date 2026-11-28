@@ -4,7 +4,7 @@
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import { BAR, goToView, hasBar, openPart, overflow, settle, setStored, show, switchLang, VIEWS, viewOn } from '../support/page.mjs';
 
-/* global DAYS -- the trip data, read inside the page */
+/* global DAYS, ENTRY, SITES -- the trip data, read inside the page */
 
 const scrollY = (page) => page.evaluate(() => window.scrollY);
 const desk = (page) => page.viewportSize().width >= 1024;
@@ -291,6 +291,19 @@ test('no part’s sheet repeats its head as a heading, and a summary over it onl
 		}
 	}
 	expect(opened, 'sheets opened').toBeGreaterThan(5);
+});
+
+// audit batch 11: a button under the entry view's tiles never says what a tile's sheet holds (it did for a rule's site
+// and the lucky draw's)
+test('the entry view’s buttons are only the sites no tile’s sheet links', async ({ page }) => {
+	await openTrip(page);
+	await goToView(page, 'entry');
+	await page.evaluate(() => window.RJ_FILL && window.RJ_FILL()); // the sheets are built on first open
+	const own = await page.locator('#entry > .links-row a').evaluateAll((as) => as.map((a) => a.href));
+	const inSheets = await page.locator('dialog.bsheet[id^="entry-p-"] a[href]').evaluateAll((as) => as.map((a) => a.href));
+	const ruleSites = await page.evaluate(() => ENTRY.rules.filter((r) => r.site && SITES[r.site]).length);
+	expect(inSheets.length, 'the rules’ sheets link their sites').toBeGreaterThanOrEqual(ruleSites);
+	for (const h of own) expect(inSheets, `${h} is under the tiles and in a sheet`).not.toContain(h);
 });
 
 // audit batch 8: a row of labelled icon buttons (an opened stop's, the hotel's) never leaves one alone on its last row

@@ -28,11 +28,11 @@ const shown = (el) => {
    checklist item, a way to the airport, a budget line, a pin, the hotel — else the sheet or the fold it sits in, else
    its view. A stop's own sheet ("Nearby & more") is the stop's. A place listed in several spots (a day's food, a stop's
    chips, the map's list) is one thing, by its name */
-const S_ROW = 'li.stop[id], li.skip-row[id], .food-row, .eat-chip, li.wish-row, li.idea, li.ck, article.method, .bd-row, .pinbtn, .hotel-card';
+const S_ROW = 'li.stop[id], li.skip-row[id], .food-row, .eat-chip, li.wish-row, li.idea, li.ck, .method, .bd-row, .pinbtn, .hotel-card';
 const S_PLACE = '.food-row, .eat-chip, li.wish-row, li.idea, .pinbtn';
 const S_NAME = '.stop-name, .skip-line, .fr-name, .wr-name, .idea-n, .check-text, .method-name, .bd-rn, .hc-name, .bsheet-h, .fold-h';
 // words that aren't the name: a flag, a count, a sheet's subtitle, words for screen readers only
-const S_NOT = '.flag-slot, .flag, .sr-only, .must-b, .mine-tag, .split-who, .eat-r, .fold-n, small, .chev';
+const S_NOT = '.flag-slot, .flag, .sr-only, .must-b, .mine-tag, .split-who, .eat-r, .fold-n, .part-pick, small, .chev';
 function searchTarget(el) {
 	for (let a = el; a && a.id !== 'app'; a = a.parentElement) {
 		if (a.matches(S_ROW)) return a;

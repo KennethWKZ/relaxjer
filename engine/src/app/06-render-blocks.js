@@ -295,6 +295,11 @@ const bare = (s) =>
 // a label short enough for a tile: five characters in Chinese, a short phrase in English (it may take two lines). Each
 // language on its own: a heading that fits keeps its words, one that doesn't takes the word for its kind
 const tileFits = [(t) => [...t].length <= 5, (t) => t.length <= 16];
+/** markup with each hyphenated word ("Day-to-day", "Visa-free") in a no-wrap span, so a tile never breaks it */
+const keepHyphened = (h) =>
+	h.replace(/(<[^>]*>)|([^<]+)/g, (m, tag, text) => (text ? text.replace(/[A-Za-z]+(?:-[A-Za-z]+)+/g, '<span class="rng">$&</span>') : m));
+/** a tile's own words when they fit (tileFits), else the word for its kind: [zh, en] */
+const tileFit = (h, word) => [0, 1].map((i) => (tileFits[i](bare(h[i])) ? bare(h[i]) : word[i]));
 function tileWord(b) {
 	if (b.tile) return b.tile;
 	const own = !['budget', 'rain', 'wear'].includes(b.type);
@@ -318,7 +323,16 @@ function tileCount(b) {
 function partBtn(scope, p) {
 	// a decision the group settled shows a tick on the good tint where a count would be, and says so to a screen reader
 	const mark = p.pick ? `<b class="tile-n tile-ok">${icon('check')}</b>` : p.n ? `<b class="tile-n">${p.n}</b>` : '';
-	const inner = `<span class="tile-ic" aria-hidden="true">${icon(p.icon || 'list')}${mark}</span><span class="tile-l">${fmt(p.t || p.h)}</span>${p.t && plainText(p.t) !== plainText(p.h) ? `<span class="sr-only">${Z('：', ': ')}${fmt(p.h)}</span>` : ''}${p.pick ? `<span class="sr-only">${Z('，已定', ', chosen')}</span>` : p.n ? `<span class="sr-only">${Z('，', ', ')}${nItems(p.n, '项', 'item', 'items')}</span>` : ''}`;
+	// one English word past seven letters is kept whole, never split mid-word in a narrow tile, nor at its hyphens
+	// ("Day-to-day") (audit batch 11)
+	const long =
+		Math.max(
+			0,
+			...plainText(p.t || p.h)
+				.split(/\s+/)
+				.map((w) => (/^[\x21-\x7e]+$/.test(w) ? w.length : 0)),
+		) > 7;
+	const inner = `<span class="tile-ic" aria-hidden="true">${icon(p.icon || 'list')}${mark}</span><span class="tile-l${long ? ' is-long' : ''}">${keepHyphened(fmt(p.t || p.h))}</span>${p.t && plainText(p.t) !== plainText(p.h) ? `<span class="sr-only">${Z('：', ': ')}${fmt(p.h)}</span>` : ''}${p.pick ? `<span class="sr-only">${Z('，已定', ', chosen')}</span>` : p.n ? `<span class="sr-only">${Z('，', ', ')}${nItems(p.n, '项', 'item', 'items')}</span>` : ''}`;
 	if (p.href) return `<a class="part tile go" href="${esc(p.href)}">${inner}</a>`;
 	return `<button type="button" class="part tile" data-part="${partId(scope, p)}" aria-haspopup="dialog" aria-expanded="false" aria-controls="${partId(scope, p)}">${inner}</button>`;
 }

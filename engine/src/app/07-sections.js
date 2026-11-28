@@ -1858,16 +1858,18 @@ function secAirport() {
 // the train route, deciding on the day, the transit card and going home
 function airportParts(A, TERM) {
 	const pick = A.methods.find((m) => m.pick);
+	// one row a way (audit batch 11: four open cards ran to 1,300 px, the pick said twice): its name and kind, what it
+	// costs the group and each; on the recommended one "Pick" takes the kind's place (its kind said "Recommended" too).
+	// Opened in place: door to door, changes, bags, best when
 	const methods = `<div class="methods">${A.methods
 		.map(
-			(m) => `<article class="method ${m.pick ? 'pick' : ''}" id="m-${m.id}">
-        <div class="method-h"><span class="ic">${icon(m.icon)}</span><div><p class="method-name">${fmt(m.name)}</p><p class="method-sub">${fmt(m.sub)}</p></div><p class="method-cost">${cvHtml(esc(m.cost), false)}<small>${fmt(m.per, false)}</small><small data-rm="${m.min},${m.max}">${rmText(m.min, m.max)}</small></p></div>
-        <dl class="method-grid"><div class="mg"><dt>${Z('门到门', 'Door to door')}</dt><dd>${fmt(m.time)}</dd></div><div class="mg"><dt>${Z('换乘', 'Changes')}</dt><dd>${fmt(m.xfer)}</dd></div><div class="mg"><dt>${Z('拖行李', 'With bags')}</dt><dd>${fmt(m.bags)}</dd></div></dl>
+			(m) => `<details class="method${m.pick ? ' pick' : ''}" id="m-${m.id}">
+        <summary class="method-h"><span class="ic" aria-hidden="true">${icon(m.icon)}</span><span class="method-t"><span class="method-name">${fmt(m.name)}</span><span class="method-sub">${m.pick ? `<b class="part-pick">${icon('check')}${Z('建议', 'Pick')}</b>` : fmt(m.sub)}</span></span><span class="method-cost">${cvHtml(esc(m.cost), false)}<small>${fmt(m.per, false)}</small><small data-rm="${m.min},${m.max}">${rmText(m.min, m.max)}</small></span>${icon('chev', 'chev')}</summary>
+        <div class="method-b"><dl class="method-grid"><div class="mg"><dt>${Z('门到门', 'Door to door')}</dt><dd>${fmt(m.time)}</dd></div><div class="mg"><dt>${Z('换乘', 'Changes')}</dt><dd>${fmt(m.xfer)}</dd></div><div class="mg"><dt>${Z('拖行李', 'With bags')}</dt><dd>${fmt(m.bags)}</dd></div></dl>
         ${list(m.list)}
         <p class="note"><strong>${Z('适合', 'Best when')}:</strong> ${fmt(m.when)}</p>
-        ${m.pick ? `<p class="pick-badge">${icon('check')}${Z(`建议：大家要搭${METRO[0]}的话，这样最省力`, 'Recommended if we take the train')}</p>` : ''}
-        ${m.ticket ? ticketBlock(m.ticket) : ''}
-      </article>`,
+        ${m.ticket ? ticketBlock(m.ticket) : ''}</div>
+      </details>`,
 		)
 		.join('')}</div>`;
 	const routeTitle = A.routeTitle || ['怎么搭车到酒店', 'To the hotel by train'];
@@ -1901,7 +1903,14 @@ function airportParts(A, TERM) {
 			sum: esc(A.rule.map((o) => plainText(o.name)).join(' · ')),
 			body: `<div class="decide">${A.rule.map(optRow).join('')}</div>`,
 		},
-		card && { key: 'card', icon: 'card', t: Pack.transitCard, h: Pack.transitCard, sum: escText(plainText(A.transitCard[0])), body: card },
+		card && {
+			key: 'card',
+			icon: 'card',
+			t: tileFit(Pack.transitCard, ['交通卡', 'Transit card']),
+			h: Pack.transitCard,
+			sum: escText(plainText(A.transitCard[0])),
+			body: card,
+		},
 		{
 			key: 'depart',
 			icon: 'plane',
@@ -1921,10 +1930,7 @@ function secEntry() {
 	return `<section class="sec" id="entry" data-sec="entry">
       <h2 class="sec-title">${icon('passport')}${lk ? Z('入境与抽奖', 'Entry & lucky draw') : Z('入境', 'Entry')}</h2>
       ${entryParts(E, lk)}
-      <div class="links-row">${lk ? (lk.sites || []).map((k) => siteLink(k)).join('') : ''}${(E.sites || [])
-				.filter((k) => lk || !E.rules.some((r) => r.site === k))
-				.map((k) => siteLink(k))
-				.join('')}</div>
+      ${entryLinks(E)}
       <p class="xsmall" style="margin-top:10px">${Z(`资料来源：${L0(E.sources, '官方网站')}（${checkedOn('ymd')}查）。`, `Sources: ${L1(E.sources, 'official sites')} (checked ${checkedOn('long')}).`)}</p>
     </section>`;
 }
@@ -1937,7 +1943,7 @@ function entryParts(E, lk) {
 		key: `r${i}`,
 		icon: r.warn ? 'alert' : 'passport',
 		h: r.h,
-		t: [bare(r.h[0]), bare(r.h[1])],
+		t: tileFit(r.h, ['入境须知', 'Entry rule']),
 		sum: escText(plainText(r.p)),
 		body: `<div class="tier"><p>${fmt(r.p)}</p>${r.warn ? `<p class="warn">${icon('alert')}${fmt(r.warn)}</p>` : ''}${SITES[r.site] ? `<div class="links-row">${siteLink(r.site)}</div>` : ''}</div>`,
 	}));
@@ -1945,14 +1951,24 @@ function entryParts(E, lk) {
 		key: 'lucky',
 		icon: 'star',
 		h: lk.name,
-		t: [bare(lk.name[0]), bare(lk.name[1])],
+		t: tileFit(lk.name, ['抽奖', 'Lucky draw']),
 		sum: escText(plainText(lk.period)),
 		body: `<div id="lucky">${luckyHTML(lk)}</div>`,
 	};
 	return `<div class="parts lead-part">${ticks}</div>${partsHTML('entry', [...rules, lucky], ['入境要知道的', 'What to know at entry'])}`;
 }
+// the entry's own sites, less any a rule's sheet already links (audit batch 11: a button under the tiles said what a tile
+// opened); none, no row
+function entryLinks(E) {
+	const links = (E.sites || [])
+		.filter((k) => !E.rules.some((r) => r.site === k))
+		.map((k) => siteLink(k))
+		.join('');
+	return links ? `<div class="links-row">${links}</div>` : '';
+}
 function luckyHTML(lk) {
-	return `<p>${fmt(lk.period)}</p>
+	const sites = (lk.sites || []).map((k) => siteLink(k)).join('');
+	return `<p>${fmt(lk.period)}</p>${sites ? `<div class="links-row">${sites}</div>` : ''}
       <p class="callout">${icon('alert')}<span>${fmt(lk.deadline)}</span></p>
       <div class="block">${blockH('list', ['谁可以参加', 'Who can join'])}${list(lk.who)}</div>
       <div class="block">${blockH('users', [`我们${PAX}人可以拿多少？`, `How much could the ${PAX} of us get?`])}
