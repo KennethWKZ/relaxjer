@@ -73,6 +73,22 @@ WebKit for iPhone behaviour.
     breakdown; estimates and ranges drawn as such; a missing price never reads as zero;
   - every part the page has can be reached from More as well as from where it lives (Today's tiles, a section, a
     fold).
+- **The usual misses.** Each of these slipped through at least once after the glance layer shipped, so look for them
+  by name:
+  - a sheet that says its title twice, or a summary that repeats the body's first line;
+  - a third disclosure (a grey "more" box) next to folds and tiles, in a view or inside a sheet;
+  - a lone tile on a row, or a tile word broken or shrunk below the Label size;
+  - a chart drawn from a fixed example instead of the data; two currencies in one view;
+  - a day where part of the group has its own rows: one share per part (the shared rows split by everyone, plus that
+    part's rows split by that part), each with the ≈ / est. mark and the home figure the other days show;
+  - a count read from a row's words as people ("for 2 hours", 12人座, 2人房, 4人份);
+  - search: more than one result for one thing (a stop and the map's list); a result without its day or part name and
+    the sentence that matched; a word found only on a button (Directions, Show driver) counted as a hit;
+  - a "full once" hint marked seen before it was on screen;
+  - demo data that repeats a mistake in every screenshot ("每人约 … / 人").
+
+  After the fixes, check again: fix commits bring misses of their own.
+
 - **Compare:** a screenshot next to the same part of the page before the change, and fix alignment, spacing and style
   drift (`DESIGN.md`).
 
