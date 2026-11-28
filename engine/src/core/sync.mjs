@@ -83,11 +83,16 @@ export function cleanSkip(v) {
 
 /** the kinds a wishlist place can be, for its icon (the trip's own wishlist uses the same words) */
 export const WISH_KINDS = ['food', 'snack', 'dessert', 'drink', 'shop', 'market', 'souvenir', 'sight', 'temple', 'nature', 'hotspring'];
+// a week of hours in the page's own form (Opening.weekFromPeriods, drinks.json `week`): Mon…Sun, each '24h', 'closed'
+// or up to four 'H:MM–H:MM' ranges
+const WEEK_DAY = /^(?:24h|closed|\d{1,2}:\d{2}–\d{1,2}:\d{2}(?:,\d{1,2}:\d{2}–\d{1,2}:\d{2}){0,3})$/;
+const isWeek = (w) => Array.isArray(w) && w.length === 7 && w.every((x) => typeof x === 'string' && WEEK_DAY.test(x));
 /**
  * A place the group added to the wishlist (ADR-20261128-group-wishlist), as it travels: its name, what a map search
  * should look for (q), and, when it came from a place the page or Google knows, where it is (lat, lng, gpid), its
- * address and its hours, so nearby chips and map pins work; who added it (by, dev) and when (at). A name typed in has
- * only its name. Undefined when it doesn't fit.
+ * address and its hours (the words, a line or Google's seven, and the week they say, for "closed that day"), so nearby
+ * chips and map pins work; who added it (by, dev) and when (at). A name typed in has only its name. Undefined when it
+ * doesn't fit.
  */
 export function cleanWish(id, v) {
 	if (!v || typeof v !== 'object' || v.id !== id || !/^[\w-]{1,40}$/.test(id)) return undefined;
@@ -103,7 +108,8 @@ export function cleanWish(id, v) {
 		...(at ? { lat, lng } : {}),
 		...(at && v.gpid ? { gpid: text(v.gpid, 120) } : {}),
 		...(v.addr ? { addr: text(v.addr, 120) } : {}),
-		...(v.hours ? { hours: text(v.hours, 160) } : {}),
+		...(v.hours ? { hours: text(v.hours, 320) } : {}),
+		...(isWeek(v.week) ? { week: [...v.week] } : {}),
 		...(WISH_KINDS.includes(v.kind) ? { kind: v.kind } : {}),
 		...(typeof v.by === 'string' && v.by.trim() ? { by: text(v.by.trim(), 24) } : {}),
 		...(typeof v.dev === 'string' && DEV.test(v.dev) ? { dev: v.dev } : {}),

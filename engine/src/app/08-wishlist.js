@@ -163,10 +163,20 @@ function gwishCard(w) {
       <div class="hang-h"><span class="kind-ic">${icon(WISH_ICON[w.kind] || 'star')}</span><div><p class="hang-name">${esc(w.name)}</p><p class="hang-meta">${esc(meta)}</p></div></div>
       ${d ? `<p class="xsmall">${icon('calendar')} ${esc(Z(`已在 Day ${d.n} · ${st.t}`, `On Day ${d.n} · ${st.t}`))}</p>` : ''}
       ${w.addr ? `<p class="addr">${icon('pin')}<span>${escText(w.addr)}</span></p>` : ''}
-      ${w.hours ? `<p class="xsmall">${icon('clock')} ${escText(w.hours)}</p>` : ''}
+      ${gwishHours(w, d)}
       ${here ? '' : `<p class="xsmall muted">${Z('只有名字：「地图」会用名字去搜。', 'A name only: Map searches for it.')}</p>`}
       <div class="links-row">${extI(gmSearch(w.q || w.name, w.gpid), Z('地图', 'Map'), 'pin')}${here ? extI(gmDir(w.q || w.name, 'transit', undefined, w.gpid), Z('路线', 'Directions'), 'route') : ''}${add}${del}</div>
     </article>`;
+}
+/** a group place's hours: on the day it's on (else today on the trip), closed that day said as a warning, then the whole
+ *  week behind a fold when it has Google's seven lines; with no day, the whole of what it has */
+function gwishHours(w, d) {
+	if (!w.hours && !w.week) return '';
+	const info = gwishInfo(w);
+	const date = (d && d.date) || infoDate();
+	if (!date) return hoursLine(info, null);
+	const lines = String(w.hours || '').split('\n');
+	return `${hoursLine(info, date)}${lines.length > 1 ? weekFold(lines) : ''}`;
 }
 /** the sheet for a place typed in by name: its name, who it's from (with group sync), Add */
 function gwishNewSheet() {

@@ -507,6 +507,16 @@ test('Sync: a wishlist place taken off goes on Recently removed, beside stops an
 	);
 });
 
+test('Sync: a wishlist place keeps Google’s hours and the week they say, and nothing that isn’t a week', () => {
+	const week = ['10:00–18:00', '10:00–18:00', 'closed', '10:00–14:00,17:00–21:00', '24h', '18:00–2:00', '10:00–18:00'];
+	const lines = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `${d}: 10:00 – 18:00`).join('\n');
+	const w = Sync.cleanWish('gw-h', { id: 'gw-h', name: 'H', lat: 25, lng: 121, hours: lines, week });
+	assert.deepEqual(w.week, week);
+	assert.equal(w.hours, lines, 'the seven lines, as Google wrote them in the page’s language');
+	for (const bad of [week.slice(0, 6), [...week.slice(0, 6), 'sometimes'], [...week.slice(0, 6), 7], 'closed', { 0: '24h' }])
+		assert.equal(Sync.cleanWish('gw-h', { id: 'gw-h', name: 'H', week: bad }).week, undefined, JSON.stringify(bad));
+});
+
 test('Sync: the longest wishlist place still fits the database’s record (4,096 characters of ciphertext)', () => {
 	const id = 'gw-'.padEnd(40, 'x');
 	const big = Sync.cleanWish(id, {
@@ -517,7 +527,8 @@ test('Sync: the longest wishlist place still fits the database’s record (4,096
 		lng: 151.123456789,
 		gpid: 'g'.repeat(300),
 		addr: '址'.repeat(300),
-		hours: '时'.repeat(300),
+		hours: '时'.repeat(400),
+		week: Array(7).fill('10:00–14:00,15:00–18:00,19:00–21:30,22:00–23:59'),
 		kind: 'hotspring',
 		by: '人'.repeat(50),
 		dev: 'd'.repeat(24),

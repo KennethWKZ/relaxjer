@@ -1,12 +1,17 @@
 // A stand-in for Google's Maps JavaScript library, put in the page before its own script runs (page.addInitScript), so
 // the Google parts can be tested offline: the network guard still refuses every Google host. Only the Places calls the
-// page makes: Place.searchByText (each request is kept in window.__gCalls.search) and place.fetchFields (ids in
-// window.__gCalls.fetch). Every answer is made up. The page's photo is a data: image, which its policy allows.
+// page makes: Place.searchByText (each request is kept in window.__gCalls.search; the hours come back when it asks
+// for them) and place.fetchFields (ids in window.__gCalls.fetch). Every answer is made up. The page's photo is a data: image, which its policy allows.
 export function stubGoogle() {
 	const PHOTO =
 		'data:image/svg+xml;utf8,' +
 		encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180"><rect width="240" height="180" fill="#9ab"/></svg>');
 	window.__gCalls = { search: [], fetch: [] };
+	// every place's hours, Monday first: 10:00–18:00, never open on Sunday
+	const HOURS = {
+		weekdayDescriptions: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `${d}: 10:00 – 18:00`).concat('Sun: Closed'),
+		periods: [1, 2, 3, 4, 5, 6].map((day) => ({ open: { day, hour: 10, minute: 0 }, close: { day, hour: 18, minute: 0 } })),
+	};
 	class Place {
 		constructor({ id }) {
 			this.id = id;
@@ -19,11 +24,7 @@ export function stubGoogle() {
 				googleMapsURI: `https://maps.google.com/?q=${this.id}`,
 				businessStatus: 'OPERATIONAL',
 				photos: [{ getURI: () => PHOTO, authorAttributions: [{ displayName: 'A. Walker', uri: 'https://example.com/a-walker' }] }],
-				// Monday first; never open on Sunday
-				regularOpeningHours: {
-					weekdayDescriptions: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `${d}: 10:00 – 18:00`).concat('Sun: Closed'),
-					periods: [1, 2, 3, 4, 5, 6].map((day) => ({ open: { day, hour: 10, minute: 0 }, close: { day, hour: 18, minute: 0 } })),
-				},
+				regularOpeningHours: HOURS,
 			});
 		}
 		static async searchByText(req) {
@@ -32,9 +33,11 @@ export function stubGoogle() {
 			const at = (dLat, dLng) => ({ lat: () => c.lat + dLat, lng: () => c.lng + dLng });
 			// an id lookup (fields: id) finds the place itself; a search finds two made-up places near where it looked
 			if (req.fields.length === 1) return { places: [{ id: `stub-${req.textQuery.length}` }] };
+			// the noodle bar's hours when the search asks for them (the tea room has none on Google)
+			const withHours = req.fields.includes('regularOpeningHours') ? { regularOpeningHours: HOURS } : {};
 			return {
 				places: [
-					{ id: 'stub-a', displayName: 'Stand-in Noodle Bar', formattedAddress: '1 Made-up Lane', location: at(0.003, 0.002) },
+					{ id: 'stub-a', displayName: 'Stand-in Noodle Bar', formattedAddress: '1 Made-up Lane', location: at(0.003, 0.002), ...withHours },
 					{ id: 'stub-b', displayName: 'Stand-in Tea Room', formattedAddress: '2 Made-up Lane', location: at(-0.004, 0.001) },
 				],
 			};

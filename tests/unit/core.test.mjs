@@ -1031,6 +1031,33 @@ test('Opening: a week of hours from Google’s week or the refresh’s English l
 	assert.equal(Opening.openAt(null, 0, 600), null, 'unknown, never closed');
 });
 
+test('Opening: Google’s opening periods become the page’s week, so a place found on Google says closed that day', () => {
+	const P = (od, oh, cd, ch, om = 0, cm = 0) => ({ open: { day: od, hour: oh, minute: om }, close: { day: cd, hour: ch, minute: cm } });
+	// Google counts from Sunday (0); the week is Monday first. Never open on Wednesday; two openings on Thursday; a late
+	// Saturday past midnight stays on Saturday
+	const week = Opening.weekFromPeriods([
+		P(1, 11, 1, 21),
+		P(2, 11, 2, 21),
+		P(4, 11, 4, 14, 0, 30),
+		P(4, 17, 4, 21),
+		P(5, 11, 5, 21),
+		P(6, 18, 0, 2),
+		P(0, 9, 0, 17, 30),
+	]);
+	assert.deepEqual(week, ['11:00–21:00', '11:00–21:00', 'closed', '11:00–14:30,17:00–21:00', '11:00–21:00', '18:00–2:00', '9:30–17:00']);
+	// it reads back as the data refresh's week does: open late on Saturday night, shut on Wednesday
+	const w = Opening.weekOf(week);
+	assert.equal(Opening.openAt(w, 6, 60), true, 'Sunday 01:00, from Saturday night');
+	assert.equal(Opening.openAt(w, 2, 12 * 60), false);
+	// always open: one period with no close; a day or more split at each midnight
+	assert.deepEqual(Opening.weekFromPeriods([{ open: { day: 0, hour: 0, minute: 0 } }]), Array(7).fill('24h'));
+	assert.deepEqual(Opening.weekFromPeriods([P(1, 8, 3, 20)]), ['8:00–24:00', '24h', '0:00–20:00', 'closed', 'closed', 'closed', 'closed']);
+	// nothing, or something it can't read
+	assert.equal(Opening.weekFromPeriods([]), null);
+	assert.equal(Opening.weekFromPeriods(undefined), null);
+	assert.equal(Opening.weekFromPeriods([{ open: { day: 1, hour: 9 } }, { open: { day: 9, hour: 9 }, close: { day: 9, hour: 17 } }]), null);
+});
+
 test('Reach: a walk under 1.2 km, the metro when both ends have a station, a drive on a car day, else far', () => {
 	const st = (zh, m, more = {}) => ({ zh, en: zh, lat: 43, lng: 141, min: 3, m, walk: true, ...more });
 	const a = st('A', 300);

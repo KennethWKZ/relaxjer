@@ -3,7 +3,7 @@ id: ADR-20261128-group-wishlist
 date: 2026-11-28
 title: 'The Group Adds to the Wishlist: Anyone Adds, Its Phone or a Planner Takes It Off, and It Comes Back'
 domain: sync
-status: accepted
+status: amended
 decision: 'Anyone adds a place to the wishlist (from a ＋ or by name); the phone that added it or a planner takes it off, with Undo and Put back.'
 tags: [engine, design]
 ---
@@ -75,3 +75,19 @@ phone. Kenneth approved it on 2026-11-28. It amends who may do what in
 ## Read when
 
 You're changing the wishlist, the add sheet, what group sync shares, who may remove what, or Recently removed.
+
+## Amendment 2026-11-28
+
+A place added to the wishlist from a Google result in the add sheet kept no hours: Google's text search asked only for
+the id, name, address and location, and the add took hours from what the page itself knew of the place. The search now
+also asks for `regularOpeningHours`, keeps them for the page view by Google id (`gHoursMemo`, beside the details'
+`placeMemo`), and gives the result its hours at once: Google's seven lines in the page's language and the week they say
+(`Opening.weekFromPeriods`, Monday first, each day `24h`, `closed` or up to four ranges). The add sheet then says the
+day's hours or "closed that day" before any details are fetched, and Add to wishlist keeps both: the record gains
+`week` (`Sync.cleanWish` keeps it only when it is a week) and its hours may hold 320 characters, so the largest record
+still fits the database's 4,096. The place's card says the hours on the day it's on (else today on the trip), with
+Google's seven lines behind a fold; a nearby chip at a stop leaves out a group place closed that day.
+
+**Cost:** asking a text search for opening hours bills it as Text Search Enterprise (1,000 free a month, then US$35 per
+1,000) instead of Pro (5,000 free, US$32), per Google's field tiers as `guides/google-maps.md` lists them. Searches are
+typed by hand, a few a day for a group, so a trip stays well inside the free amount.

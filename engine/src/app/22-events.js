@@ -523,6 +523,7 @@ document.addEventListener('click', (e) => {
 			gpid: addItem.gpid || null,
 			addr: addItem.addr || (info && info.addr) || '',
 			hours: (info && info.hours) || '',
+			week: (info && info.week) || null,
 			kind: gwishKindOf(addItem.ref),
 			at: Date.now(),
 			...addedBy(),

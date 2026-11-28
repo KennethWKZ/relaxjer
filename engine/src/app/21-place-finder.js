@@ -171,10 +171,16 @@ function placeInfo(ref) {
 	return g ? { ...base, ...g, kind: PLAN_KIND.google } : null;
 }
 
-// Google's opening hours for a place already fetched (placeMemo): the weekdays it never opens, Monday first, or null
+/** Google's opening hours for a place this page view has asked about (a details fetch or a text search), or null */
+function gHoursOf(gpid) {
+	if (!gpid) return null;
+	const pl = placeMemo.get(gpid);
+	return (pl && pl.regularOpeningHours) || gHoursMemo.get(gpid) || null;
+}
+// Google's opening hours for a place already asked about: the weekdays it never opens, Monday first, or null
 function gClosedDays(gpid) {
-	const pl = gpid && placeMemo.get(gpid);
-	const per = pl && pl.regularOpeningHours && pl.regularOpeningHours.periods;
+	const gh = gHoursOf(gpid);
+	const per = gh && gh.periods;
 	if (!per || !per.length) return null;
 	if (per.length === 1 && !per[0].close) return []; // Google's way of saying always open
 	const open = new Set(per.map((x) => x.open && (x.open.day + 6) % 7));
@@ -188,10 +194,17 @@ function infoHours(info, date) {
 	if ((info.closed || []).includes(date) || (g && g.includes(wd)) || (info.week && info.week[wd] === 'closed'))
 		return { closed: true, text: Z('当天休息', 'closed that day') };
 	if (info.week && info.week[wd]) return { closed: false, text: info.week[wd] === '24h' ? Z('24小时', '24 h') : info.week[wd].replace(/,/g, ', ') };
-	const pl = info.gpid && placeMemo.get(info.gpid);
-	const desc = pl && pl.regularOpeningHours && pl.regularOpeningHours.weekdayDescriptions;
+	// Google's seven lines, Monday first: from this page view's answer, else as a group place keeps them
+	const gh = gHoursOf(info.gpid);
+	const lines = String(info.hours || '').split('\n');
+	const desc = (gh && gh.weekdayDescriptions) || (lines.length === 7 ? lines : null);
 	if (desc && desc[wd]) return { closed: false, text: desc[wd].replace(/^[^:：]+[:：]\s*/, '') };
 	return { closed: false, text: info.hours || '' };
+}
+/** Google's seven lines of hours (Monday first) behind one fold, today's marked while the trip runs */
+function weekFold(lines) {
+	const todayI = TRIP_DATES.includes(tpNow().date) ? Time.weekdayIndex(tpNow().date) : -1;
+	return `<details class="ghours"><summary>${icon('clock')}${Z('营业时间', 'Opening hours')}${icon('chev', 'chev')}</summary><ul>${lines.map((x, i) => `<li${i === todayI ? ' class="today"' : ''}>${esc(x)}</li>`).join('')}</ul></details>`;
 }
 // the trip date to show hours for: today while the trip runs, else none (the whole week)
 const infoDate = () => (TRIP_DATES.includes(tpNow().date) ? tpNow().date : null);
@@ -199,6 +212,7 @@ function hoursLine(info, date) {
 	const h = infoHours(info, date);
 	if (h.closed) return `<p class="warn">${icon('alert')}<span>${esc(date ? `${dateLabel(date)} ${Z('休息', 'closed')}` : h.text)}</span></p>`;
 	if (!h.text) return '';
+	if (h.text.includes('\n')) return weekFold(h.text.split('\n'));
 	const when = date ? (date === tpNow().date ? Z('今天', 'Today') : dateLabel(date)) : '';
 	return `<p class="xsmall">${icon('clock')} ${when ? `<b>${esc(when)}</b> ` : ''}${keepRanges(esc(h.text))}</p>`;
 }
@@ -275,12 +289,13 @@ async function gPlaces() {
 	if (!(window.google && google.maps && google.maps.importLibrary)) await loadGoogle();
 	return google.maps.importLibrary('places');
 }
-/** Google's text search near where the group is (or the hotel): up to 8 places, each remembered in gSeen */
+/** Google's text search near where the group is (or the hotel): up to 8 places, each remembered in gSeen with its hours
+ *  (Google's seven lines in the page's language, and the week they say) */
 async function gTextSearch(q) {
 	const { Place } = await gPlaces();
 	const { places } = await Place.searchByText({
 		textQuery: q,
-		fields: ['id', 'displayName', 'formattedAddress', 'location'],
+		fields: ['id', 'displayName', 'formattedAddress', 'location', 'regularOpeningHours'],
 		locationBias: { center: meLL && !farAway() ? meLL : placeLL(hotelNow()), radius: 30000 },
 		maxResultCount: 8,
 		language: gLang(),
@@ -290,6 +305,9 @@ async function gTextSearch(q) {
 		.filter((p) => p.location && p.id)
 		.map((p) => {
 			const n = p.displayName || '';
+			// its hours, so "closed that day" and the day's hours work for it at once, and a ＋ can keep them
+			const gh = p.regularOpeningHours || null;
+			if (gh) gHoursMemo.set(p.id, gh);
 			const g = {
 				n,
 				lat: p.location.lat(),
@@ -297,6 +315,8 @@ async function gTextSearch(q) {
 				gpid: p.id,
 				q: n,
 				addr: (p.formattedAddress || '').replace(/^\d{3,6}/, ''),
+				hours: ((gh && gh.weekdayDescriptions) || []).join('\n'),
+				week: (gh && Opening.weekFromPeriods(gh.periods)) || null,
 				ref: `g:${p.id}`,
 			};
 			gSeen.set(p.id, g);

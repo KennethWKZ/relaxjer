@@ -60,7 +60,7 @@ Group sync: the shared database, who may change what, and the roles of each phon
 | [ADR-20261002-sync-planners](decisions/ADR-20261002-sync-planners.md)   | 2026-10-02 | amended  | A role belongs to a phone, not a name: planner changes are per device, and the undo toast and busy-day caution ship on every page.           |
 | [ADR-20261127-sync-approval](decisions/ADR-20261127-sync-approval.md)   | 2026-11-27 | accepted | The page stays on ht-ml.app; a device reads or writes group sync only after a planner approves it, enforced by anonymous Auth and the rules. |
 | [ADR-20261127-while-away](decisions/ADR-20261127-while-away.md)         | 2026-11-27 | accepted | Changes read on opening the page or coming back to it go into a card on Today, kept on the phone until Got it; no push and no new service.   |
-| [ADR-20261128-group-wishlist](decisions/ADR-20261128-group-wishlist.md) | 2026-11-28 | accepted | Anyone adds a place to the wishlist (from a ＋ or by name); the phone that added it or a planner takes it off, with Undo and Put back.       |
+| [ADR-20261128-group-wishlist](decisions/ADR-20261128-group-wishlist.md) | 2026-11-28 | amended  | Anyone adds a place to the wishlist (from a ＋ or by name); the phone that added it or a planner takes it off, with Undo and Put back.       |
 
 ## hosting
 

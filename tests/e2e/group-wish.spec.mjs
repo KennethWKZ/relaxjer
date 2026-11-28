@@ -4,8 +4,9 @@
 // it into a stop through the add sheet; Remove has an Undo. Without group sync it stays on this phone. Any trip with a
 // wishlist view; the two-phone side is in sync.spec.mjs.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { fillAll, show } from '../support/page.mjs';
-/* global EXTRA */
+import { fillAll, goToView, show } from '../support/page.mjs';
+import { stubGoogle } from '../support/google-stub.mjs';
+/* global EXTRA, DAYS */
 
 const sheet = (page) => page.locator('#placeSheet');
 const ours = (page) => page.locator('#wish details.wl-ours');
@@ -91,4 +92,44 @@ test('from a ＋: Add to wishlist keeps where the place is and its hours, gives 
 	await sheet(page).locator('[data-add]').first().click();
 	await expect(sheet(page).locator('[data-gwish-add]')).toHaveCount(0);
 	await expect(sheet(page).locator('.gwish-on')).toHaveText('On the wishlist');
+});
+
+test('a Google result added from a ＋ keeps its hours: the day’s hours or closed that day, and the week on its card', async ({ page }) => {
+	await page.addInitScript(stubGoogle);
+	// the add sheet offers Google's search only with the planner's key; the stand-in library is already in the page, so a
+	// made-up key loads nothing (the network guard refuses Google's hosts anyway)
+	await page.addInitScript(() => Object.defineProperty(window, 'GMAPS', { get: () => ({ key: 'stand-in' }), set: () => {} }));
+	await openTrip(page);
+	const day = await page.evaluate(() => {
+		const d = DAYS.find((x) => document.querySelector(`[data-add-open="${x.id}"]`));
+		return d && { id: d.id, sunday: new Date(`${d.date}T12:00:00Z`).getUTCDay() === 0 };
+	});
+	test.skip(!day, 'no day takes an added stop');
+	await goToView(page, day.id);
+	await (await show(page, `[data-add-open="${day.id}"]`)).click();
+	await sheet(page).locator('[data-addq]').fill('Stand-in noodles');
+	await sheet(page).locator('[data-add-g]').click();
+	await sheet(page).locator('[data-add-res] li', { hasText: 'Stand-in Noodle Bar' }).locator('[data-add]').click();
+	// the search asked Google for the hours, and the add sheet says the day's
+	const calls = await page.evaluate(() => window.__gCalls);
+	expect(calls.search.at(-1).fields).toContain('regularOpeningHours');
+	const hours = sheet(page).locator('[data-add-hours]');
+	if (day.sunday) await expect(hours).toContainText(/closed|休息/);
+	else await expect(hours).toContainText('10:00–18:00');
+	// kept on the wishlist with Google's seven lines and the week they say (Monday first: Sunday closed)
+	await sheet(page).locator('[data-gwish-add]').click();
+	await expect(page.locator('#toast')).toContainText('to the wishlist');
+	const kept = await page.evaluate(() => {
+		const k = Object.keys(localStorage).find((x) => x.endsWith('gwish'));
+		return JSON.parse(localStorage.getItem(k))[0];
+	});
+	expect(kept.hours.split('\n')).toHaveLength(7);
+	expect(kept.week).toEqual(['10:00–18:00', '10:00–18:00', '10:00–18:00', '10:00–18:00', '10:00–18:00', '10:00–18:00', 'closed']);
+	// its card: the whole week behind a fold
+	await goToView(page, 'wish');
+	await openOurs(page);
+	await ours(page).locator('.wl-row', { hasText: 'Stand-in Noodle Bar' }).click();
+	const card = sheet(page).locator('article.gwish');
+	await expect(card.locator('.ghours li')).toHaveCount(7);
+	await expect(card.locator('.ghours li').last()).toHaveText('Sun: Closed');
 });

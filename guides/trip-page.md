@@ -326,8 +326,9 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   (Add to wishlist in the add sheet, from a Google result, a map card, a food card or a free-time idea) or by typing its
   name under **Add a place** at the top of the wishlist. It's the wishlist's first group, a place a line with who added
   it and the day it's on once it became a stop. Its card has who added it and when, its address and hours (a place
-  found through the page or Google keeps them, gets a pin on the map and a nearby chip at stops within 700 m; a typed
-  name is a name only, and Map searches for it), Map, Directions, **Add to plan** (the add sheet, to pick the day) and
+  found through the page or Google keeps them: the hours on the day it's on, or today, with "closed that day" when it
+  is, and Google's whole week behind a fold; it gets a pin on the map and a nearby chip at stops within 700 m, left out
+  on a day it's closed; a typed name is a name only, and Map searches for it), Map, Directions, **Add to plan** (the add sheet, to pick the day) and
   Remove with an Undo. With group sync it's on every phone, and only the phone that added it, or a planner, removes
   it; without group sync it stays on your phone. Places reported closed or moved are flagged and left out of suggestions; a paused one is flagged. Under
   each stop,

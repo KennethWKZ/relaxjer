@@ -209,7 +209,7 @@ function nearWish(d, it) {
 		.slice(0, 3);
 	// the group's own places with a location (ADR-20261128-group-wishlist), the same walk; never food, which meal chips give
 	const ours = gwishAll()
-		.filter((w) => w.lat != null && !WISH_FOOD.has(w.kind))
+		.filter((w) => w.lat != null && !WISH_FOOD.has(w.kind) && !infoHours(gwishInfo(w), d.date).closed)
 		.map((w) => ({ w, k: km(at, { lat: +w.lat, lng: +w.lng }) }))
 		.filter((x) => x.k > 0.05 && x.k <= 0.7)
 		.sort((a, b) => a.k - b.k)
@@ -303,6 +303,8 @@ const gwishAll = () => {
 const gwishSet = (list) => store.set('gwish', list);
 /** the added stop a group wish already is, if any (the same Google place, or the same name): "on Day 3" */
 const gwishStop = (w) => mineAll().find((x) => (w.gpid && x.gpid === w.gpid) || x.name === w.name) || null;
+// a group place's hours in the shape infoHours reads: its words (a line, or Google's seven) and the week they say
+const gwishInfo = (w) => ({ ref: '', n: w.name, hours: w.hours || '', week: w.week || null, closed: [], gpid: w.gpid || null });
 /** with group sync, who put a stop in the plan: the name this phone gives in the Group sync sheet (shown on the row),
     and the phone itself (who may change it, ADR-20261002-sync-planners) */
 function addedBy() {
@@ -612,6 +614,9 @@ function mealEats(d, it) {
 }
 
 const placeMemo = new Map(); // this page view only; ratings/photos are never stored
+// Google's opening hours from a text search (gTextSearch asks for them), by Google id, this page view only: placeMemo
+// keeps whole places from a details fetch, which a search result isn't (no rating, no photos)
+const gHoursMemo = new Map();
 // Google's hours, photos and reviews on a tap (only with the planner's key): by the place's Google id, or by its ref
 // (21-place-finder.js), which can look the id up near its pin. Named Info, not Rating: on a phone, where the rest of
 // the label folds away, "Rating" with a star read like "rate us"; and not Details, which is the finder's own action

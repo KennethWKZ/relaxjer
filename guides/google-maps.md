@@ -36,7 +36,7 @@ From [Google's price list](https://developers.google.com/maps/billing-and-pricin
 | Each time someone opens the map                                                                   | Dynamic Maps                      | 10,000          | US$7            |
 | "Rating & photos" on a place (rating, hours)                                                      | Place Details Enterprise          | 1,000           | US$20           |
 | Each photo shown                                                                                  | Place Details Photos              | 1,000           | US$7            |
-| "Search Google for …"                                                                             | Text Search Pro                   | 5,000           | US$32           |
+| "Search Google for …" (with each place's opening hours, checked 2026-11-28)                       | Text Search Enterprise            | 1,000           | US$35           |
 | How far a place is by road, each place opened in the map's place finder (checked 2026-11-24)      | Text Search Enterprise            | 1,000           | US$35           |
 | Finding the Google id of a place that has none, before its "Rating & photos" (checked 2026-11-22) | Text Search Essentials (IDs Only) | Unlimited       | free            |
 | The data refresh's place details                                                                  | Place Details Pro / Enterprise    | 5,000 / 1,000   | US$17 / US$20   |
