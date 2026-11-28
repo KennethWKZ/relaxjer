@@ -44,6 +44,13 @@ document.addEventListener('click', (e) => {
 		renderNear();
 		return;
 	}
+	if (t.matches('[data-near-kind]')) {
+		// Food opens on All or the meal for the hour, as it was last left; the other kinds are their own list
+		const k = t.dataset.nearKind;
+		nearPick(k === 'food' ? (store.get('nearTab', '') === 'all' ? 'all' : mealNow()) : k);
+		renderNear();
+		return;
+	}
 	if (t.matches('[data-near-from]')) {
 		near.far = false;
 		nearFrom(t.dataset.nearFrom);

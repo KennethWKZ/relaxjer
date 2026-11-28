@@ -44,14 +44,18 @@ const NEAR_TILES = [
 		has: () => DRINKS.some(isRest),
 	},
 ];
-function tocNear() {
+/** the near-me kinds as tiles, each opening near me on its kind (More's sheet, the Food & drinks view) */
+function nearTilesHTML(id) {
 	const ts = NEAR_TILES.filter((x) => x.has());
-	return `<p class="gl-h toc-near-h" id="toc-near-h">${icon('pin')}${Z('附近 · 用我的位置', 'Near me · uses my location')}</p><div class="parts tiles toc-near-row${ts.length === 5 ? ' five' : ''}" role="group" aria-labelledby="toc-near-h">${ts
+	return `<p class="gl-h toc-near-h" id="${id}">${icon('pin')}${Z('附近 · 用我的位置', 'Near me · uses my location')}</p><div class="parts tiles toc-near-row${ts.length === 5 ? ' five' : ''}" role="group" aria-labelledby="${id}">${ts
 		.map(
 			(x) =>
 				`<button type="button" class="part tile near-t near-${x.k || 'food'}" data-near${x.k ? `="${x.k}"` : ''} aria-label="${esc(L(x.a))}"><span class="tile-ic" aria-hidden="true">${icon(x.ic)}</span><span class="tile-l" aria-hidden="true">${esc(L(x.t))}</span></button>`,
 		)
 		.join('')}</div>`;
+}
+function tocNear() {
+	return nearTilesHTML('toc-near-h');
 }
 /** Today's tiles (topParts), each a way to where Today's goes: a view, or the sheet Today opens, by its address, so Back
  *  closes it; tonight's hotel (Today's card) joins them after Entry. The view on screen keeps its tile lit, as a row is */

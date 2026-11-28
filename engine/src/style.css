@@ -3612,35 +3612,104 @@ dialog.toc {
 	border-top: 1px solid var(--rule);
 	margin: 10px 0 8px;
 }
-.near-meals {
-	margin: 2px 0 4px;
+/* near me (audit batch 7): the kinds as tiles, the meals under Food as choices that wrap, a place a line */
+.near-kinds {
+	margin: 4px 0 10px;
 }
-.near-list {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: grid;
-	gap: 8px;
+.near-t.is-on {
+	box-shadow: inset 0 0 0 2px var(--ink);
 }
-.near-row {
-	padding: 10px 12px 12px;
-	border-radius: 12px;
-	background: var(--paper-2);
-}
-.near-top {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 10px;
-}
-.near-name {
+.near-t.is-on .tile-l {
 	font-weight: 800;
-	color: var(--ink);
-	text-decoration: none;
+}
+.near-meals {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 6px;
+	margin: 0 0 10px;
+}
+.near-meals .seg-btn {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	justify-content: center;
+	gap: 4px;
 	min-height: 44px;
+	padding: 4px 6px;
+	text-align: center;
+}
+.near-meals .seg-btn svg.i {
+	width: 14px;
+	height: 14px;
+	flex: none;
+}
+.near-list1 {
+	list-style: none;
+	margin: 4px 0 0;
+	padding: 0;
+	border-top: 1px solid var(--rule);
+}
+.near-list1 li {
+	border-bottom: 1px solid var(--rule);
+}
+.near-row1 {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 52px;
+	padding: 6px 2px;
+	color: var(--ink);
+	text-decoration: none;
+}
+.near-row1:active {
+	background: var(--paper-2);
+}
+.near-n {
+	flex: 1;
+	min-width: 0;
+	display: grid;
+}
+.near-nm {
+	font-weight: 750;
+	line-height: 1.3;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.near-nm .near-tag {
+	margin-right: 6px;
+	vertical-align: 1px;
+}
+.near-sub {
+	color: var(--ink-2);
+	font-size: var(--fs-xs);
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.near-d {
+	flex: none;
+	color: var(--ink-2);
+	font-size: var(--fs-xs);
+	font-weight: 750;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.near-ch {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	color: var(--ink-3);
+}
+.near-none {
+	display: flex;
+	gap: 6px;
+	align-items: center;
+	margin: 6px 0 0;
+	color: var(--ink-2);
+	font-weight: 700;
+}
+.eat-near {
+	margin-top: 12px;
 }
 .near-tag {
 	padding: 1px 6px;
@@ -3650,16 +3719,6 @@ dialog.toc {
 	font-size: var(--fs-2xs);
 	font-weight: 750;
 	color: var(--ink-2);
-}
-.near-dist {
-	flex: none;
-	font-size: var(--fs-xs);
-	font-weight: 750;
-	color: var(--ink-2);
-	white-space: nowrap;
-}
-.near-row .links-row {
-	margin-top: 6px;
 }
 .eat-chip {
 	max-width: 100%;
@@ -6061,7 +6120,13 @@ svg.i.pf-plus {
 	margin-top: 10px;
 }
 
-.add-cats,
+/* the add sheet's categories wrap onto a second row rather than run off sideways (audit batch 7) */
+.add-cats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 8px 0 0;
+}
 .add-sort {
 	display: flex;
 	gap: 6px;

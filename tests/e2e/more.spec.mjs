@@ -63,18 +63,10 @@ test('a near-me tile opens near me on its kind (refill here)', async ({ page }) 
 	await toc.locator('[data-near="refill"]').click();
 	await expect(toc).toBeHidden();
 	await expect(page.locator('#near')).toBeVisible();
-	const tab = page.locator('#near [data-near-meal="refill"]');
-	await expect(tab).toHaveAttribute('aria-pressed', 'true');
-	// the picked kind's tab in sight in its row, past the meals (re-audit M7)
-	await expect
-		.poll(() =>
-			tab.evaluate((t) => {
-				const r = t.getBoundingClientRect();
-				const p = t.parentElement.getBoundingClientRect();
-				return r.left >= p.left - 1 && r.right <= p.right + 1;
-			}),
-		)
-		.toBe(true);
+	// its kind's tile lit, in sight among the kinds (audit batch 7: no sideways row of tabs)
+	const tile = page.locator('#near [data-near-kind="refill"]');
+	await expect(tile).toHaveAttribute('aria-pressed', 'true');
+	await expect(tile).toBeInViewport();
 });
 
 test("bookings and info: Today's tiles in Today's order, the hotel among them; none twice as a row", async ({ page }) => {

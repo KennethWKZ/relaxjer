@@ -29,7 +29,7 @@ How a trip becomes the page: the views, the sections, the day logic and the pack
 | [ADR-20261124-finder-google-distance](decisions/ADR-20261124-finder-google-distance.md) | 2026-11-24 | accepted | With a key, the finder asks Google once per place for the way from the group: metres by road and the walk at the group pace, or the ride.             |
 | [ADR-20261127-trip-walk-pace](decisions/ADR-20261127-trip-walk-pace.md)                 | 2026-11-27 | accepted | TRIP.walkPace (a number from 1 to 2) scales every walking time the page shows; left out, the seniors' pace; 1 is Google's own time.                   |
 | [ADR-20261128-map-trip-area](decisions/ADR-20261128-map-trip-area.md)                   | 2026-11-28 | accepted | A day picked frames its own stops; a phone outside the places box plus a margin is far; on the home screen the page itself does not pinch-zoom.       |
-| [ADR-20261128-near-me-all](decisions/ADR-20261128-near-me-all.md)                       | 2026-11-28 | accepted | Near me: an All tab (every food and drink place, open now by its hours), remembered per phone; a wishlist chip past 1.2 km shows metro, drive or far. |
+| [ADR-20261128-near-me-all](decisions/ADR-20261128-near-me-all.md)                       | 2026-11-28 | amended  | Near me: an All tab (every food and drink place, open now by its hours), remembered per phone; a wishlist chip past 1.2 km shows metro, drive or far. |
 | [ADR-20261128-skip-planned-stops](decisions/ADR-20261128-skip-planned-stops.md)         | 2026-11-28 | amended  | Anyone may skip a planned stop but a flight or the lodging; it folds away, syncs with who, undoes, and only suggests moving later stops earlier.      |
 
 ## trip-data

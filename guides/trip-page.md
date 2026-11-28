@@ -359,13 +359,16 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
 - **Toilets:** the place's own (and whether it's accessible), public toilets by distance, shops that let you ask (buy
   something first), and station toilets, with the metro's tip where it has one (Taipei's free pass inside the gates).
   Cards say "has a toilet" or the nearest public one.
-- **Food & drinks:** Find food near me, Drinks, Sit and rest, Toilets near me, Refill near me (when the trip has refill
-  points), and breakfast and late-night food near the hotel. Near me picks the meal by the clock, lists what's within 2.5 km (else the nearest six), hides what's closed
-  today (with a count), and gives the walk and directions. Without location it starts from the plan's current stop or
-  the hotel, and "Start from somewhere else" lets you choose. Far from the trip (still at home), it starts from there
-  too, and says so in one line ("From the hotel · you're about 3,200 km away"), so nothing is ranked by a distance of
-  thousands of km. Opened from a tile in More, the tab for that kind is in sight.
-- **All (全部):** the first tab near me lists every place to eat or drink at once (each meal's food and wishlist food,
+- **Food & drinks:** the near-me kinds as tiles (Food, Toilets, and Refill, Drinks and Sit down when the trip has
+  them, as in More), and breakfast and late-night food near the hotel. **Near me** shows the same kinds as tiles at its
+  top, the one open lit; under Food, the meals as choices that wrap (All, breakfast, lunch, dinner, late-night, snacks),
+  picked by the clock. It lists a place a line (its name, how far and the walk), nearest first, only what's within
+  2.5 km: with none, it says "None within 2.5 km" rather than list far places as if they were near. It hides what's
+  closed today (with a count). A place with a card opens it; a toilet or a tap opens the way there. Without location it
+  starts from the plan's current stop or the hotel, and "Start from somewhere else" lets you choose. Far from the trip
+  (still at home), it starts from there too, and says so in one line ("From the hotel · you're about 3,200 km away"),
+  so nothing is ranked by a distance of thousands of km. The add sheet's categories wrap onto a second row.
+- **All (全部):** the first of Food's meals lists every place to eat or drink at once (each meal's food and wishlist food,
   the drinks and rest spots), nearest first, with the wishlist's tag; what's shut right now by its hours is left out and
   counted ("4 closed now"), and a place whose hours can't be read stays in. Once you pick All, this phone opens on it
   next time; pick a meal and it goes back to the meal for the hour.

@@ -160,45 +160,64 @@ function nearItems(from, meal, date) {
 		.map((x) => ({ ...x, k: km(from, x) }))
 		.sort((a, b) => a.k - b.k);
 }
+/* the near-me sheet (audit batch 7): the five kinds as tiles (Food, Toilets, Refill, Drinks, Sit down, as More offers
+   them), the meals as a row of choices under Food that wraps, never scrolls sideways; then a place a line (its name, how
+   far and the walk, ›), each opening its card where it has one, else its directions. Nothing past 2.5 km is listed:
+   "none within 2.5 km" says so instead (re-audit 2 L14: far places read as near) */
+const FOOD_MEALS = ['all', 'breakfast', 'lunch', 'dinner', 'supper', 'snack'];
+const nearKind = (meal) => (FOOD_MEALS.includes(meal) ? 'food' : meal);
+const NEAR_R = 2.5;
+function nearRow(x, origin) {
+	const walk = x.k < 3 ? ` · ${Z('走约', '~')}${Math.max(1, Math.round(walkMin(near.from, x)))}${Z('分钟', ' min')}` : '';
+	const tag = x.wish ? `<span class="near-tag">${Z('想去', 'Wish')}</span>` : '';
+	const sub = !x.href && x.meta ? `<span class="near-sub">${escText(x.meta)}</span>` : '';
+	const body = `<span class="near-n"><span class="near-nm">${tag}${esc(x.name)}</span>${sub}</span><span class="near-d">${distLabel(x.k)}${walk}</span>`;
+	// a place with a card opens it over the sheet; one without (a toilet, a tap) goes straight to the way there
+	return x.href
+		? `<li><a class="near-row1" href="${x.href}">${body}${icon('chev-r', 'near-ch')}</a></li>`
+		: `<li><a class="near-row1" href="${esc(gmDir(x.q, x.k < 1.5 ? 'walking' : 'transit', origin))}" target="_blank" rel="noopener" aria-label="${esc(`${x.name}: ${Z('路线', 'Directions')}`)}">${body}${icon('route', 'near-ch')}</a></li>`;
+}
 function renderNear() {
 	const box = $('#near-in');
 	if (!box) return;
 	const now = tpNow();
 	const date = TRIP_DATES.includes(now.date) ? now.date : null;
 	const meal = near.meal || (store.get('nearTab', '') === 'all' ? 'all' : mealNow());
-	const tabs = ['all', ...Object.keys(MEAL_NAMES)]
-		.filter((m) => m !== 'refill' || REFILL.spots.length)
-		.map(
-			(m) =>
-				`<button type="button" class="seg-btn" data-near-meal="${m}" aria-pressed="${m === meal}">${esc(L(m === 'all' ? NEAR_ALL : MEAL_NAMES[m]))}</button>`,
-		)
-		.join('');
+	const kind = nearKind(meal);
+	const kinds = NEAR_TILES.filter((x) => x.has());
+	const tiles = `<div class="parts tiles near-kinds${kinds.length === 5 ? ' five' : ''}" role="group" aria-label="${Z('找什么', 'What to find')}">${kinds
+		.map((x) => {
+			const k = x.k || 'food';
+			const on = k === kind;
+			return `<button type="button" class="part tile near-t near-${k}${on ? ' is-on' : ''}" data-near-kind="${k}" aria-pressed="${on}"><span class="tile-ic" aria-hidden="true">${icon(x.ic)}</span><span class="tile-l">${esc(L(x.t))}</span></button>`;
+		})
+		.join('')}</div>`;
+	const meals =
+		kind === 'food'
+			? `<div class="near-meals" role="group" aria-label="${Z('哪一餐', 'Which meal')}">${FOOD_MEALS.map(
+					(m) =>
+						`<button type="button" class="seg-btn" data-near-meal="${m}" aria-pressed="${m === meal}">${m === meal ? icon('check') : ''}${esc(L(m === 'all' ? NEAR_ALL : MEAL_NAMES[m]))}</button>`,
+				).join('')}</div>`
+			: '';
 	let body = `<p class="small muted">${esc(near.note || Z('正在取得你的位置…', 'Finding where you are…'))}</p>`;
 	if (near.from) {
 		const all = nearItems(near.from, meal, date);
 		const open = all.filter((x) => !x.closed);
 		const hidden = all.length - open.length;
-		const close = open.filter((x) => x.k <= 2.5).slice(0, 12);
-		const list = close.length ? close : open.slice(0, 6);
+		const list = open.filter((x) => x.k <= NEAR_R).slice(0, 12);
 		const origin = near.gps ? `${near.from.lat},${near.from.lng}` : undefined;
-		body = `${close.length ? '' : `<p class="small muted">${Z('2.5 公里内没有这一类，下面是最近的几家。', 'None within 2.5 km; nearest shown.')}</p>`}
-        <ul class="near-list">${list
-					.map(
-						(
-							x,
-						) => `<li class="near-row"><div class="near-top">${x.href ? `<a class="near-name" href="${x.href}">` : '<span class="near-name">'}${x.wish ? `<span class="near-tag">${Z('想去', 'Wish')}</span>` : ''}${esc(x.name)}${x.href ? '</a>' : '</span>'}<span class="near-dist">${distLabel(x.k)}${x.k < 3 ? ` · ${Z('走路约', 'walk ~')}${Math.max(1, Math.round((x.k * 1300) / 70))}${Z('分钟', ' min')}` : ''}</span></div>
-          ${x.meta ? `<p class="xsmall">${escText(x.meta)}${x.rating ? ` · ★${esc(x.rating)}` : ''}</p>` : ''}${x.hours ? `<p class="xsmall">${icon('clock')} ${escText(x.hours)}</p>` : ''}
-          <div class="links-row">${ext(gmDir(x.q, x.k < 1.5 ? 'walking' : 'transit', origin), Z('怎么去', 'Directions'), 'route')}${x.href ? `<a class="mlink" href="${x.href}">${icon('info')}${Z('详情', 'Details')}</a>` : ''}</div></li>`,
-					)
-					.join('')}</ul>
-        ${hidden ? `<p class="xsmall near-hidden">${meal === 'refill' ? Z(`冬天关闭 ${hidden} 个户外饮水台，已经不列出来。`, `${hidden} outdoor taps closed for winter and left out.`) : meal === 'all' ? Z(`现在没开 ${hidden} 家，已经不列出来。`, `${hidden} closed now and left out.`) : Z(`今天有 ${hidden} 家休息，已经不列出来。`, `${hidden} closed today and left out.`)}</p>` : ''}${meal === 'refill' ? refillCredits(list) : ''}`;
+		const what = L(kind === 'food' ? (meal === 'all' ? ['吃的喝的', 'places to eat or drink'] : MEAL_NAMES[meal]) : MEAL_NAMES[kind]);
+		body = list.length
+			? `<ul class="near-list1">${list.map((x) => nearRow(x, origin)).join('')}</ul>`
+			: `<p class="near-none">${icon('pin')}<span>${esc(Z(`${NEAR_R} 公里内没有${what}`, `No ${what.toLowerCase()} within ${NEAR_R} km`))}</span></p>`;
+		body += `${hidden ? `<p class="xsmall near-hidden">${meal === 'refill' ? Z(`冬天关闭 ${hidden} 个户外饮水台，已经不列出来。`, `${hidden} outdoor taps closed for winter and left out.`) : meal === 'all' ? Z(`现在没开 ${hidden} 家，已经不列出来。`, `${hidden} closed now and left out.`) : Z(`今天有 ${hidden} 家休息，已经不列出来。`, `${hidden} closed today and left out.`)}</p>` : ''}${meal === 'refill' ? refillCredits(list) : ''}`;
 	}
 	const starts = [...new Set([...HOTELS, ...DAYS.flatMap((d) => d.schedule.map((it) => it.place).filter(Boolean))])].filter(
 		(pid) => placeLL(pid) && PLACES[pid],
 	);
-	box.innerHTML = `<div class="toc-head"><h2 id="near-h">${meal === 'all' ? Z('附近现在开着的', 'Open near me now') : meal === 'refill' ? Z('附近装水', 'Refill near me') : meal === 'wc' ? Z('附近厕所', 'Toilets near me') : meal === 'drink' ? Z('附近饮料', 'Drinks near me') : meal === 'rest' ? Z('附近坐下歇脚', 'Sit & rest near me') : Z('附近吃什么', 'Food near me')}</h2><button type="button" class="icon-btn" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button></div>
+	box.innerHTML = `<div class="toc-head"><h2 id="near-h">${meal === 'all' ? Z('附近现在开着的', 'Open near me now') : meal === 'refill' ? Z('附近装水', 'Refill near me') : meal === 'wc' ? Z('附近厕所', 'Toilets near me') : meal === 'drink' ? Z('附近饮料', 'Drinks near me') : meal === 'rest' ? Z('附近歇脚', 'Sit down near me') : Z('附近吃什么', 'Food near me')}</h2><button type="button" class="icon-btn" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button></div>
+      ${tiles}${meals}
       ${near.from ? (near.far !== false && near.far != null ? `<p class="near-far">${icon('pin')}<span>${esc(nearFarLine())}</span></p>` : `<p class="small">${icon('pin')} ${Z('起点：', 'From: ')}${esc(near.label)}</p>`) : ''}
-      <div class="map-ctrl near-meals" role="group" aria-label="${Z('哪一餐', 'Which meal')}">${tabs}</div>
       ${body}
       <details class="more"><summary>${icon('pin')}${Z('换一个起点', 'Start from somewhere else')}${icon('chev', 'chev')}</summary><div class="more-body"><div class="pills">${`<button type="button" class="tag pinbtn" data-near-gps>${Z('我的位置', 'My location')}</button>`}${starts.map((pid) => `<button type="button" class="tag pinbtn" data-near-from="${pid}">${esc(L(PLACES[pid].name))}</button>`).join('')}</div></div></details>
       <p class="xsmall">${Z('位置只在本机算距离，不上传。距离为直线，步行时间为估计。', 'Location used on this device only for distance; never uploaded. Straight-line distances; walking times estimated.')}</p>`;
@@ -207,8 +226,9 @@ function renderNear() {
 /** the picked tab in sight: Refill and Toilets sit past the meals, beyond a phone's width. Again once the sheet has its
  *  size (a sheet opened from More is still closing the other one: re-audit M7) */
 function nearTabInView() {
-	const on = $('#near [data-near-meal][aria-pressed="true"]');
-	if (on && on.parentElement) on.parentElement.scrollLeft = Math.max(0, on.offsetLeft - on.parentElement.offsetLeft - 16);
+	// the kinds and the meals wrap now: nothing sits past the sheet's width; the sheet opens at its top
+	const d = $('#near');
+	if (d) d.scrollTop = 0;
 }
 // far from the trip: where the distances count from, and how far away the phone is, one line (re-audit M7)
 const nearFarLine = () =>

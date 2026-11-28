@@ -106,8 +106,8 @@ test('near me can find refill', async ({ page }) => {
 	await (await show(page, '[data-near="refill"]')).click();
 	const box = page.locator('#near');
 	await expect(box.locator('#near-h')).toHaveText('Refill near me');
-	await expect(box.locator('[data-near-meal="refill"]')).toHaveAttribute('aria-pressed', 'true');
-	await expect(box.locator('.near-row').first()).toBeVisible({ timeout: 15_000 });
+	await expect(box.locator('[data-near-kind="refill"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(box.locator('.near-row1').first().or(box.locator('.near-none'))).toBeVisible({ timeout: 15_000 });
 });
 
 // the demo: near Huashan (Day 2, 14:00–16:30) a tap 108 m off, a shop that fills a bottle, and an indoor place; the shop

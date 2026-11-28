@@ -113,7 +113,7 @@ test('far from the trip, near me counts from where the plan has the group, and s
 	// one line: where it counts from, and how far away the phone is (re-audit M7)
 	await expect(box.locator('.near-far')).toContainText(/From .+ · you’re about [\d,]+ km away/);
 	// no distance in the thousands of km in the list
-	const far = await box.locator('.near-dist').allInnerTexts();
+	const far = await box.locator('.near-d').allInnerTexts();
 	expect(
 		far.filter((t) => /\d{1,3},\d{3}\s*km|\d{4,}\s*km/.test(t)),
 		'distances from the plan’s place, not the phone',
