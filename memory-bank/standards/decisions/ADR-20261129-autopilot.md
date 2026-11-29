@@ -82,12 +82,16 @@ session still asks the planner before it publishes.
 - **Alerts:** a push through ntfy (topic in `~/.config/relaxjer/autopilot.json`) on failure, rollback, a missing Chrome,
   or no successful full run by 08:00. Never a trip detail in the message. The planner fixes things from his phone
   through Heeler, and that publish goes through the normal door and his yes.
-- **The guard.** `.claude/hooks/guard-publish.mjs` denies a Claude Code session any run of the autopilot except its
-  `--dry-run`, under any spelling of its path, so the scheduled job is the only way around the planner's yes. A dry
-  run passes only as a plain command carrying the flag itself; a command that hands text to another shell (`bash -c`,
-  `eval`, a pipe or heredoc into one) is denied if it names the autopilot at all. A wrapper file that imports the
-  script is beyond a guard that reads the command line. A dry
-  run never pays Google (it refreshes the weather only), so a session can't use it to refresh drive traffic.
+- **Only launchd runs it for real.** The script itself refuses any run but a `--dry-run` unless it is the trip's
+  launchd job: the plist sets `RELAXJER_AUTOPILOT_JOB` to the job's label, launchd is its parent, and Claude Code's
+  `CLAUDECODE` isn't set (`launchd.mjs` `isLaunchdRun`). That holds however the command is spelt, from a terminal, a
+  session or a wrapper file, so the scheduled job is the only way around the planner's yes. A command-line guard
+  alone can't: quoting, globs and variables spell a path a thousand ways. `.claude/hooks/guard-publish.mjs` stays as a
+  second layer: it denies a session a run that isn't a plain dry run, any wrapper (`bash -c`, `eval`, a pipe or heredoc
+  into a shell) naming the autopilot, and any command that sets the marker or clears `CLAUDECODE`. A session that
+  worked hard at disguising both could still get past them; that would be an agent acting against its rules, not a
+  slip. A dry run never pays Google (it refreshes the weather only), so a session can't use it to refresh drive
+  traffic.
 - **Never public.** The page stays behind its password; tenki.jp and road data never go into the repo, the landing page
   or anything published elsewhere.
 

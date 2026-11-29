@@ -3,7 +3,8 @@
 // launchd starts it every 15 minutes (scripts/autopilot/launchd.mjs); `auto` works out which run is due in the trip's
 // own time zone. --dry-run reads and writes the trip's side files (a full one also starts the agent) and builds, but
 // never pays Google (weather only), publishes or pushes; it's the
-// only form a Claude Code session may run (.claude/hooks/guard-publish.mjs). The publish itself goes through
+// only form that runs outside the launchd job (launchd.mjs isLaunchdRun; .claude/hooks/guard-publish.mjs adds a
+// second check on a session's command line). The publish itself goes through
 // scripts/publish-trip.mjs, which proves the live copy; if that fails, the copy it saved is put back with --page.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -15,6 +16,7 @@ import { agentArgs, buildPrompt, checkList, mcpConfig, restore, tripHashes } fro
 import { publishReasons } from './change.mjs';
 import { addDays, dueRun, localParts } from './clock.mjs';
 import { readTripConfig, readUserConfig } from './config.mjs';
+import { isLaunchdRun } from './launchd.mjs';
 import { mergeNotices, noticesKey, validNotices } from './notices.mjs';
 import { push, pushText } from './notify.mjs';
 import { areaUrl, jrNotice, jrStops, overview, troubledLines } from './jr.mjs';
@@ -95,6 +97,10 @@ export async function run(argv, { log = console.log } = {}) {
 	const args = parseArgs(argv);
 	const tripDir = path.resolve(ROOT, args.trip);
 	const slug = path.basename(tripDir);
+	// publishing unattended is launchd's alone: from anywhere else (a terminal, a Claude Code session, a wrapper) only a
+	// dry run goes ahead, however the command was spelt (launchd.mjs isLaunchdRun)
+	if (!args.dry && !isLaunchdRun({ env: process.env, ppid: process.ppid, slug }))
+		throw new Error(`only the launchd job runs ${slug} for real; run it with --dry-run`);
 	const cfg = readTripConfig(tripDir);
 	if (!cfg) return log(`${slug}: no autopilot.json, nothing to do`);
 	const user = readUserConfig();

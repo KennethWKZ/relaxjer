@@ -12,6 +12,19 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+/** the variable each plist sets to its own job's label: run.mjs publishes only for a run that carries it */
+export const JOB_ENV = 'RELAXJER_AUTOPILOT_JOB';
+export const jobLabels = (slug) => [`local.relaxjer.autopilot.${slug}`, `local.relaxjer.autopilot-watchdog.${slug}`];
+
+/**
+ * whether this process is the trip's launchd job, the only one that may run for real (ADR-20261129-autopilot): its
+ * plist's marker names this trip's job, launchd itself started it (parent pid 1), and it isn't inside a Claude Code
+ * session (CLAUDECODE, which Claude Code sets for every command it runs). Any other run must be a --dry-run.
+ */
+export function isLaunchdRun({ env, ppid, slug }) {
+	return !env.CLAUDECODE && ppid === 1 && jobLabels(slug).includes(env[JOB_ENV]);
+}
+
 /** one LaunchAgent plist */
 export function plist({ label, args, interval, env, cwd, log }) {
 	const arr = args.map((a) => `\t\t<string>${esc(a)}</string>`).join('\n');
@@ -69,20 +82,21 @@ export function jobs({ slug, trip, node, home, root = ROOT }) {
 	};
 	const logDir = path.join(root, trip, '.autopilot', 'logs');
 	const run = path.join(root, 'scripts', 'autopilot', 'run.mjs');
+	const [main, watchdog] = jobLabels(slug);
 	return [
 		{
-			label: `local.relaxjer.autopilot.${slug}`,
+			label: main,
 			args: [node, run, '--trip', trip, '--mode', 'auto'],
 			interval: 900,
-			env,
+			env: { ...env, [JOB_ENV]: main },
 			cwd: root,
 			log: path.join(logDir, 'launchd.log'),
 		},
 		{
-			label: `local.relaxjer.autopilot-watchdog.${slug}`,
+			label: watchdog,
 			args: [node, run, '--trip', trip, '--mode', 'watchdog'],
 			interval: 1800,
-			env,
+			env: { ...env, [JOB_ENV]: watchdog },
 			cwd: root,
 			log: path.join(logDir, 'launchd-watchdog.log'),
 		},

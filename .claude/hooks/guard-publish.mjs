@@ -28,7 +28,7 @@ const norm = (s) => s.replace(/\/(\.\/)+/g, '/').replace(/\/{2,}/g, '/');
 const inAutopilot = /\b(cd|pushd)\s+[^\s;&|]*autopilot|-C\s+[^\s;&|]*autopilot/.test(noHeredocs);
 const runsAutopilot = (p) =>
 	/autopilot\/run(\.mjs)?\b/.test(norm(p)) ||
-	/\b(pnpm|npm|yarn|bun)\s+(run\s+)?autopilot(\s|$)/.test(p) ||
+	/\b(pnpm|npm|yarn|bun|node)\b(\s+\S+)*?\s+((run|run-script)\s+)?autopilot(\s|$)/.test(p) ||
 	(/\b(node|bun|deno|tsx)\b(\s+\S+)*?\s+(\S*\/)?run(\.mjs)?(\s|$)/.test(p) && (inAutopilot || /autopilot/.test(p)));
 // its --dry-run passes only as a plain command whose own arguments carry the flag: the package script or a runtime on
 // run(.mjs), plain words (no quotes, `$`, `#` comment, `&` or `;`), and at most an output redirect. So a `--dry-run` in a
@@ -61,6 +61,12 @@ const RULES = [
 	[
 		shellCode ? /autopilot\/run/.test(norm(text)) : (wraps && /autopilot/.test(norm(cmd))) || parts.some((p) => runsAutopilot(p) && !dryOnly(p)),
 		'runs the scheduled publish job (launchd only; a session may run it with --dry-run)',
+	],
+	// the script's own check (scripts/autopilot/launchd.mjs isLaunchdRun) reads the launchd job's marker and Claude
+	// Code's CLAUDECODE: a session setting the one or clearing the other is reaching for the real run
+	[
+		acts(/RELAXJER_AUTOPILOT_JOB|\bCLAUDECODE\s*=|(\bunset|\s-u)\s+CLAUDECODE\b|\benv\s+(-\S+\s+)*-i\b/),
+		'fakes the scheduled job’s marker (the autopilot publishes only when launchd starts it)',
 	],
 	// the secrets folder: even reading it is refused, whatever the tool
 	[/\.config\/relaxjer\/publish/.test(text), 'touches the publish secrets'],

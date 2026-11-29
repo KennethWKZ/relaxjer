@@ -111,6 +111,19 @@ test('guard-publish: the scheduled job is launchd only; a session may run its --
 		"cd scripts/autopilot && bash <<< 'node run.mjs --trip ../../trips/demo'",
 		`node -e "import('./scripts/autopilot/run.mjs')" --dry-run`,
 		'node scripts/autopilot/run.mjs --trip "$T" --dry-run',
+		// the package script with options before its name, or through node's own script runner
+		'pnpm --silent autopilot --trip trips/demo',
+		'pnpm run --silent autopilot --trip trips/demo',
+		'pnpm --dir /x autopilot --trip trips/demo',
+		'npm run-script autopilot -- --trip trips/demo',
+		'node --run autopilot -- --trip trips/demo',
+		// faking what the script's own check reads (launchd.mjs isLaunchdRun)
+		'RELAXJER_AUTOPILOT_JOB=local.relaxjer.autopilot.demo node x.mjs',
+		'export RELAXJER_AUTOPILOT_JOB=x',
+		'CLAUDECODE= node x.mjs',
+		'unset CLAUDECODE; node x.mjs',
+		'env -u CLAUDECODE node x.mjs',
+		'env -i PATH=/usr/bin node x.mjs',
 	])
 		assert.equal(decide({ command }), 'deny', command);
 	assert.equal(decide({ code: "spawn('node', ['scripts/autopilot/run.mjs'])" }), 'deny', 'a context-mode shell naming it');

@@ -15,8 +15,8 @@ import { forecastReasons, publishReasons } from '../../scripts/autopilot/change.
 import { agentArgs, allowedTools, buildPrompt, checkList, mcpConfig, restore, tripHashes } from '../../scripts/autopilot/agent.mjs';
 import { checkTripConfig } from '../../scripts/autopilot/config.mjs';
 import { pushText } from '../../scripts/autopilot/notify.mjs';
-import { googleSpend, parseArgs } from '../../scripts/autopilot/run.mjs';
-import { jobs, plist } from '../../scripts/autopilot/launchd.mjs';
+import { googleSpend, parseArgs, run } from '../../scripts/autopilot/run.mjs';
+import { isLaunchdRun, JOB_ENV, jobs, plist } from '../../scripts/autopilot/launchd.mjs';
 import { applyNotices } from '../../engine/notices.mjs';
 import { areaUrl, jrNotice, jrStops, overview, troubledLines } from '../../scripts/autopilot/jr.mjs';
 import * as Roads from '../../scripts/autopilot/roads.mjs';
@@ -306,6 +306,24 @@ test('autopilot launchd: two jobs, full paths, herdr’s ccs wrapper, and the pl
 	assert.match(x, /<string>\/n\/node<\/string>/);
 	assert.match(x, /<key>StartInterval<\/key>\s*<integer>900<\/integer>/);
 	assert.doesNotMatch(x, /--dry-run/);
+	assert.deepEqual(
+		js.map((j) => j.env[JOB_ENV]),
+		['local.relaxjer.autopilot.demo', 'local.relaxjer.autopilot-watchdog.demo'],
+		'each plist carries its own job’s marker',
+	);
+	assert.match(x, /<key>RELAXJER_AUTOPILOT_JOB<\/key>\s*<string>local\.relaxjer\.autopilot\.demo<\/string>/);
+});
+
+test('autopilot: only the trip’s launchd job runs for real; anything else must be a dry run', async () => {
+	const job = { [JOB_ENV]: 'local.relaxjer.autopilot.demo' };
+	assert.equal(isLaunchdRun({ env: job, ppid: 1, slug: 'demo' }), true);
+	assert.equal(isLaunchdRun({ env: { [JOB_ENV]: 'local.relaxjer.autopilot-watchdog.demo' }, ppid: 1, slug: 'demo' }), true);
+	assert.equal(isLaunchdRun({ env: job, ppid: 4242, slug: 'demo' }), false, 'not started by launchd itself');
+	assert.equal(isLaunchdRun({ env: { ...job, CLAUDECODE: '1' }, ppid: 1, slug: 'demo' }), false, 'inside Claude Code');
+	assert.equal(isLaunchdRun({ env: job, ppid: 1, slug: 'other' }), false, 'another trip’s job');
+	assert.equal(isLaunchdRun({ env: {}, ppid: 1, slug: 'demo' }), false, 'no marker');
+	// this test runs under node --test, never launchd: a real run refuses before it reads or writes anything
+	await assert.rejects(run(['--trip', 'trips/demo-does-not-exist'], { log: () => {} }), /only the launchd job runs .* for real/);
 });
 
 test('autopilot at build time: a closed notice on the owner’s word folds into closed_dates; others only ship', () => {
