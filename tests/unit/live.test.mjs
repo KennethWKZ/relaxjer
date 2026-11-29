@@ -250,6 +250,27 @@ test('which trips send live records: a token trip with a complete sync file; app
 	assert.ok(!JSON.stringify(liveSync('demo', file({ approval: true }))).includes(KEY), 'a refusal never carries the key');
 });
 
+test('a dry run’s line per record: its id and a short value, every kind, a cleared notice, nothing unprintable', async () => {
+	const { recordLine } = await import('../../scripts/autopilot/live.mjs');
+	const lines = toSend(liveRecords({ forecast: FC, warnings: WARN, notices: [notice()] }), {}).map(([rid, v]) => recordLine(rid, v));
+	assert.deepEqual(lines.sort(), [
+		'fc:2030-02-02: spot -7°/-2° snow 14.2',
+		'fc:2030-02-03: spot -7°/-2°',
+		'fcat: checked 2030-02-02 at 2030-02-01T20:30:00Z (tenki.jp)',
+		'ntc:agent:hill:2030-02-02:notice: 2030-02-02 hill · notice (unconfirmed) · Test: the summit lift may stop in the afternoon',
+		'warn: checked 2030-02-02T01:00:00.000Z: spot: Heavy snow warning (warning)',
+	]);
+	assert.equal(recordLine('ntc:agent:hill:2030-02-02:notice', null), 'ntc:agent:hill:2030-02-02:notice: cleared');
+	assert.equal(
+		recordLine('warn', { checked: '2030-02-02T01:00:00.000Z', spots: { spot: [] } }),
+		'warn: checked 2030-02-02T01:00:00.000Z: none in force',
+	);
+	const odd = recordLine('ntc:x', { ...notice(), owner: true, text: ['', `Lift‮ shut\u0007 ${'z'.repeat(200)}`] });
+	assert.ok(!odd.includes('‮') && !odd.includes('\u0007'), 'direction and control characters dropped');
+	assert.ok(odd.endsWith('…') && odd.length < 160, 'long text cut');
+	assert.ok(!odd.includes('(unconfirmed)'), 'the place’s own word is not marked unconfirmed');
+});
+
 test('a run’s live step: sends what changed and remembers it; a failure is tried again, and the second in a row alerts once', async () => {
 	const { liveStep, FAIL_ALERT } = await import('../../scripts/autopilot/live.mjs');
 	assert.equal(FAIL_ALERT, 2);
@@ -289,10 +310,16 @@ test('a run’s live step: sends what changed and remembers it; a failure is tri
 
 	// a dry run seals, sends nothing, remembers nothing; a record too long is a problem it reports, not a crash
 	const before = calls;
-	const dry = await liveStep({ sync: SYNC, records: changed, mem: first.mem, dry: true, alert, fetch: up });
+	const said = [];
+	const dry = await liveStep({ sync: SYNC, records: changed, mem: first.mem, dry: true, alert, fetch: up, log: (s) => said.push(s) });
 	assert.equal(dry.ok, true);
 	assert.equal(dry.mem, first.mem);
 	assert.equal(calls, before);
+	assert.deepEqual(
+		said.filter((s) => s.startsWith('    ')),
+		['    fcat: checked 2030-02-02 at 2030-02-02T05:00:00Z (tenki.jp)'],
+		'a dry run lists each record it would send, by id and a short value',
+	);
 	const tooLong = { 'fc:2030-02-02': Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`spot${i}`, day()])) };
 	const bad = await liveStep({ sync: SYNC, records: tooLong, mem: {}, dry: true, alert, fetch: up });
 	assert.equal(bad.ok, false);

@@ -53,7 +53,8 @@ warnings banner by today's weather, Full forecast and Road conditions) is in
    login keychain doesn't lock on sleep or after a time (Keychain Access → Settings for the login keychain).
 7. **Try it:** `pnpm autopilot --trip trips/<slug> --mode full --dry-run` refreshes the weather (never
    paying Google), starts the agent in Chrome, writes the trip's notices, warnings and forecast files and builds, but
-   doesn't publish. Read its log in
+   doesn't publish. On a trip with group sync it lists each live record it would send to the phones, one line each (its
+   id and a short value), and sends none. Read its log in
    `trips/<slug>/.autopilot/logs/`.
 8. **Install it:** `pnpm autopilot:launchd --trip trips/<slug>` writes the two launchd jobs and prints the commands that
    install them. Run those yourself; they keep running until removed.
