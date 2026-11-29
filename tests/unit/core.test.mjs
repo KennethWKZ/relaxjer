@@ -498,6 +498,7 @@ test('Wrap: a number range or a phone number stays on one line', () => {
 	assert.equal(k('105巷4-9號4-8號'), '105巷[4-9]號[4-8號]'); // a unit runs only to the next number
 	assert.equal(k('Tel +886 2 2557 5379.'), 'Tel [+886 2 2557 5379].'); // spaced, after a country code
 	assert.equal(k('WhatsApp +886 981 521 124 or Line'), 'WhatsApp [+886 981 521 124] or Line');
+	assert.equal(k('also +60 3-1234 5678'), 'also [+60 3-1234 5678]'); // a space, then hyphens, after a country code
 	assert.equal(k('call (02)2536-4459 or (02) 2883 9684'), 'call [(02)2536-4459] or [(02) 2883 9684]'); // an area code in brackets
 	assert.equal(k('3 cars 2 hours, room 12 3'), '3 cars 2 hours, room 12 3'); // spaced digits alone stay free
 	assert.equal(k('D3 at 19:00, A1 B1'), 'D3 at 19:00, A1 B1'); // a lone time or code: nothing to keep together
