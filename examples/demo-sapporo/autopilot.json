@@ -1,0 +1,7 @@
+{
+	"links": {
+		"sapporo": "https://example.org/demo-weather/sapporo-hourly",
+		"teine": "https://example.org/demo-weather/teine-summit",
+		"roads": "https://example.org/demo-roads/hokkaido"
+	}
+}

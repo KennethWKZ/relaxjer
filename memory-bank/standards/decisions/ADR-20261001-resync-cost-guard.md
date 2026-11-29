@@ -76,3 +76,9 @@ It amends the "refresh before the trip" line of [ADR-20260930-google-keys](ADR-2
 
 You're touching `pipeline/lib/google.py` or a step's Google calls, changing what `pnpm resync` fetches by default, or
 writing a skill or a hook that runs the refresh.
+
+## Amendment 2026-11-29
+
+A trip's scheduled job ([ADR-20261129-autopilot](ADR-20261129-autopilot.md)) refreshes drive traffic once a day
+(`--fresh-drives` in its 05:30 run), within its own daily cap. It runs from launchd, outside Claude Code, so the Bash
+guard still blocks an agent in a session from doing the same.

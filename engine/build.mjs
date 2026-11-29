@@ -13,6 +13,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { pathToFileURL } from 'node:url';
 import { renderPNG } from './icons.mjs';
+import { applyNotices } from './notices.mjs';
 import { rangeLabel } from './src/core/time.mjs';
 import { dayRoles, hotelsByDay, storeKey } from './src/core/plan.mjs';
 import { leadMotif } from './src/core/motif.mjs';
@@ -165,6 +166,12 @@ const geoFull = readJSON('src/geo.json', null);
 const geo = geoFull && { bbox: geoFull.bbox, attribution: geoFull.attribution, places: geoFull.places, legs: geoFull.legs || {} }; // live map draws the streets; pins, MRT and leg times ship
 const extra = readJSON('src/extra.json', { food: [], tickets: [], sites: {} });
 const forecast = readJSON('src/forecast.json', null);
+// the autopilot's notices and JMA's warnings (ADR-20261129-autopilot): closed days fold into the data above
+const notices = readJSON('src/notices.json', { notices: [] }).notices || [];
+const warnings = readJSON('src/warnings.json', null);
+// the pages the group opens themselves (tenki.jp per spot, road information), from the trip's autopilot.json
+const wxLinks = readJSON('src/autopilot.json', {}).links || null;
+applyNotices(notices, extra, geo);
 const drinks = readJSON('src/drinks.json', []);
 // a file with only some of the parts (no Google step ran, so no gp) still gives the page every part it reads
 const toilets = { wc: [], near: {}, gp: {}, borrow: {}, ...readJSON('src/toilets.json', {}) };
@@ -444,7 +451,7 @@ const worldCSS = (world ? world.css : '') + previewCSS;
 const scripts = (
 	imgMap,
 	kmlB64,
-) => `<script>window.CREDITS=${safe(credits)};window.GEO=${safe(geo)};window.EXTRA=${safe(extra)};window.WISH=${safe(wish)};window.SHARE_URL=${safe(shareUrl)};window.APP_ICONS=${safe(APP_ICONS)};${WORLD_ART ? `window.WORLD_ART=${safe(WORLD_ART)};` : ''}${WORLD_ACTORS ? `window.WORLD_ACTORS=${safe(WORLD_ACTORS)};` : ''}window.GMAPS=${safe(gmaps)};window.SYNC=${safe(sync)};window.DEMO_CLOCK=${safe(demoClock)};window.FORECAST=${safe(forecast)};window.DRINKS=${safe(drinks)};window.TOILETS=${safe(toilets)};window.REFILL=${safe(refill)};window.DRIVE_STOPS=${safe(driveStops)};window.COUPON_FILES=${safe(Object.fromEntries(Object.entries(coupons).map(([k, v]) => [k, v.file])))};window.MRT=${safe(mrt)};window.YB=${safe(transit.yb)};window.BUS=${safe(transit.bus)};window.SHOPS=${safe(shops)};window.KML_B64=${safe(kmlB64 || '')};${imgMap ? `window.IMG=${imgMap ? 'null' : 'null'};` : ''}</script>
+) => `<script>window.CREDITS=${safe(credits)};window.GEO=${safe(geo)};window.EXTRA=${safe(extra)};window.WISH=${safe(wish)};window.SHARE_URL=${safe(shareUrl)};window.APP_ICONS=${safe(APP_ICONS)};${WORLD_ART ? `window.WORLD_ART=${safe(WORLD_ART)};` : ''}${WORLD_ACTORS ? `window.WORLD_ACTORS=${safe(WORLD_ACTORS)};` : ''}window.GMAPS=${safe(gmaps)};window.SYNC=${safe(sync)};window.DEMO_CLOCK=${safe(demoClock)};window.FORECAST=${safe(forecast)};window.NOTICES=${safe(notices)};window.WARNINGS=${safe(warnings)};window.WX_LINKS=${safe(wxLinks)};window.DRINKS=${safe(drinks)};window.TOILETS=${safe(toilets)};window.REFILL=${safe(refill)};window.DRIVE_STOPS=${safe(driveStops)};window.COUPON_FILES=${safe(Object.fromEntries(Object.entries(coupons).map(([k, v]) => [k, v.file])))};window.MRT=${safe(mrt)};window.YB=${safe(transit.yb)};window.BUS=${safe(transit.bus)};window.SHOPS=${safe(shops)};window.KML_B64=${safe(kmlB64 || '')};${imgMap ? `window.IMG=${imgMap ? 'null' : 'null'};` : ''}</script>
 <script>${data}</script>
 <script>${app}</script>`;
 

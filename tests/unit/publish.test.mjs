@@ -134,6 +134,17 @@ test('publish: the trip folder is found with or without a candidate page, and a 
 	assert.throws(() => parseArgs(['--audit']), /usage/);
 });
 
+test('publish: --page names a file to publish instead of the build (the autopilot republishes a rollback copy with it)', () => {
+	assert.deepEqual(
+		(({ tripArg, pageArg }) => ({ tripArg, pageArg }))(parseArgs(['--page', '/tmp/x-rollback-abc.html', 'trips/demo'])),
+		{ tripArg: 'trips/demo', pageArg: '/tmp/x-rollback-abc.html' },
+		'the word after --page is the page, never the trip',
+	);
+	assert.equal(parseArgs(['trips/demo']).pageArg, null);
+	assert.throws(() => parseArgs(['trips/demo', '--page']), /usage/);
+	assert.throws(() => parseArgs(['trips/demo', '--page', '--dry-run']), /usage/);
+});
+
 test('publish audit: inline scripts are found as the policy hashes them, and a difference is located without the key', () => {
 	assert.deepEqual(inlineScripts('<script>a()</script><script type="application/json" id="x">{}</script><script>b()</script>'), ['a()', 'b()']);
 	assert.equal(firstDiff('same', 'same'), null);

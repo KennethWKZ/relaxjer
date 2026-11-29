@@ -30,7 +30,8 @@ their phones, installs it to the home screen, and uses it offline.
 - **Built for the group:** two UI languages plus the destination's own, light and dark, large text and targets, a
   strict security policy, and a password in front.
 
-Every part, and what turns it on: [`guides/trip-page.md`](guides/trip-page.md).
+Every part, and what turns it on: [`guides/trip-page.md`](guides/trip-page.md). While the trip runs, the page can keep
+itself current from a laptop at home, with no one approving each update: [`guides/autopilot.md`](guides/autopilot.md).
 
 > **Status: 1.0.** Built on the first trip (Taipei, 2026) and generalised since: one destination pack (Taiwan) so far,
 > and two UI languages (Chinese and English). What's next is in [`memory-bank/story-index.md`](memory-bank/story-index.md).

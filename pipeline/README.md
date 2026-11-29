@@ -74,21 +74,22 @@ synthetic example:
 }
 ```
 
-| Key              | What it does                                                                                                                                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `steps`          | the steps to run, in order (Taiwan's list when left out)                                                                                                                                                         |
-| `google`         | the language and region Google answers in (default `zh-TW`, `TW`)                                                                                                                                                |
-| `area`           | `[south, west, north, east]`: where to look for every branch of a chain (chains need it)                                                                                                                         |
-| `chains`         | chains whose branches the page lists: `id` (a wishlist entry's id), `queries`, the names a branch `must` contain (a list), the `prefix` / `prefix_en` stripped from a branch's name, `default_label`             |
-| `pin_queries`    | `{ place key: Google search }`, used when a place has no Google id yet, the lookup fails, or the id is a car park, a building or an inn (a hand-checked id goes in `PLACES[k].gpid`)                             |
-| `stations`       | place keys that are themselves a station or terminal (no "nearest station" for them)                                                                                                                             |
-| `no_hours`       | place keys that are districts or streets: a building's hours say nothing about them                                                                                                                              |
-| `areas`          | district and street place keys: drinks and rest spots are searched in a wider circle                                                                                                                             |
-| `skip_nearby`    | `{ step: [place keys] }`: places that don't need that step's nearby search (an airport has its own toilets)                                                                                                      |
-| `shops`          | the shop box: `[search, kind, why zh, why en, tax refund]`, the refund `'yes'`, `'no'` or `'some'`, searched near the hotel; names come from Google                                                              |
-| `forecast_spots` | `{ spot: [lat, lng] }` for the weather forecast; a day reads `DAYS[i].forecastSpot`, else `TRIP.forecastSpot`                                                                                                    |
-| `refill`         | the `refill` step: `radius` (metres from a place a spot may be, default 1000), `osm: false` (only the trip's own `refill-*.json`), `overpass` (the OpenStreetMap servers asked, in order)                        |
-| `drive_stops`    | the `drive-stops` step: `min_drive` (minutes, default 90), `off_m` (metres off the road a stop may be, default 800), `fuel_gap_km` (default 15), `search` (in place of the country pack's `driveStops` searches) |
+| Key              | What it does                                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `steps`          | the steps to run, in order (Taiwan's list when left out)                                                                                                                                                           |
+| `google`         | the language and region Google answers in (default `zh-TW`, `TW`)                                                                                                                                                  |
+| `area`           | `[south, west, north, east]`: where to look for every branch of a chain (chains need it)                                                                                                                           |
+| `chains`         | chains whose branches the page lists: `id` (a wishlist entry's id), `queries`, the names a branch `must` contain (a list), the `prefix` / `prefix_en` stripped from a branch's name, `default_label`               |
+| `pin_queries`    | `{ place key: Google search }`, used when a place has no Google id yet, the lookup fails, or the id is a car park, a building or an inn (a hand-checked id goes in `PLACES[k].gpid`)                               |
+| `stations`       | place keys that are themselves a station or terminal (no "nearest station" for them)                                                                                                                               |
+| `no_hours`       | place keys that are districts or streets: a building's hours say nothing about them                                                                                                                                |
+| `areas`          | district and street place keys: drinks and rest spots are searched in a wider circle                                                                                                                               |
+| `skip_nearby`    | `{ step: [place keys] }`: places that don't need that step's nearby search (an airport has its own toilets)                                                                                                        |
+| `shops`          | the shop box: `[search, kind, why zh, why en, tax refund]`, the refund `'yes'`, `'no'` or `'some'`, searched near the hotel; names come from Google                                                                |
+| `forecast_spots` | `{ spot: [lat, lng] }` for the weather forecast; a day reads `DAYS[i].forecastSpot`, else `TRIP.forecastSpot`                                                                                                      |
+| `forecast_model` | an Open-Meteo model for the forecast, e.g. `jma_seamless` (Japan Meteorological Agency); default: Open-Meteo's best match ([ADR-20261129-autopilot](../memory-bank/standards/decisions/ADR-20261129-autopilot.md)) |
+| `refill`         | the `refill` step: `radius` (metres from a place a spot may be, default 1000), `osm: false` (only the trip's own `refill-*.json`), `overpass` (the OpenStreetMap servers asked, in order)                          |
+| `drive_stops`    | the `drive-stops` step: `min_drive` (minutes, default 90), `off_m` (metres off the road a stop may be, default 800), `fuel_gap_km` (default 15), `search` (in place of the country pack's `driveStops` searches)   |
 
 The refresh's steps expect `geo.json`, `extra.json`, `wish-a.json` and `wish-b.json` in the trip folder; an empty
 wishlist is `{ "items": [] }`. A food slot or a wishlist branch with `hours_lock: true` keeps its own hours instead of Google's (a pop-up inside a

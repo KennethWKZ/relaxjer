@@ -1,6 +1,6 @@
 ---
-total_decisions: 51
-last_updated: 2026-11-28
+total_decisions: 53
+last_updated: 2026-11-29
 ---
 
 # Decision Index
@@ -72,6 +72,7 @@ Where the page and the demos are published, the keys they need, and the page sec
 | [ADR-20261001-page-csp](decisions/ADR-20261001-page-csp.md)                                       | 2026-10-01 | accepted | The build writes a strict Content-Security-Policy into each page: hashed inline scripts, no unsafe-inline, and connect-src limited to known hosts. |
 | [ADR-20261002-live-demo-on-pages](decisions/ADR-20261002-live-demo-on-pages.md)                   | 2026-10-02 | amended  | GitHub Pages publishes site/ and the synthetic demo's single file only, never a real trip, a key or a sync setting.                                |
 | [ADR-20261117-second-demo-and-site-worlds](decisions/ADR-20261117-second-demo-and-site-worlds.md) | 2026-11-17 | accepted | A second synthetic demo, examples/demo-sapporo, is built from public landmarks and invented details only, with no Google content.                  |
+| [ADR-20261129-autopilot](decisions/ADR-20261129-autopilot.md)                                     | 2026-11-29 | accepted | During a trip, launchd runs scripts/autopilot: an agent writes only notices.json, then the script checks, publishes and rolls back unattended.     |
 
 ## design
 
@@ -89,6 +90,7 @@ How the page looks, moves and reads: type, colour, illustrations, motion, names 
 | [ADR-20261124-grouped-lists](decisions/ADR-20261124-grouped-lists.md)                   | 2026-11-24 | amended  | The rail, Days, More and the Sections sheet are grouped lists: cards of 52 px rows split by inset hairlines, each row ending in ›, a value with ⌃⌄, or nothing. |
 | [ADR-20261124-map-first-search](decisions/ADR-20261124-map-first-search.md)             | 2026-11-24 | amended  | Search results and the finder lie over the map (sheet or side panel); a picked place is framed with the group and marked, no line; filters behind one button.   |
 | [ADR-20261128-progressive-disclosure](decisions/ADR-20261128-progressive-disclosure.md) | 2026-11-28 | amended  | Glance layer open (Now/Next, hotel, week, day card, one-line stops); lists fold with a count; single parts are icon tiles; one money number.                    |
+| [ADR-20261129-notices-on-the-page](decisions/ADR-20261129-notices-on-the-page.md)       | 2026-11-29 | accepted | A notice is a short line on the first stop at its place that day; warnings show by today's weather only, under a day old; unconfirmed reads softer.             |
 
 <details>
 <summary>Superseded or deprecated (1)</summary>

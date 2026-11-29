@@ -17,6 +17,10 @@
 	--good: #1a7443;
 	--warn: #9a5700;
 	--bad: #b3261e;
+	/* an official emergency warning's bar: the same deep red and white in both themes (dark's --bad is a pale red, which
+	   read as the mildest banner on a lantern), never the seal's red */
+	--alarm: #b3261e;
+	--alarm-ink: #ffffff;
 	--hl: #ffe45c;
 	--hl-now: #ffab3d;
 	--glass: rgba(255, 255, 255, 0.82);
@@ -8599,6 +8603,385 @@ details.skip-x[open] > .skip-sum > .chev {
 .stop-b > .warn.stop-shut > span,
 .stop-b > .warn.stop-clash > span {
 	flex: 1 1 12rem;
+}
+/* ───────── what changed since the data was written (06-notices.js, ADR-20261129-autopilot) ─────────
+   A notice is a short line under a stop or a food option (its mark, its words, two lines at most, like a stop's to-do
+   note) and its whole card once the
+   stop or the option opens. The owner's word reads firm (the warn ink, a solid edge); a report nobody confirmed reads
+   softer (quieter ink, a dashed edge) and says "Unconfirmed" in words. A closed day keeps the shut state's red. */
+.stop-2.stop-ntc {
+	flex-wrap: nowrap;
+}
+/* opened, the stop shows the whole notice: its line steps aside rather than say it twice */
+details.stop-x[open] > summary > .stop-ntc {
+	display: none;
+}
+.ntc-l {
+	flex: 1;
+	display: flex;
+	align-items: flex-start;
+	gap: 6px;
+	min-width: 0;
+	font-size: var(--fs-sm);
+	font-weight: 650;
+	line-height: 1.4;
+	color: var(--ink);
+}
+.ntc-l > svg.i {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin-top: 3px;
+	color: var(--warn);
+}
+.ntc-lt {
+	flex: 1;
+	min-width: 0;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	line-clamp: 2;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+.ntc-l.is-soft {
+	font-weight: 500;
+	color: var(--ink-2);
+}
+.ntc-l.is-soft > svg.i,
+.ntc-tag {
+	color: var(--ink-3);
+}
+.ntc-tag {
+	font-weight: 700;
+}
+.ntc-l.is-shut > svg.i,
+.ntc-l.is-shut .ntc-tag {
+	color: var(--bad);
+}
+.ntc-more {
+	flex: none;
+	font-weight: 700;
+	color: var(--ink-3);
+	font-variant-numeric: tabular-nums;
+}
+.ntc {
+	display: grid;
+	gap: 6px;
+	padding: 10px 12px;
+	border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+	border-radius: var(--r-md);
+	background: color-mix(in srgb, var(--warn) 9%, var(--paper));
+}
+.ntc p {
+	margin: 0;
+}
+.ntc-t,
+.ntc-h {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	line-height: 1.45;
+}
+.ntc-t {
+	font-weight: 650;
+}
+.ntc-t > svg.i,
+.ntc-h > svg.i {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	margin-top: 2px;
+	color: var(--warn);
+}
+.ntc-h {
+	font-size: var(--fs-sm);
+	font-variant-numeric: tabular-nums;
+}
+.ntc-m {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+	font-size: var(--fs-sm);
+	color: var(--ink-2);
+}
+.ntc .links-row {
+	margin-top: 0;
+}
+.ntc .links-row .mlink {
+	white-space: normal;
+	text-align: start;
+}
+.ntc.is-soft {
+	border-style: dashed;
+	border-color: color-mix(in srgb, var(--ink-3) 55%, transparent);
+	background: var(--paper-2);
+}
+.ntc.is-soft .ntc-t {
+	font-weight: 500;
+}
+.ntc.is-soft .ntc-t > svg.i {
+	color: var(--ink-3);
+}
+.ntc.is-shut {
+	border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+	background: color-mix(in srgb, var(--bad) 8%, var(--paper));
+}
+.ntc.is-shut .ntc-t > svg.i {
+	color: var(--bad);
+}
+.hang .ntc {
+	margin-top: 10px;
+}
+.ntc-d {
+	font-weight: 800;
+}
+/* the shut line's reason, after "Closed today"; the opened stop's card says it in full, so it steps aside then */
+details.stop-x[open] ~ .warn.stop-shut .ntc-why {
+	display: none;
+}
+.ntc-why {
+	font-weight: 600;
+	color: var(--ink);
+}
+.ntc-sep {
+	color: var(--bad);
+}
+/* a meal's options: the notice's mark in its chip, and its line under the chips, which opens its card */
+.eat-ntc-ic {
+	flex: none;
+	width: 15px;
+	height: 15px;
+	color: var(--warn);
+}
+.eat-ntcs {
+	display: grid;
+	margin-top: 4px;
+}
+a.eat-ntc {
+	display: flex;
+	align-items: center;
+	min-height: 44px;
+	color: inherit;
+	text-decoration: none;
+}
+a.eat-ntc:active {
+	background: var(--paper-3);
+}
+.fr-ntc {
+	display: flex;
+	margin-top: 2px;
+}
+/* a food card's hours that day, under its usual hours */
+.ntc-hl {
+	display: flex;
+	align-items: flex-start;
+	gap: 4px;
+	font-variant-numeric: tabular-nums;
+}
+.ntc-hl > svg.i {
+	flex: none;
+	margin-top: 2px;
+	color: var(--warn);
+}
+/* a day that drives: the road-information page across the route sheet's links */
+.l-leg.l-roads {
+	grid-column: 1 / -1;
+}
+.ntc-roads {
+	margin: 4px 0 8px;
+}
+
+/* ───────── today's official warnings, by the day's weather (06-notices.js) ─────────
+   One line on its own opaque paper, so it reads the same on the sky's band and on a day's card. The strongest warning
+   sets its emphasis: an advisory in the warn ink, a warning in the bad red, an emergency a solid red bar. Never the
+   seal's red: the seal means fixed. A tap opens each warning, its own name and the issuer's page. */
+.wx-warn {
+	--wl: var(--warn);
+	margin-top: 10px;
+	border: 1.5px solid var(--wl);
+	border-radius: var(--r-md);
+	background: color-mix(in srgb, var(--wl) 12%, var(--paper));
+	color: var(--ink);
+	overflow: hidden;
+}
+.wx-warn.lv-warning {
+	--wl: var(--bad);
+}
+.wx-warn.lv-emergency {
+	--wl: var(--alarm);
+}
+.wx-warn.lv-warning {
+	border-width: 2px;
+}
+.wx-warn.lv-emergency {
+	border-width: 2px;
+	background: var(--paper);
+}
+.wx-warn > summary {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
+	align-items: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 8px 10px 8px 12px;
+	list-style: none;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+.wx-warn > summary::-webkit-details-marker {
+	display: none;
+}
+.wx-warn > summary:focus-visible {
+	outline-offset: -5px;
+}
+.wx-warn.lv-emergency > summary {
+	background: var(--alarm);
+	color: var(--alarm-ink);
+}
+.wx-warn-ic {
+	width: 22px;
+	height: 22px;
+	color: var(--wl);
+}
+.wx-warn.lv-emergency .wx-warn-ic,
+.wx-warn.lv-emergency > summary > .chev,
+.wx-warn.lv-emergency .wx-warn-by,
+.wx-warn.lv-emergency .wx-warn-n {
+	color: inherit;
+}
+.wx-warn-t {
+	min-width: 0;
+	font-size: var(--fs-sm);
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+.wx-warn-t > b {
+	font-weight: 750;
+}
+.wx-warn.lv-warning .wx-warn-t > b,
+.wx-warn.lv-emergency .wx-warn-t > b {
+	font-weight: 850;
+}
+.wx-warn-n {
+	font-weight: 600;
+	color: var(--ink-2);
+}
+.wx-warn-by {
+	font-size: var(--fs-xs);
+	font-weight: 700;
+	color: var(--ink-2);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.wx-warn > summary > .chev {
+	width: 18px;
+	height: 18px;
+	color: var(--ink-3);
+	transition: rotate 200ms var(--ease-out);
+}
+.wx-warn[open] > summary > .chev {
+	rotate: 180deg;
+}
+.wx-warn-body {
+	display: grid;
+	gap: 6px;
+	padding: 2px 12px 12px;
+}
+.wx-warn.lv-emergency .wx-warn-body {
+	padding-top: 10px;
+}
+.wx-warn-body p {
+	margin: 0;
+}
+.wx-warn-list {
+	display: grid;
+	gap: 4px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.wx-warn-list > li {
+	display: flex;
+	align-items: flex-start;
+	gap: 8px;
+	font-size: var(--fs-sm);
+	line-height: 1.4;
+}
+.wx-warn-list > li > svg.i {
+	flex: none;
+	width: 16px;
+	height: 16px;
+	margin-top: 3px;
+	color: var(--warn);
+}
+.wx-warn-list > li.lv-warning > svg.i,
+.wx-warn-list > li.lv-emergency > svg.i {
+	color: var(--bad);
+}
+.wx-warn-ja {
+	font-weight: 500;
+	color: var(--ink-2);
+}
+.wx-warn .links-row {
+	margin-top: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+	.wx-warn > summary > .chev {
+		transition: none;
+	}
+}
+
+/* how old the forecast is, last on its line, tabular as the warnings' check time; its words say a stale one (a sky's
+   band also lifts it from Ink 2 to the line's ink, themes/snowlight.css) */
+.wx-age {
+	font-variant-numeric: tabular-nums;
+}
+
+/* the forecast's snow and wind beside its words, and the link to the day's own forecast page */
+.wx-x {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-variant-numeric: tabular-nums;
+}
+.wx-x svg.i {
+	flex: none;
+	width: 18px;
+	height: 18px;
+	opacity: 0.85;
+}
+a.wx-go,
+a.lf-go {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 44px;
+	color: inherit;
+	font-weight: 700;
+	text-decoration: none;
+}
+a.wx-go .wx-go-t,
+a.lf-go .wx-go-t {
+	text-decoration: underline;
+	text-decoration-thickness: 1.5px;
+	text-underline-offset: 3px;
+}
+a.wx-go svg.i,
+a.lf-go svg.i {
+	flex: none;
+	width: 16px;
+	height: 16px;
+}
+a.wx-go small,
+a.lf-go small {
+	font-size: var(--fs-xs);
+	font-weight: 600;
+	opacity: 0.85;
+}
+a.wx-go:active,
+a.lf-go:active {
+	opacity: 0.7;
 }
 .dd-stop.is-skipped .dd-n {
 	color: var(--ink-3);

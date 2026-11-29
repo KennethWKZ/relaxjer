@@ -72,3 +72,31 @@ test('guard-publish: work on the script itself is not publishing', () => {
 	])
 		assert.equal(decide({ command }), 'pass', command);
 });
+
+test('guard-publish: the scheduled job is launchd only; a session may run its --dry-run (ADR-20261129-autopilot)', () => {
+	for (const command of [
+		'node scripts/autopilot/run.mjs --trip trips/demo --dry-run',
+		'node scripts/autopilot/run.mjs --trip trips/demo --mode full --dry-run --no-agent',
+		'pnpm autopilot --trip trips/demo --dry-run',
+		'rg autopilot scripts',
+		'node --test tests/unit/autopilot.test.mjs',
+		'pnpm autopilot:launchd --trip trips/demo',
+		'cd scripts/autopilot && node run.mjs --trip ../../trips/demo --dry-run',
+		'node --test tests/unit/autopilot.test.mjs tests/unit/clock.test.mjs',
+	])
+		assert.equal(decide({ command }), 'pass', command);
+	for (const command of [
+		'node scripts/autopilot/run.mjs --trip trips/demo',
+		'node scripts/autopilot/run.mjs --trip trips/demo --mode full',
+		'pnpm autopilot --trip trips/demo',
+		'cd /tmp && node /x/scripts/autopilot/run.mjs --trip trips/demo',
+		'cd scripts/autopilot && node run.mjs --trip ../../trips/demo',
+		'cd scripts/autopilot\nnode ./run.mjs --trip ../../trips/demo',
+		'env -C scripts/autopilot node run.mjs --trip ../../trips/demo',
+		'node scripts/autopilot/./run.mjs --trip trips/demo',
+		'node scripts//autopilot//run.mjs --trip trips/demo',
+		'node scripts/autopilot/run.mjs --trip trips/demo --dry-run; node scripts/autopilot/run.mjs --trip trips/demo',
+	])
+		assert.equal(decide({ command }), 'deny', command);
+	assert.equal(decide({ code: "spawn('node', ['scripts/autopilot/run.mjs'])" }), 'deny', 'a context-mode shell naming it');
+});

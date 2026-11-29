@@ -557,7 +557,18 @@ function fcLine() {
 	const days = FC && FC.days ? Object.keys(FC.days).sort() : [];
 	if (!FC || !FC.checked || !days.length) return '';
 	const span = days.length > 1 ? `${dateLabel(days[0])}–${dateLabel(days[days.length - 1])}` : dateLabel(days[0]);
-	return `<p class="small muted" data-fc-checked="${esc(FC.checked)}">${icon('info')} ${esc(Z(`每天卡片上的预报：Open-Meteo，${dateLabel(FC.checked)} 查，涵盖 ${span}。百分比是当天任何时候下雨的机会，图标是当天最差的天气（哪怕只有一阵）。`, `The forecast on each day: Open-Meteo, checked ${dateLabel(FC.checked)}, for ${span}. The % is the chance of rain at any time that day; the icon is the worst weather expected, even briefly.`))}</p>`;
+	// who it comes from (Notice.sources): the autopilot's laid-over source first, and Open-Meteo, whose licence (CC BY
+	// 4.0) asks for its credit wherever its data shows (ADR-20261129-autopilot)
+	const srcs = Notice.sources(FC);
+	const by =
+		srcs.length > 1
+			? Z(`${srcs[0]}（没有的日子用 ${srcs.slice(1).join('、')}）`, `${srcs[0]}, and ${srcs.slice(1).join(', ')} where it has no day`)
+			: srcs[0] || 'Open-Meteo';
+	const om =
+		!srcs.length || srcs.includes('Open-Meteo')
+			? Z('Open-Meteo 的数据：Open-Meteo.com，CC BY 4.0。', 'Open-Meteo’s data: Open-Meteo.com, CC BY 4.0.')
+			: '';
+	return `<p class="small muted" data-fc-checked="${esc(FC.checked)}" data-fc-src="${esc(srcs.join(' '))}">${icon('info')} ${esc(Z(`每天卡片上的预报：${by}，${dateLabel(FC.checked)} 查，涵盖 ${span}。百分比是当天任何时候下雨的机会，图标是当天最差的天气（哪怕只有一阵）。${om}`, `The forecast on each day: ${by}, checked ${dateLabel(FC.checked)}, for ${span}. The % is the chance of rain at any time that day; the icon is the worst weather expected, even briefly.${om ? ` ${om}` : ''}`))}</p>`;
 }
 /* each day's forecast as a chart (audit batch 5): a row a day, its low and high either side of a bar on one shared
    scale of degrees, and its chance of rain with the day's worst weather as an icon. A day still outside the forecast
@@ -577,8 +588,9 @@ function fcChart() {
 		const lab = `<span class="bar-lab">Day ${d.n}${now ? `<small class="fc-now">${Z('今天', 'Today')}</small>` : `<small>${dateTag(d.date, d.dow, false)}</small>`}</span>`;
 		if (!f) return `<div class="fc-row is-none">${lab}<span class="fc-none-t">${Z('预报还没出', 'No forecast yet')}</span></div>`;
 		const w = Sky.wordFor(f.code, false);
-		const said = `Day ${d.n}${now ? Z('（今天）', ' (today)') : ''}: ${L(w.name)}, ${f.tmin}–${f.tmax}°, ${Z('降水', 'rain')} ${f.rain}%`;
-		return `<div class="fc-row${now ? ' is-today' : ''}" role="img" aria-label="${esc(said)}">${lab}<span class="fc-t">${f.tmin}°</span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${x(f.tmin).toFixed(1)}%;width:${Math.max(x(f.tmax) - x(f.tmin), 2).toFixed(1)}%;--c:var(--ink-2)"></div></div><span class="fc-t">${f.tmax}°</span><span class="fc-rain">${icon(fcIcon(f.code))}${f.rain}%</span></div>`;
+		const ex = Notice.wxExtras(f); // its snow and wind, in words for a screen reader
+		const said = `Day ${d.n}${now ? Z('（今天）', ' (today)') : ''}: ${L(w.name)}, ${Sky.tempRange(f.tmin, f.tmax)}${f.rain != null ? `, ${Z('降水', 'rain')} ${f.rain}%` : ''}${ex.snow != null ? Z(`，降雪 ${ex.snow} cm`, `, snow ${ex.snow} cm`) : ''}${ex.wind != null ? Z(`，风 ${ex.wind} m/s`, `, wind ${ex.wind} m/s`) : ''}`;
+		return `<div class="fc-row${now ? ' is-today' : ''}" role="img" aria-label="${esc(said)}">${lab}<span class="fc-t">${Sky.deg(f.tmin)}°</span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${x(f.tmin).toFixed(1)}%;width:${Math.max(x(f.tmax) - x(f.tmin), 2).toFixed(1)}%;--c:var(--ink-2)"></div></div><span class="fc-t">${Sky.deg(f.tmax)}°</span><span class="fc-rain">${icon(fcIcon(f.code))}${f.rain != null ? `${f.rain}%` : ''}</span></div>`;
 	};
 	return `<h3 class="sub">${icon('cloud')}${Z('每天的预报', 'Each day’s forecast')}</h3><div class="fc-rows">${rows.map(row).join('')}</div>`;
 }

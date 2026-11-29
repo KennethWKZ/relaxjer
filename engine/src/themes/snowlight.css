@@ -1617,6 +1617,10 @@
 :root[data-world='snowlight'][data-sky-on='1'] .wx-note {
 	color: var(--sky-ink-2);
 }
+/* a forecast a day or more old says so in the line's own ink, not the quiet Ink 2 of a fresh check */
+:root[data-world='snowlight'][data-sky-on='1'] .wx-note.wx-age-old {
+	color: var(--sky-ink);
+}
 :root[data-world='snowlight'][data-sky-on='1'] .wx-wear {
 	flex-basis: 100%;
 	display: inline-flex;

@@ -22,6 +22,14 @@ const parts = noHeredocs
 	.filter((p) => p && !(READ_ONLY.test(p) && !RUNS_INSIDE.test(p)));
 const shellCode = input.code != null || input.commands != null;
 const acts = (re) => (shellCode ? re.test(text) : parts.some((p) => re.test(p)));
+// the scheduled job under any spelling: its path with `//` or `/./` in it, the package script, or a JS runtime starting
+// a run(.mjs) from inside its folder (`cd scripts/autopilot && node run.mjs`, `env -C scripts/autopilot node run.mjs`)
+const norm = (s) => s.replace(/\/(\.\/)+/g, '/').replace(/\/{2,}/g, '/');
+const inAutopilot = /\b(cd|pushd)\s+[^\s;&|]*autopilot|-C\s+[^\s;&|]*autopilot/.test(noHeredocs);
+const runsAutopilot = (p) =>
+	/autopilot\/run(\.mjs)?\b/.test(norm(p)) ||
+	/\b(pnpm|npm|yarn|bun)\s+(run\s+)?autopilot(\s|$)/.test(p) ||
+	(/\b(node|bun|deno|tsx)\b(\s+\S+)*?\s+(\S*\/)?run(\.mjs)?(\s|$)/.test(p) && (inAutopilot || /autopilot/.test(p)));
 
 const RULES = [
 	// running it: a JS runtime pointed at the file (after any flags, with or without values, or inline code naming it),
@@ -31,6 +39,12 @@ const RULES = [
 		'runs the publish script another way',
 	],
 	[acts(/lavish-axi\b.*\bshare\b.*--update-key/), 'republishes a live page directly'],
+	// the trip's scheduled job publishes unattended (ADR-20261129-autopilot): launchd only. A session may run its
+	// --dry-run, which builds but never publishes or pays Google; any other run is denied
+	[
+		shellCode ? /autopilot\/run/.test(norm(text)) : parts.some((p) => runsAutopilot(p) && !/(^|\s)--dry-run(\s|$)/.test(p)),
+		'runs the scheduled publish job (launchd only; a session may run it with --dry-run)',
+	],
 	// the secrets folder: even reading it is refused, whatever the tool
 	[/\.config\/relaxjer\/publish/.test(text), 'touches the publish secrets'],
 	[acts(/\bfind-generic-password\b.*relaxjer-publish/), 'reads the publish key from the Keychain'],

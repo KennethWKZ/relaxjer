@@ -110,6 +110,8 @@ pnpm test:release                # the push gate: no real trip's details in anyt
 pnpm sync init --trip trips/<slug> --db <url> --api-key <key>   # group sync for a trip (rules|init|planner|approve|end|status), see the sync-setup skill
 pnpm test:sync-rules             # the group-sync database rules on Firebase's emulator (local, needs Java)
 pnpm publish:trip trips/<slug>   # republish to the same link and prove it (--dry-run, --check, --audit): the planner approves each run (publish-htmlapp)
+pnpm autopilot --trip trips/<slug> --dry-run   # the trip's scheduled refresh (weather only, never paying Google), built but not published; the real runs are launchd's (guides/autopilot.md)
+pnpm autopilot:launchd --trip trips/<slug>     # write the launchd jobs and print how to install them (the planner installs)
 pnpm parity --ref <commit> --trip trips/<slug>      # renders the same as an earlier commit? (--live <repo>: maintainer only)
 # releases: merge the open "chore(release): vX.Y.Z" pull request; release.yml tags it and publishes once ci is green
 TRIP_DIR=<trip folder> pnpm test                                        # contract on a real trip (local only)

@@ -14,6 +14,18 @@ export const googleZh = 'zh-CN';
  */
 export const native = { lang: 'ja', name: ['日文', 'Japanese'], ask: 'この場所までお願いします。' };
 
+/**
+ * who issues the official weather warnings (the autopilot's warnings.json, from JMA's own feed): named on the banner by
+ * today's weather in the page's language, with its own name in Japanese and its warnings page behind a tap
+ * (ADR-20261129-autopilot)
+ */
+export const warnSource = {
+	name: ['日本气象厅', 'Japan Meteorological Agency'],
+	short: ['气象厅', 'JMA'],
+	native: '気象庁',
+	url: 'https://www.jma.go.jp/bosai/warning/',
+};
+
 /** tourist tax-free (the refund method since 2026-11-01): at least this much, before tax, in one shop on one day */
 export const taxRefund = { min: 5000 };
 

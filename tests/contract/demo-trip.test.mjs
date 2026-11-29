@@ -222,7 +222,8 @@ for (const dir of dirs) {
 		const written = [];
 		const walk = (v, at) => {
 			if (typeof v === 'string') {
-				const text = v.replace(/\b\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?\b/g, ''); // a date field's own value moves
+				// a date field's own value moves, a moment's too (the warnings' check: 2027-02-08T01:00:00.000Z)
+				const text = v.replace(/\b\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?(?!\d)/g, '');
 				for (const re of [
 					/\b20\d\d\b/, // a year
 					/\b\d{1,2}(?:–\d{1,2})? (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/, // 13 Mar, 13–19 Mar

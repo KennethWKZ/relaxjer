@@ -108,8 +108,8 @@ test('the Weather view draws each day’s low–high and rain, and says when a d
 	}, first);
 	await page.reload();
 	const rows = page.locator('#weather .fc-row');
-	await expect(rows.first()).toContainText('-6°');
-	await expect(rows.first()).toContainText('-1°');
+	await expect(rows.first()).toContainText('−6°');
+	await expect(rows.first()).toContainText('−1°');
 	await expect(rows.first()).toContainText('60%');
 	await expect(rows.first().locator('.bar-range')).toHaveCount(1);
 	const none = page.locator('#weather .fc-row.is-none');

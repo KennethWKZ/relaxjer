@@ -7,7 +7,7 @@ function secOverview() {
 	// with a live sky the trip's name, its dates and today's weather sit in the sky's band at the top
 	const head = skyOn()
 		? bandHTML(
-				`<p class="band-meta"><span>${icon('calendar')}${esc(Time.rangeLabel(TRIP.start, TRIP.end, lang))}</span></p><h1 class="band-h">${esc(L(TRIP.name))}</h1>${td ? wxLine(td) : ''}`,
+				`<p class="band-meta"><span>${icon('calendar')}${esc(Time.rangeLabel(TRIP.start, TRIP.end, lang))}</span></p><h1 class="band-h">${esc(L(TRIP.name))}</h1>${td ? wxLine(td, null, '', { warn: warnHTML(td) }) : ''}`,
 			)
 		: `<h1 class="sr-only">${esc(L(TRIP.name))}</h1>`;
 	return `<section class="sec" id="top" data-sec="top">
@@ -1467,22 +1467,26 @@ const bandHTML = (inner) =>
 // what the forecast says, in words (the sky itself draws it, 24-sky.js), and what to wear beside it
 /** the band's line of weather; its wear, when the day has a card for it, opens that card (audit batch 8: the wear tile
  *  said what the band already said) */
-function wxLine(d, wear, wearPart) {
+function wxLine(d, wear, wearPart, { link = '', warn = '' } = {}) {
 	const f = fcOf(d);
 	const now = tpNow();
 	const parts = [];
 	if (f) {
 		const w = Sky.wordFor(f.code, d.date === now.date && Sky.isNight(now.mins));
 		parts.push(
-			`<span class="wx-now">${icon(w.icon)}<b>${esc(L(w.name))}</b></span><span>${f.tmin}–${f.tmax}°</span><span class="wx-note">${Z('降水', 'precip.')} ${f.rain}%</span>`,
+			`<span class="wx-now">${icon(w.icon)}<b>${esc(L(w.name))}</b></span><span>${Sky.tempRange(f.tmin, f.tmax)}</span>${f.rain != null ? `<span class="wx-note">${Z('降水', 'precip.')} ${f.rain}%</span>` : ''}${wxExtrasHTML(f, 'wx-x')}${wxAgeHTML()}`,
 		);
 	}
-	if (wear)
-		parts.push(
-			wearPart
-				? `<button type="button" class="wx-wear wx-wear-b" data-part="${wearPart}" aria-haspopup="dialog" aria-expanded="false" aria-controls="${wearPart}">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span>${icon('chev-r', 'wx-ch')}</button>`
-				: `<span class="wx-wear">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span></span>`,
-		);
+	// the day's own forecast page (a day's view only), one tap out (06-notices.js)
+	if (link) parts.push(wxGoHTML(link));
+	const wearHTML = !wear
+		? ''
+		: wearPart
+			? `<button type="button" class="wx-wear wx-wear-b" data-part="${wearPart}" aria-haspopup="dialog" aria-expanded="false" aria-controls="${wearPart}">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span>${icon('chev-r', 'wx-ch')}</button>`
+			: `<span class="wx-wear">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span></span>`;
+	// today's official warnings go right under the forecast they're about, before what to wear (06-notices.js)
+	if (warn) return `${parts.length ? `<p class="wx-line">${parts.join('')}</p>` : ''}${warn}${wearHTML ? `<p class="wx-line">${wearHTML}</p>` : ''}`;
+	if (wearHTML) parts.push(wearHTML);
 	return parts.length ? `<p class="wx-line">${parts.join('')}</p>` : '';
 }
 /* ── the glance layer of a day (ADR-20261128-progressive-disclosure): its card says three things in one line of icon
@@ -1548,9 +1552,14 @@ function dayFacts(d, sky) {
 	if (parts) out.push(`<span class="lf lf-parts">${icon('money')}${partShares(parts, b.est)}</span>`);
 	else if (span) out.push(`<span class="lf">${icon('money')}<span>${eachOne(span[0], span[1], b && b.est)}</span></span>`);
 	const f = !sky && fcOf(d);
-	if (f) out.push(`<span class="lf">${icon(fcIcon(f.code))}<span>${f.tmin}–${f.tmax}°</span></span>`);
+	if (f)
+		out.push(
+			`<span class="lf">${icon(fcIcon(f.code))}<span>${Sky.tempRange(f.tmin, f.tmax)}</span></span>${wxExtrasHTML(f, 'lf')}${wxAgeHTML('lf')}`,
+		);
 	const rain = d.blocks.find((x) => x.type === 'rain');
 	if (rain) out.push(`<span class="lf">${icon('umbrella')}<span>${esc(L(rain.tile || ['有雨天方案', 'Rain plan']))}</span></span>`);
+	// without a sky the card holds the day's weather, so its forecast page goes with it, after the facts (06-notices.js)
+	if (!sky) out.push(wxGoHTML(dayWxHref(d), 'lf lf-go'));
 	return out.length ? `<p class="l-facts">${out.join('')}</p>` : '';
 }
 function secDay(d, today) {
@@ -1569,7 +1578,10 @@ function secDay(d, today) {
 	// with a live sky the day's date, wish, weather and what to wear sit in the sky's band; the card keeps the rest
 	// the day's wear card, when the band says what to wear: the band's line opens it, and it takes no tile of its own
 	const wearI = sky && d.wear ? d.blocks.findIndex((b) => b.type === 'wear') : -1;
-	const band = sky ? bandHTML(`${meta}${wishOnly}${wxLine(d, d.wear, wearI >= 0 ? `${d.id}-p-b${wearI}` : '')}`) : '';
+	// today's official warnings sit right under the day's weather, in the band or on the card (06-notices.js)
+	const band = sky
+		? bandHTML(`${meta}${wishOnly}${wxLine(d, d.wear, wearI >= 0 ? `${d.id}-p-b${wearI}` : '', { link: dayWxHref(d), warn: warnHTML(d) })}`)
+		: '';
 	const photos = (d.photos || []).filter((p) => credit[p]); // optional: a day may have none
 	const stopsTitle = d.stepsTitle ? L(d.stepsTitle) : Z('行程', 'Schedule');
 	// no Add after where nothing can come right after: the row that closes the day (back to the hotel), a moment the next
@@ -1577,6 +1589,9 @@ function secDay(d, today) {
 	const room = Plan.roomAfter(d.schedule.map((it) => parseT(it.t || '')));
 	const closes = room.map((ok, i) => !ok || !!(d.schedule[i].rel && Array.isArray(d.schedule[i].rel.dep) && d.schedule[i].rel.dep[0] === 0));
 	const drives = driveStopsAt(d); // a long drive's rest stops, folded under the row it drives in (05-render-small-parts.js)
+	// a place's notices go with the first stop there that day (06-notices.js): a ski hill's four rows would say it four times
+	const ntcFirst = new Map();
+	d.schedule.forEach((it, i) => it.place && !it._skip && !ntcFirst.has(it.place) && ntcFirst.set(it.place, i));
 	const planned = d.schedule.map((it, i) => {
 		// skipped: folded into the day's "N skipped" line (skipFoldHTML), or, right after the skip, greyed where it was with
 		// the suggestion to move the next stops earlier (07-skip.js)
@@ -1611,8 +1626,14 @@ function secDay(d, today) {
 		// the opened stop: its whole time, its note and longer note, where the group rejoins, the few actions on the way
 		// (labelled icons), what the trip suggests near it, and its sheet
 		const range = !it.step && t !== tStart(t) ? `<p class="stop-when">${icon('clock')}<span>${esc(t)}</span></p>` : '';
+		// what the autopilot learned about its place that day (06-notices.js): a line on the row, the whole notice inside
+		const nts = ntcFirst.get(it.place) === i ? ntcAt(it.place, d.date) : [];
+		const ntLines = nts.filter((n) => Notice.role(n) !== 'closed'); // a closed day speaks in the shut line below
+		// the place's own weather page (a mountain's), one tap out, among the actions on the way
+		const wxGo = it.place ? wxHref(it.place) : '';
 		const acts = [
 			it.place ? placeActs(it.place, { noSite: true }) : '',
+			wxGo ? `<a class="ibtn stop-wx" href="${esc(wxGo)}" target="_blank" rel="noopener">${ibtn('cloud', Z('当地天气', 'Weather here'))}</a>` : '',
 			closes[i] ? '' : addAfter(d, `${i}`),
 			more
 				? `<button type="button" class="ibtn stop-more" data-part="${sid}-more" aria-haspopup="dialog" aria-expanded="false">${ibtn('more', Z('附近和更多', 'Nearby & more'))}</button>`
@@ -1620,6 +1641,8 @@ function secDay(d, today) {
 			canSkip(d, it) ? skipAct(d, i) : '', // not on a flight or the lodging (ADR-20261128-skip-planned-stops)
 		].join('');
 		const inner = [
+			nts.map((n) => ntcCard(n)).join(''),
+			mealNtcHTML(d, it),
 			range && !it.fixed ? range : '',
 			it.note && !it.todo ? `<p class="stop-note">${fmt(it.note)}</p>` : '',
 			it.detail ? `<p class="stop-note stop-detail">${fmt(it.detail)}</p>` : '',
@@ -1638,7 +1661,8 @@ function secDay(d, today) {
 			: it.todo && it.note
 				? `<span class="stop-2 stop-do">${icon('flag')}<span>${fmt(it.note)}</span></span>`
 				: '';
-		const name = `<span class="stop-name"${alt(other(it.what))}>${fmt(it.what)}<span class="flag-slot"></span></span>${line2}`;
+		const ntLine = ntLines.length ? `<span class="stop-2 stop-ntc">${ntcLine(ntLines[0], { more: ntLines.length - 1 })}</span>` : '';
+		const name = `<span class="stop-name"${alt(other(it.what))}>${fmt(it.what)}<span class="flag-slot"></span></span>${line2}${ntLine}`;
 		const head = inner
 			? `<details class="stop-x" data-stop="${sid}"${stopIsOpen(sid) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>`
 			: `<div class="stop-sum">${name}</div>`;
@@ -1661,7 +1685,7 @@ function secDay(d, today) {
 	const tickets = d.tickets || []; // the day's ticket/booking cards (ids in extra.json tickets)
 	const tixOk = tickets.map((t) => (EXTRA.tickets || []).find((x) => x.id === t)).filter(Boolean);
 	const tix = tixOk.map((t) => ticketBlock(t.id, tixOk.length > 1 && d.id)).join('');
-	const food = foodBlock(foodSlots);
+	const food = foodBlock(foodSlots, undefined, d.date);
 	const foodN = (EXTRA.food || []).filter((f) => foodSlots.includes(f.slot)).length;
 	const wishD = wishForDay(d);
 	const wishN = (wishD.match(/class="wish-row"/g) || []).length;
@@ -1759,6 +1783,7 @@ function secDay(d, today) {
         ${sky ? '' : `${meta}${wishOnly}`}
         <div class="l-head">${titleOnly}<button type="button" class="l-more" data-part="${d.id}-p-menu" aria-haspopup="dialog" aria-expanded="false" aria-controls="${d.id}-p-menu" aria-label="${Z(`Day ${d.n} 更多：复制给大家、复制链接`, `More for Day ${d.n}: copy for chat, copy link`)}">${icon('more')}</button></div>
         ${dayFacts(d, sky)}
+        ${sky ? '' : warnHTML(d)}
       </div>
       ${menu}
       ${partsHTML(d.id, parts)}
