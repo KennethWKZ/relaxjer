@@ -343,10 +343,10 @@ test('autopilot at build time: a closed notice on the owner’s word folds into 
 	assert.deepEqual(
 		added,
 		[
-			['Ramen Shop', '2030-02-02'],
-			['hill', '2030-02-02'],
+			['Ramen Shop', '2030-02-02', ['food']],
+			['hill', '2030-02-02', ['geo']],
 		],
-		'only what a notice added: the 3rd was in the data already, so a cleared notice never reopens it',
+		'only what a notice added, and where: the 3rd was in the data already, so a cleared notice never reopens it',
 	);
 	assert.deepEqual(extra.food[0].closed_dates, ['2030-02-02', '2030-02-03']);
 	assert.deepEqual(geo.places.hill.closed_dates, ['2030-02-02']);

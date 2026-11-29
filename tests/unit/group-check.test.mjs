@@ -17,12 +17,18 @@ const stop = (t, en, place) => ({ t, what: [`中${en}`, en], ...(place ? { place
 const OLD = [
 	day([stop('09:00', 'Breakfast', 'inn'), stop('10:00', 'Museum', 'museum'), stop('12:00', 'Lunch', 'noodles'), stop('15:00', 'Tower', 'tower')]),
 ];
-const page = (days) => `<html><script>window.X=1;</script><script>const TRIP={};const DAYS=${JSON.stringify(days)};</script></html>`;
+// a built page as the build writes it: its data.js, then its stops as inert JSON (engine/build.mjs, rj-plan)
+const page = (days) =>
+	`<html><script>const TRIP={};const DAYS=${JSON.stringify(days)};</script><script type="application/json" id="rj-plan">${JSON.stringify(days).replace(/</g, '\\u003c')}</script></html>`;
 
-test('a built page’s plan is read back as the build reads data.js', () => {
-	assert.deepEqual(JSON.parse(JSON.stringify(planOf(page(OLD)).DAYS)), OLD, 'made in a sandbox: compared by value');
-	assert.equal(planOf('<html>no plan</html>'), null);
-	assert.equal(planOf('<script>const DAYS = [; broken</script>'), null, 'a page it can’t read is no plan, not a crash');
+test('a built page’s plan is read from its inert JSON, never by running the page', () => {
+	assert.deepEqual(planOf(page(OLD)).DAYS, OLD);
+	assert.equal(planOf('<html>no plan</html>'), null, 'a page built before the block: no plan');
+	assert.equal(planOf('<script type="application/json" id="rj-plan">[; broken</script>'), null, 'one that doesn’t parse: no plan, not a crash');
+	// the live copy comes from the host: code in it never runs here, whatever it is
+	const hostile = `<script>globalThis.ranHere = 1; const DAYS = (globalThis.ranHere = 2, []);</script>`;
+	assert.equal(planOf(hostile), null);
+	assert.equal(globalThis.ranHere, undefined, 'the page’s script never ran');
 });
 
 test('what a build changes under the group: a skip that no longer matches, a push-back from a changed stop, a stop added beside one', () => {

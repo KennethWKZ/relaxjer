@@ -62,6 +62,10 @@ test.describe('live trip data through group sync', () => {
 		await expect(page.locator('#syncAway'), 'not a group member’s change').toHaveCount(0);
 		await sendLive(request, testInfo, [[`ntc:${n.id}`, null]]);
 		await expect(mark).toHaveCount(0);
+		// a later run's records keep it cleared (the phone keeps every record it got, not only the last batch)
+		await sendLive(request, testInfo, [['fcat', { checked: day.date, at: null, source: 'tenki.jp' }]]);
+		await page.waitForTimeout(1500);
+		await expect(mark).toHaveCount(0);
 	});
 
 	test('a closure on the owner’s word shuts today’s stop and says so; cleared, the stop opens again', async ({ page, request }, testInfo) => {
@@ -96,6 +100,12 @@ test.describe('live trip data through group sync', () => {
 			],
 		]);
 		await expect(page.locator('#toast')).toContainText('Weather warning: Heavy snow warning');
+		await expect(page.locator(NOTICE.warn(day.id))).toHaveAttribute('data-warn', 'warning');
+		// the first batch is still there: a new batch adds to what the phone has (release check, 2026-11-30)
+		await expect(page.locator(NOTICE.snow(day.id)).first()).toHaveText('snow 12 cm');
+		await page.reload();
+		await expect(page.locator('#app [data-sec]').first()).toBeAttached();
+		await expect(page.locator(NOTICE.snow(day.id)).first(), 'and kept across a reload').toHaveText('snow 12 cm');
 		await expect(page.locator(NOTICE.warn(day.id))).toHaveAttribute('data-warn', 'warning');
 	});
 

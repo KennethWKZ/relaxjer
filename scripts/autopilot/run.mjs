@@ -358,7 +358,15 @@ export async function run(argv, { log = console.log } = {}) {
 		const live = liveSync(slug);
 		if (!live.off) {
 			const memPath = path.join(work, 'live.json');
-			const records = liveRecords({ forecast: readJSON(fcPath, null), warnings: readJSON(path.join(tripDir, 'warnings.json'), null), notices });
+			const records = liveRecords({
+				forecast: readJSON(fcPath, null),
+				warnings: readJSON(path.join(tripDir, 'warnings.json'), null),
+				notices,
+				onDrop: (rid) =>
+					problems.push(
+						`not sent live (its shape doesn't fit): ${rid.split(':')[0]} ${rid.includes(':') ? rid.slice(rid.indexOf(':') + 1) : ''}`.trim(),
+					),
+			});
 			// u, each record's version, is the real time even when --now pins the trip's clock: the database refuses a
 			// version that isn't newer than the last, or more than a day ahead
 			const res = await liveStep({ sync: live, records, mem: readJSON(memPath, {}), dry: args.dry, log, alert, now: Date.now() });

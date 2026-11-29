@@ -36,13 +36,15 @@ export function liveSync(slug, { dir = path.join(os.homedir(), '.config', 'relax
 /**
  * The live records the side files make, by record id, each value cleaned as the page will clean it (a value that
  * doesn't fit is left out, so the page never drops what was sent). forecast = forecast.json, warnings = warnings.json,
- * notices = notices.json's list (already checked against the agent's limits by the run).
+ * notices = notices.json's list (already checked against the agent's limits by the run); onDrop(record id) hears of
+ * each one left out, so the run can say so.
  */
-export function liveRecords({ forecast = null, warnings = null, notices = [] } = {}) {
+export function liveRecords({ forecast = null, warnings = null, notices = [], onDrop = () => {} } = {}) {
 	const out = {};
 	const put = (rid, v) => {
 		const c = cleanLive(rid, v);
 		if (c != null) out[rid] = c;
+		else onDrop(rid);
 	};
 	for (const [date, spots] of Object.entries((forecast && forecast.days) || {})) put(`fc:${date}`, spots);
 	if (forecast && forecast.checked) put('fcat', { checked: forecast.checked, at: forecast.at || null, source: forecast.source || '' });

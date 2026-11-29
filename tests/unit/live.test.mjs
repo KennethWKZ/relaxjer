@@ -117,6 +117,9 @@ test('a run’s records: the forecast by day, its check, the warnings and each n
 	assert.deepEqual(Object.keys(recs).sort(), ['fc:2030-02-02', 'fc:2030-02-03', 'fcat', `ntc:${notice().id}`, 'warn']);
 	assert.deepEqual(recs.fcat, { checked: '2030-02-02', at: '2030-02-01T20:30:00Z', source: 'tenki.jp' });
 	assert.deepEqual(liveRecords({}), {}, 'nothing read, nothing sent');
+	const dropped = [];
+	liveRecords({ notices: [notice({ source: 'not a link' })], onDrop: (rid) => dropped.push(rid) });
+	assert.deepEqual(dropped, [`ntc:${notice().id}`], 'a notice that can’t go live is named, so the run says so');
 
 	const first = toSend(recs, {});
 	assert.equal(first.length, 5, 'the first run sends everything');

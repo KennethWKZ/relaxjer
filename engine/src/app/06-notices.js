@@ -16,34 +16,42 @@ const BUILT_LIVE = {
 let LIVE_VIEW = Notice.withLive(BUILT_LIVE, store.get('live', {}) || {});
 let NOTICES = LIVE_VIEW.notices;
 let WARNINGS = LIVE_VIEW.warnings;
-// the closed days a notice put on a place (the build's, window.NOTICE_FOLDS, then the page's own): only these come off
-// again when the notice is cleared, never a day the data itself says the place is shut
+// the closed days a notice put on a place (the build's, window.NOTICE_FOLDS, then the page's own), each with where it
+// went ('food' options, the 'geo' map place): only these come off again when the notice is cleared, never a day the
+// data itself says the place is shut, even where the place is both
 const foldKey = (p, d) => `${p}\u0000${d}`;
-let noticeFolds = new Set((Array.isArray(window.NOTICE_FOLDS) ? window.NOTICE_FOLDS : []).map(([p, d]) => foldKey(p, d)));
+let noticeFolds = new Map(
+	(Array.isArray(window.NOTICE_FOLDS) ? window.NOTICE_FOLDS : []).map(([p, d, where]) => [
+		foldKey(p, d),
+		new Set(Array.isArray(where) ? where : ['food', 'geo']),
+	]),
+);
 function foldClosed(notices) {
-	const spots = (place) => [
-		...(EXTRA.food || []).filter((f) => f.name_trad === place),
-		...(GEO && GEO.places && GEO.places[place] ? [GEO.places[place]] : []),
+	const spots = (place, where) => [
+		...(where.has('food') ? (EXTRA.food || []).filter((f) => f.name_trad === place) : []),
+		...(where.has('geo') && GEO && GEO.places && GEO.places[place] ? [GEO.places[place]] : []),
 	];
+	const ALL = new Set(['food', 'geo']);
 	const want = new Map(Notice.closedPairs(notices).map(([p, d]) => [foldKey(p, d), [p, d]]));
-	for (const k of noticeFolds) {
+	for (const [k, where] of noticeFolds) {
 		if (want.has(k)) continue;
 		const [p, d] = k.split('\u0000');
-		for (const o of spots(p)) o.closed_dates = (o.closed_dates || []).filter((x) => x !== d);
+		for (const o of spots(p, where)) o.closed_dates = (o.closed_dates || []).filter((x) => x !== d);
 	}
-	const now = new Set();
+	const now = new Map();
 	for (const [k, [p, d]] of want) {
 		if (noticeFolds.has(k)) {
-			now.add(k);
+			now.set(k, noticeFolds.get(k));
 			continue;
 		}
-		let added = false;
-		for (const o of spots(p))
-			if (!(o.closed_dates || []).includes(d)) {
-				o.closed_dates = [...(o.closed_dates || []), d].sort();
-				added = true;
-			}
-		if (added) now.add(k);
+		const where = new Set();
+		for (const w of ALL)
+			for (const o of spots(p, new Set([w])))
+				if (!(o.closed_dates || []).includes(d)) {
+					o.closed_dates = [...(o.closed_dates || []), d].sort();
+					where.add(w);
+				}
+		if (where.size) now.set(k, where);
 	}
 	noticeFolds = now;
 }

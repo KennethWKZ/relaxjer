@@ -71,6 +71,9 @@ function groupSync() {
 		blocks: store.get('blocks', {}) || {},
 		kits: store.get('kits', {}) || {},
 		gwish: gwishAll(),
+		// the scheduled refresh's records: a new batch adds to what the phone has, never replaces it (recordsOf leaves
+		// them out, so they're never sent)
+		live: store.get('live', {}) || {},
 	});
 	// what kind of device this is (iPhone · home-screen app, Mac · Chrome), so the group can tell one person's devices
 	// apart. Told with this device's name or its changes, never on its own: a device that only reads stays unlisted

@@ -4,20 +4,21 @@
 // page is live, the skip quietly stops matching, the push-back starts from nothing, or the added stop's neighbours
 // move. This reads the group's records from the trip's group sync and warns, naming the day and the stop; it never
 // stops the publish (the planner may mean it). A token trip only: an approval trip's records open only to a signed-in
-// device. Pure parts (planOf, groupTouches) are tested in tests/unit/group-check.test.mjs.
-import vm from 'node:vm';
+// device. The plans compared are the inert JSON each page carries, never its script. Pure parts (planOf, groupTouches) are tested in tests/unit/group-check.test.mjs.
 import { cleanRecord, openRecord, recordKeys } from '../engine/src/core/sync.mjs';
 import { stopKeys } from '../engine/src/core/plan.mjs';
 
-/** the trip data a built page carries (its data.js, inlined raw by the build): { DAYS } or null */
+/**
+ * the plan a built page carries: its stops as the build ships them, inert JSON (<script type="application/json"
+ * id="rj-plan">), parsed and never run, since the live copy comes from the host and code in it must not run on the
+ * planner's laptop. { DAYS } or null for a page built before the block existed, or one that doesn't parse
+ */
 export function planOf(html) {
-	const scripts = [...String(html || '').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-	const data = scripts.find((s) => /\b(?:const|let|var)\s+DAYS\s*=/.test(s));
-	if (!data) return null;
+	const m = /<script type="application\/json" id="rj-plan">([\s\S]*?)<\/script>/.exec(String(html || ''));
+	if (!m) return null;
 	try {
-		const ctx = vm.createContext({});
-		vm.runInContext(`${data};this.DAYS=DAYS;`, ctx, { timeout: 2000 });
-		return Array.isArray(ctx.DAYS) ? { DAYS: ctx.DAYS } : null;
+		const days = JSON.parse(m[1]);
+		return Array.isArray(days) ? { DAYS: days } : null;
 	} catch {
 		return null;
 	}
