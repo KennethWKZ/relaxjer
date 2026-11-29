@@ -1621,6 +1621,11 @@
 :root[data-world='snowlight'][data-sky-on='1'] .wx-note.wx-age-old {
 	color: var(--sky-ink);
 }
+/* the Wear button under a link on the same line (the forecast page, with no forecast numbers to sit between them)
+   keeps 8 px from it, as every pair of targets does (affordances rule 3); the line's 2 px row gap is for words */
+:root[data-world='snowlight'][data-sky-on='1'] .wx-line > * + .wx-wear-b {
+	margin-top: 6px;
+}
 :root[data-world='snowlight'][data-sky-on='1'] .wx-wear {
 	flex-basis: 100%;
 	display: inline-flex;
