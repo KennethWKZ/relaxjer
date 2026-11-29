@@ -186,7 +186,11 @@ test('Cash & cards says the shared cash in the trip’s currency first, about ho
 		const lines = page.locator('#budget-p-cash .cash-lines p');
 		await expect(lines).toHaveCount(2);
 		for (const l of await lines.all()) {
-			const text = (await l.innerText()).replace(/\u00a0/g, ' ').replace(/^(每人约|Each ≈)\s*/, '');
+			// an amount the trip writes as rough ("≈ ¥270,000–310,000") still leads with the trip's currency after its ≈
+			const text = (await l.innerText())
+				.replace(/\u00a0/g, ' ')
+				.replace(/^(每人约|Each ≈)\s*/, '')
+				.replace(/^[≈约~]\s*/, '');
 			expect(text.startsWith(t.cur.sym), `"${text}" leads with the trip's currency`).toBe(true);
 			expect(text, 'its home value after it').toContain(`≈ ${t.code}`);
 		}
@@ -434,7 +438,9 @@ test('a budget row’s note shows first when the row opens, never on its one lin
 		const line = await row.locator('> summary').innerText();
 		expect(line.includes(r.note[0]) || line.includes(r.note[1]), 'the note is not on the row’s one line').toBe(false);
 		await row.locator('> summary').click();
-		await expect(row.locator('.bd-more .bd-m').first()).toContainText(new RegExp(`${esc(r.note[0])}|${esc(r.note[1])}`));
+		// its opening words: a figure in it may read in the view's currency, the planner's own after it
+		const open = (s) => esc(s.replace(/\*\*/g, '').slice(0, 6));
+		await expect(row.locator('.bd-more .bd-m').first()).toContainText(new RegExp(`${open(r.note[0])}|${open(r.note[1])}`));
 	}
 });
 

@@ -714,7 +714,7 @@ function foodRow(f) {
 	const dish = lang === 'en' ? f.dish_en : f.dish_zh;
 	const shut = (f.closed_dates || []).filter((d) => TRIP_DATES.includes(d));
 	const tag = f.paused ? Z('暂停营业', 'paused') : shut.length ? `${shut.map(md).join(' ')} ${Z('休', 'closed')}` : '';
-	return `<li><a class="food-row" href="#${esc(foodId(f))}"><span class="fr-main"><span class="fr-name">${esc(name)}</span>${dish ? `<span class="fr-dish">${esc(dish)}</span>` : ''}</span>${tag ? `<span class="fr-x">${esc(tag)}</span>` : ''}${f.rating ? `<span class="fr-r">★${esc(f.rating)}</span>` : ''}${icon('chev', 'fr-chev')}</a></li>`;
+	return `<li><a class="food-row" href="#${esc(foodId(f))}"><span class="fr-main"><span class="fr-name">${esc(name)}</span>${dish ? `<span class="fr-dish">${escText(dish)}</span>` : ''}</span>${tag ? `<span class="fr-x">${esc(tag)}</span>` : ''}${f.rating ? `<span class="fr-r">★${esc(f.rating)}</span>` : ''}${icon('chev', 'fr-chev')}</a></li>`;
 }
 // the card for a drink, food, wishlist or optional id, built from the data (the page shows compact rows, not every card)
 const drinkName = (x) => (lang === 'en' ? x.name_en || x.name_zh : x.name_zh);

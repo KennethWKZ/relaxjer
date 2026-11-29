@@ -163,6 +163,19 @@ export function checkTrip(trip) {
 			last = m;
 		});
 		if (d.foodSlots && !(Array.isArray(d.foodSlots) && d.foodSlots.every((x) => typeof x === 'string'))) bad(`${d.id}: foodSlots must be slot names`);
+		// mealAt: [[/stop name/, [[meal, [slot, …]]]], …]. A script that rewrites the data with JSON.stringify turns each pattern
+		// into {}, and the page then draws nothing ("re.test is not a function"); each must be a real RegExp that finds a stop
+		if (d.mealAt != null) {
+			if (!Array.isArray(d.mealAt)) bad(`${d.id}: mealAt must be a list of [/stop name/, …]`);
+			else
+				d.mealAt.forEach((m, i) => {
+					const re = Array.isArray(m) ? m[0] : null;
+					if (Object.prototype.toString.call(re) !== '[object RegExp]')
+						return bad(`${d.id}.mealAt[${i}]: the first item must be a /pattern/, not ${JSON.stringify(re)}`);
+					const zh = (st) => (Array.isArray(st.what) ? st.what[0] : String(st.what || ''));
+					if (!(d.schedule || []).some((st) => re.test(zh(st)))) bad(`${d.id}.mealAt[${i}]: ${re} matches no stop's zh name`);
+				});
+		}
 		if (d.freeEvening != null && typeof d.freeEvening !== 'boolean') bad(`${d.id}: freeEvening must be true or false`);
 		if (d.freeFrom != null && minutes(d.freeFrom) == null) bad(`${d.id}: freeFrom must be HH:MM`);
 		const routeChecks = (route, where) => {

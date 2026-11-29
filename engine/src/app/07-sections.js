@@ -153,22 +153,24 @@ function insuranceHTML() {
 		`<a class="go-btn ins-tel" href="tel:${telHref(c.tel)}" aria-label="${esc(Z(`致电${L(c.label)}：${c.tel}`, `Call ${L(c.label)}: ${c.tel}`))}">${icon('phone')}<span>${Z('致电', 'Call')}</span></a>`;
 	// a number to call: its label and when, then the call and WhatsApp buttons, 44 px each
 	const contact = (c) =>
-		`<div class="ins-c"><span class="ins-c-t"><b>${esc(L(c.label))}</b>${c.when ? `<small>${esc(L(c.when))}</small>` : ''}</span><span class="ins-c-a">${call(c)}${wa(c)}</span></div>`;
+		`<div class="ins-c"><span class="ins-c-t"><b>${esc(L(c.label))}</b>${c.when ? `<small>${escText(L(c.when))}</small>` : ''}</span><span class="ins-c-a">${call(c)}${wa(c)}</span></div>`;
 	const site = (s) => (SITES[s] ? SITES[s].url : s);
 	const policy = (p) => {
 		const cs = p.contacts || [];
 		// one line: who runs it and the plan, the dates, who it covers
 		const line = [
 			esc(p.insurer),
-			p.plan && esc(L(p.plan)),
+			p.plan && escText(L(p.plan)),
 			// one date form for a week's cover and a day's (re-audit 2 L7)
 			p.from && keepRanges(esc(Time.rangeLabel(p.from, p.to || p.from, lang))),
-			p.who && esc(L(p.who)),
+			p.who && escText(L(p.who)),
 		]
 			.filter(Boolean)
 			.join(' · ');
 		const app = [
-			p.app ? `<p class="ins-line">${icon('install')}<span><b>${esc(p.app.name)}</b>${p.app.note ? ` · ${esc(L(p.app.note))}` : ''}</span></p>` : '',
+			p.app
+				? `<p class="ins-line">${icon('install')}<span><b>${esc(p.app.name)}</b>${p.app.note ? ` · ${escText(L(p.app.note))}` : ''}</span></p>`
+				: '',
 			p.note ? `<p class="note">${fmt(p.note)}</p>` : '',
 			p.site ? `<div class="links-row">${ext(site(p.site), Z('保险公司网站', "The insurer's site"))}</div>` : '',
 		].join('');
@@ -176,7 +178,7 @@ function insuranceHTML() {
       <p class="ins-name">${icon('shield')}<b>${fmt(p.name)}</b></p>
       <p class="ins-by">${line}</p>
       ${cs.length ? `<div class="ins-contacts">${contact(cs[0])}</div>` : ''}
-      ${sheetFold('if-covers', 'check', Z('保什么', 'What it covers'), (p.covers || []).length, p.covers && p.covers.length ? `<ul class="ins-covers">${p.covers.map((c) => `<li>${icon('check')}<span>${esc(L(c))}</span></li>`).join('')}</ul>` : '')}
+      ${sheetFold('if-covers', 'check', Z('保什么', 'What it covers'), (p.covers || []).length, p.covers && p.covers.length ? `<ul class="ins-covers">${p.covers.map((c) => `<li>${icon('check')}<span>${escText(L(c))}</span></li>`).join('')}</ul>` : '')}
       ${sheetFold('if-more', 'phone', Z('其他电话', 'Other numbers'), cs.length - 1, cs.length > 1 ? `<div class="ins-contacts">${cs.slice(1).map(contact).join('')}</div>` : '')}
       ${sheetFold('if-app', 'install', Z('App 和说明', 'The app and notes'), 0, app)}
     </article>`;

@@ -310,6 +310,19 @@ function cashLines() {
 	const home = (a, b) => `<span class="cash-home">≈\u00a0${cvSpan(a, b)}</span>`;
 	return `<div class="cash-lines"><p class="wear-main" style="margin-top:6px">${esc(MONEY.cash.amt)}${can ? `<br>${home(lo, hi)}` : ''}</p><p class="xsmall">${Z('每人约', 'Each ≈')} <b>${eachTrip(lo, hi)}</b>${can ? ` · ${home(each(lo), each(hi))}` : ''}</p></div>`;
 }
+/** a budget row's note, or a card's line, in the view's one currency (re-audit H2 rule): fmt turns the trip's figures into the home
+ *  currency when the phone reads it; when it reads the trip's, a figure the planner wrote in the home currency ("RM 770.49
+ *  each") shows about that much in the trip's, the planner's own figure after it, quieter, as the row's "In the plan" does */
+function budNote(note) {
+	if (budHome() || !Money.canSwitch(CUR) || !(rate > 0)) return fmt(note);
+	// each home figure out of the way first (as a placeholder fmt leaves alone), then the text through fmt, then the figures back
+	const figs = [];
+	const text = Money.mapAmounts(L(note), CUR.home, (a) => {
+		figs.push(`${budAmt(a.lo * rate, a.hi * rate, true)}<span class="cv-o"> (${esc(a.text)})</span>`);
+		return `\uE000${figs.length - 1}\uE000`;
+	});
+	return fmt(text).replace(/\uE000(\d+)\uE000/g, (m, n) => figs[+n]);
+}
 /** the cards, one line each (2026-11-29): an item { t, d } is the card and what it's for, its fees and rules (d) one tap
  *  away; a plain [zh, en] item is a line that opens nothing (a rule for every card). A list of plain items only keeps
  *  the old bullet list */
@@ -318,9 +331,9 @@ function cardRows(items) {
 	if (!items.some((x) => x && !Array.isArray(x) && x.t)) return list(items);
 	const row = (x) => {
 		const t = Array.isArray(x) ? x : x.t;
-		const head = `<span class="bd-rl"><span class="bd-rn">${fmt(t)}</span></span>`;
+		const head = `<span class="bd-rl"><span class="bd-rn">${budNote(t)}</span></span>`;
 		return !Array.isArray(x) && x.d
-			? `<details class="bd-row card-row"><summary>${head}${icon('chev', 'chev')}</summary><div class="bd-more"><p class="bd-m">${icon('info')}<span>${fmt(x.d)}</span></p></div></details>`
+			? `<details class="bd-row card-row"><summary>${head}${icon('chev', 'chev')}</summary><div class="bd-more"><p class="bd-m">${icon('info')}<span>${budNote(x.d)}</span></p></div></details>`
 			: `<div class="bd-row card-row"><div class="bd-rh">${head}</div></div>`;
 	};
 	return `<div class="bd-rows card-rows">${items.map(row).join('')}</div>`;
@@ -405,7 +418,7 @@ function budRowHTML(it, kind) {
 	const more = [];
 	// the row's note (2026-11-29): what used to crowd its name (the plan, how it was worked out), first when it opens, so
 	// the name stays the thing alone
-	if (it.row.note) more.push(`<p class="bd-m">${icon('info')}<span>${fmt(it.row.note)}</span></p>`);
+	if (it.row.note) more.push(`<p class="bd-m">${icon('info')}<span>${budNote(it.row.note)}</span></p>`);
 	if (kind === 'tbd') {
 		if (via) more.push(`<p class="bd-m">${icon('card')}<span>${esc(via)}</span></p>`);
 	} else {

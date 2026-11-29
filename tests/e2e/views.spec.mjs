@@ -258,6 +258,9 @@ test('no part’s sheet repeats its head as a heading, and a summary over it onl
 	const views = await page.evaluate(() =>
 		['top', ...DAYS.map((d) => d.id), 'airport', 'entry', 'budget'].filter((id) => document.getElementById(id)),
 	);
+	// every view's every sheet opens and closes, so the time grows with the trip: a real 12-day trip runs out of a fixed
+	// two minutes (the demos fit in it), and the timeout then lands on whichever sheet was open
+	test.setTimeout(60_000 + views.length * 15_000);
 	// words in brackets aside: "Day 3 spend (estimate)" under a head "Day 3 spend" says the name twice too (step 3 re-audit L9)
 	const norm = (t) =>
 		t
