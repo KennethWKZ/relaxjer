@@ -59,7 +59,7 @@ exist for them. This file extends [`frontend.md`](./frontend.md). The rules are 
    had room for four labelled buttons). A tile (a part of the day to open) and a fact keep their word at every width,
    under the icon at the Label size, never smaller [8][15][16]. A sentence-like action ("Running late? Push the rest
    back", "Back to the original plan, for everyone") keeps its words: no icon says it ([ADR-20261128-progressive-disclosure](../decisions/ADR-20261128-progressive-disclosure.md)).
-10. **Every icon-only control has an accessible name**, and the same target size as its labelled form. `title` does
+10. **Every icon-only control has an accessible name**, and a 44 px target or larger (an icon button's is 48 px). `title` does
     nothing on touch [15].
 
 ### Disclosure and "more"

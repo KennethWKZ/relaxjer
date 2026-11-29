@@ -8382,11 +8382,21 @@ div.stop-sum {
 	overflow: hidden;
 	line-height: 1.4;
 }
+/* a notice's mark: its own column between the name and the chevron, centred on the name's first line, so the name's
+   two-line cut never hides it */
+.stop-sum:has(> .ntc-b) {
+	grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.stop-sum > .ntc-b {
+	grid-column: 2;
+	grid-row: 1;
+	margin: 0;
+}
 .stop-sum > .stop-name > .mine-tag {
 	margin: 0 8px 0 0;
 }
 .stop-sum > .chev {
-	grid-column: 2;
+	grid-column: -2;
 	grid-row: 1;
 	width: 20px;
 	height: 20px;
@@ -8615,13 +8625,11 @@ details.skip-x[open] > .skip-sum > .chev {
 	gap: 2px;
 	height: 24px;
 	min-width: 24px;
-	margin-inline-start: 6px;
 	padding: 0 4px;
 	border: 1.5px solid color-mix(in srgb, var(--warn) 55%, transparent);
 	border-radius: 12px;
 	background: color-mix(in srgb, var(--warn) 14%, transparent);
 	color: var(--warn);
-	vertical-align: -1px;
 	justify-content: center;
 }
 .ntc-b > svg.i {
@@ -9336,8 +9344,6 @@ button.wx-wear-b .wx-ch {
 		display: none;
 	}
 }
-/* a row of icon buttons: square 48 px targets side by side, wrapping only when the row is full (seven fit a phone's
-   opened stop on one or two short rows) */
 .wk-date {
 	white-space: nowrap;
 }

@@ -28,7 +28,7 @@ function ntcLine(n, { name = '', more = 0 } = {}) {
 	return `<span class="ntc-l${soft ? ' is-soft' : ''}${r === 'closed' ? ' is-shut' : ''}">${ntcIcon(n)}<span class="ntc-lt">${name ? `<b>${esc(name)}</b> ` : ''}${tag ? `<span class="ntc-tag">${tag}</span> ` : ''}${words}</span>${more ? `<span class="ntc-more">+${more}</span>` : ''}</span>`;
 }
 
-/** a notice on a stop's row as one mark after the stop's name, the way an app badges a row: a red alert for a closed day,
+/** a notice on a stop's row as one mark at the row's end, before its chevron, the way an app badges a row: a red alert for a closed day,
  *  a clock for that day's hours, an info mark for anything else; one nobody confirmed is grey in a dashed ring (its
  *  shape says it, not only its colour). Its words are a tap away in the opened stop, and read out in full */
 function ntcBadge(n, { more = 0 } = {}) {
@@ -41,7 +41,8 @@ function ntcBadge(n, { more = 0 } = {}) {
 			: r === 'hours'
 				? Z('营业时间有变', 'Hours changed')
 				: Z('通知', 'Notice');
-	return `<span class="stop-ntc ntc-b${soft ? ' is-soft' : ''}${r === 'closed' ? ' is-shut' : ''}${r === 'hours' ? ' is-hours' : ''}" title="${esc(tag)}">${ntcIcon(n)}<span class="sr-only">${tag}: ${r === 'hours' && n.hours ? `${Z('当天营业', 'That day')} ${esc(L(n.hours))} · ` : ''}${escText(L(n.text))}</span>${more ? `<span class="ntc-more">+${more}</span>` : ''}</span>`;
+	const said = `${tag}: ${r === 'hours' && n.hours ? `${Z('当天营业', 'That day')} ${L(n.hours)} · ` : ''}${L(n.text)}`;
+	return `<span class="stop-ntc ntc-b${soft ? ' is-soft' : ''}${r === 'closed' ? ' is-shut' : ''}${r === 'hours' ? ' is-hours' : ''}" title="${esc(said)}">${ntcIcon(n)}<span class="sr-only">${esc(said)}</span>${more ? `<span class="ntc-more">+${more}</span>` : ''}</span>`;
 }
 
 /** the whole notice, inside an opened stop or a food option's card: its words, that day's hours, whose word it is and

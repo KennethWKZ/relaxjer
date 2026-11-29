@@ -41,7 +41,7 @@ const reloaded = async (page) => {
 /** a stop's row, tapped open the way a reader does */
 const tapRow = (page, sid) => page.locator(`#${sid} > .stop-b > details.stop-x > summary`).click();
 
-test('a notice is a mark after its stop’s name on its date; a tap opens the whole notice, whose word it is, when it was read and its source', async ({
+test('a notice is a mark at the end of its stop’s row on its date; a tap opens the whole notice, whose word it is, when it was read and its source', async ({
 	page,
 }) => {
 	await openTrip(page);
@@ -57,19 +57,33 @@ test('a notice is a mark after its stop’s name on its date; a tap opens the wh
 	await show(page, `#${a.sid}`);
 	const line = page.locator(NOTICE.line(a.sid));
 	await expect(line).toBeVisible();
-	// one round mark on the name's own line, its words for a screen reader and a hover (2026-11-29: the cut sentence said
+	// one round mark at the row's end, its words for a screen reader and a hover (2026-11-29: the cut sentence said
 	// neither its kind nor all of it)
 	await expect(line).toContainText(text[1]);
-	await expect(line).toHaveAttribute('title', 'Notice');
+	await expect(line).toHaveAttribute('title', `Notice: ${text[1]}`);
 	await expect(line).not.toHaveClass(/is-soft/);
 	await expect(line).not.toContainText('Unconfirmed');
 	const mark = await line.evaluate((e) => {
 		const r = e.getBoundingClientRect();
-		const name = e.closest('.stop-name').getBoundingClientRect();
-		return { h: r.height, inName: r.top >= name.top - 1 && r.bottom <= name.bottom + 1 };
+		const name = e.parentElement.querySelector('.stop-name').getBoundingClientRect();
+		return { h: r.height, beside: r.left >= name.right - 1, firstLine: r.top < name.top + 24 };
 	});
 	expect(mark.h, 'a small mark, not a line of text').toBeLessThanOrEqual(26);
-	expect(mark.inName, 'on the name’s line, costing the row no line of its own').toBe(true);
+	expect(mark.beside && mark.firstLine, 'beside the name’s first line, costing the row no line of its own').toBe(true);
+	// a name long enough to be cut at two lines never hides the mark (release check, 2026-11-29)
+	await page.locator(`#${a.sid} .stop-name`).evaluate((n) => {
+		n.firstChild.textContent = 'A very long stop name that runs on and on past two lines on a phone held upright, and then some more';
+	});
+	await expect(line).toBeVisible();
+	expect(
+		await line.evaluate((e) => {
+			const r = e.getBoundingClientRect();
+			const s = e.closest('summary').getBoundingClientRect();
+			return r.width > 0 && r.right <= s.right + 1 && r.top >= s.top && r.bottom <= s.bottom;
+		}),
+		'whole, inside its row',
+	).toBe(true);
+	await reloaded(page);
 	await expect(page.locator(NOTICE.line(b.sid)), 'only on its own place').toHaveCount(0);
 	for (const s of elsewhere) await expect(page.locator(NOTICE.line(s.sid)), 'only on its own date').toHaveCount(0);
 
@@ -128,7 +142,7 @@ test('an unconfirmed notice reads softer than the owner’s word, by its shape a
 	expect(soft.edge, 'unconfirmed: a dashed ring, its shape says it').toBe('dashed');
 	expect(soft.mark, 'a quieter mark').not.toBe(firm.mark);
 	await expect(page.locator(NOTICE.line(b.sid))).toContainText('Unconfirmed');
-	await expect(page.locator(NOTICE.line(b.sid))).toHaveAttribute('title', 'Unconfirmed');
+	await expect(page.locator(NOTICE.line(b.sid))).toHaveAttribute('title', /^Unconfirmed: /);
 	await expect(page.locator(NOTICE.line(a.sid))).not.toContainText('Unconfirmed');
 
 	await openStop(page, b.sid);
@@ -160,7 +174,7 @@ test('a notice of a place’s hours shows them as that day’s, on the row and i
 	await show(page, `#${a.sid}`);
 	const line = page.locator(NOTICE.line(a.sid));
 	await expect(line, 'read out with the mark').toContainText('That day 10:00–15:00');
-	await expect(line).toHaveAttribute('title', 'Hours changed');
+	await expect(line).toHaveAttribute('title', /^Hours changed: That day 10:00–15:00 · /);
 	await expect(line.locator('svg use')).toHaveAttribute('href', '#i-clock');
 	await tapRow(page, a.sid);
 	await expect(page.locator(`${NOTICE.card(a.sid)} .ntc-h`)).toHaveText(/That day\s*10:00–15:00/);

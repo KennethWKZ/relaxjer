@@ -104,8 +104,8 @@ warnings.
 ## Amendment 2026-11-29
 
 On a phone the line under a stop's name was cut to "Unconfirmed Posts online say the summit lif…", which said neither
-what kind of notice it was nor all of it. Kenneth's call: a stop's row now carries the notice as one round mark after
-the stop's name, as an app badges a row: a red alert for closed, a clock for that day's hours, an info mark for anything
+what kind of notice it was nor all of it. Kenneth's call: a stop's row now carries the notice as one round mark at
+the row's end, before its chevron (in its own column, so a long name's two-line cut never hides it), as an app badges a row: a red alert for closed, a clock for that day's hours, an info mark for anything
 else, a grey mark in a dashed ring when the place didn't confirm it, and "+1" for more (`ntcBadge`,
 `engine/src/app/06-notices.js`). Its words are the mark's screen-reader name and hover title, and the opened stop shows
 the whole notice as before. The line stays under a meal's chips, where it names the option it is about. The same day

@@ -790,7 +790,7 @@ function mineStopHTML(d, x, prevLL) {
 		go(gmDir(x.q, 'transit', undefined, x.gpid), 'route', Z('路线', 'Directions')),
 		addAfter(d, x.id),
 		canEditStop(x)
-			? `<button type="button" class="ibtn" data-mine-edit="${esc(x.id)}">${ibtn('clock', Z('改时间', 'Change time'))}</button><button type="button" class="ibtn" data-mine-del="${esc(x.id)}">${ibtn('x', Z('删除', 'Remove'))}</button>`
+			? `<button type="button" class="ibtn" data-mine-edit="${esc(x.id)}">${ibtn('clock', Z('改时间', 'Change time'))}</button><button type="button" class="ibtn" data-mine-del="${esc(x.id)}">${ibtn('bin', Z('删除', 'Remove'))}</button>`
 			: '',
 	].join('');
 	const info = mineInfo(x);
@@ -1662,7 +1662,9 @@ function secDay(d, today) {
 				? `<span class="stop-2 stop-do">${icon('flag')}<span>${fmt(it.note)}</span></span>`
 				: '';
 		const ntBadge = ntLines.length ? ntcBadge(ntLines[0], { more: ntLines.length - 1 }) : '';
-		const name = `<span class="stop-name"${alt(other(it.what))}>${fmt(it.what)}${ntBadge}<span class="flag-slot"></span></span>${line2}`;
+		// the notice's mark sits in its own column at the row's end, before the chevron: inside the name it fell past the
+		// two-line cut of a long name (release check, 2026-11-29)
+		const name = `<span class="stop-name"${alt(other(it.what))}>${fmt(it.what)}<span class="flag-slot"></span></span>${ntBadge}${line2}`;
 		const head = inner
 			? `<details class="stop-x" data-stop="${sid}"${stopIsOpen(sid) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>`
 			: `<div class="stop-sum">${name}</div>`;

@@ -118,7 +118,7 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   "Apart" row says who went where and when the group meets again, linking to the split.
 - **After the trip:** "Trip done. Welcome home."
 - **Tonight's hotel** (the first night's before the trip): its name, its dates and nights, and its actions as
-  icons (their names show on a wider screen, and on a long press or hover): Map, Directions, Show driver, Call (when
+  icons (their names show on a wider screen, and on hover): Map, Directions, Show driver, Call (when
   the trip has its number) and, with the destination's own language, Copy name. Its address in both languages, its note and any old-name warning fold under "Address and notes".
 - **Each day** (a trip can run past a week): one row per day, the same as in Days, the rail and the map's list; today
   says "Today" where its weekday goes and is ringed in its colour, and the days gone by are quieter. On a desktop the
@@ -177,7 +177,7 @@ count and a chevron that opens in place). Search still finds what's inside eithe
 - **The timeline:** each stop one line: its start time, its kind on the string (a meal, a ride, a walk, a sight, the
   hotel, a flight, shopping: read from the stop, or the planner's `icon`) and its name. A **fixed time** (a flight, a
   show, a booked table) keeps its red 定 seal and its whole time on a second line. A note the group must act on (wear a
-  hat, book ahead: the stop's `todo`) stays as a short second line; a notice about its place that day is a small mark after the stop's name
+  hat, book ahead: the stop's `todo`) stays as a short second line; a notice about its place that day is a small mark at the end of the stop's row
   (below). Tap a stop to open it: its whole time, its note and
   longer note, its Map, Directions and Show driver as icons, **Nearby and more** for its sheet (the local
   words, a photo where there is one, the shop box, the food, drinks, rest spots and toilets near it, and the place's
@@ -253,7 +253,7 @@ A trip on the autopilot ([the guide](autopilot.md)) updates itself while the gro
 the group already looks, and nowhere else; with nothing to say, nothing is drawn. Offline, the page shows what it had
 when it was last published.
 
-- **A notice about a place:** a small round mark after the name of the first stop at that place that day: a red alert
+- **A notice about a place:** a small round mark at the end of the row of the first stop at that place that day: a red alert
   for closed, a clock for that day's hours, an info mark for anything else ("Cash only: the card reader is down"), with
   "+1" when there are more. Open the stop for the whole
   notice: whose word it is, the day it was read, and **Source**, the page it came from. A notice about a place to eat
