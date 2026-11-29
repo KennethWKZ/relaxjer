@@ -84,6 +84,9 @@ session still asks the planner before it publishes.
   through Heeler, and that publish goes through the normal door and his yes.
 - **The guard.** `.claude/hooks/guard-publish.mjs` denies a Claude Code session any run of the autopilot except its
   `--dry-run`, under any spelling of its path, so the scheduled job is the only way around the planner's yes. A dry
+  run passes only as a plain command carrying the flag itself; a command that hands text to another shell (`bash -c`,
+  `eval`, a pipe or heredoc into one) is denied if it names the autopilot at all. A wrapper file that imports the
+  script is beyond a guard that reads the command line. A dry
   run never pays Google (it refreshes the weather only), so a session can't use it to refresh drive traffic.
 - **Never public.** The page stays behind its password; tenki.jp and road data never go into the repo, the landing page
   or anything published elsewhere.
