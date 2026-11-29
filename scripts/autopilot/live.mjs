@@ -96,6 +96,35 @@ export async function sendLive(sync, body, { fetch: f = fetch } = {}) {
 	return { ok: r.ok, status: r.status };
 }
 
+/**
+ * One record of a send as a line for the run's log: its id and a short value, worded as `pnpm sync live` words them
+ * (scripts/sync/sync.mjs liveReport). Values are cleaned records (cleanLive); text in them came from outside pages, so
+ * control and direction characters are dropped and long text is cut.
+ */
+export function recordLine(rid, v) {
+	const clip = (s, n = 90) => {
+		const t = String(s ?? '').replace(/[\p{Cc}\p{Cf}]/gu, '');
+		return t.length > n ? `${t.slice(0, n - 1)}…` : t;
+	};
+	if (v === null) return `${rid}: cleared`;
+	const kind = String(rid).split(':')[0];
+	if (kind === 'fc')
+		return `${rid}: ${clip(
+			Object.entries(v)
+				.map(([spot, d]) => `${spot} ${d.tmin}°/${d.tmax}°${d.snow ? ` snow ${d.snow}` : ''}`)
+				.join(', '),
+			160,
+		)}`;
+	if (kind === 'fcat') return `fcat: checked ${v.checked}${v.at ? ` at ${v.at}` : ''} (${clip(v.source, 40) || 'no source'})`;
+	if (kind === 'warn') {
+		const list = Object.entries(v.spots || {}).flatMap(([spot, ws]) => ws.map((w) => `${spot}: ${clip(w.en, 60)} (${w.level})`));
+		return `warn: checked ${v.checked}: ${list.length ? clip(list.join('; '), 200) : 'none in force'}`;
+	}
+	if (kind === 'ntc')
+		return `${rid}: ${v.date} ${clip(v.place, 40)} · ${v.kind}${v.owner ? '' : ' (unconfirmed)'} · ${clip(Array.isArray(v.text) ? v.text[1] : v.text)}`;
+	return `${rid}: ${clip(JSON.stringify(v))}`;
+}
+
 /** after this many runs in a row that couldn't send, the planner gets a push (one, until a send works again) */
 export const FAIL_ALERT = 2;
 
@@ -103,7 +132,7 @@ export const FAIL_ALERT = 2;
  * One run's live step, in place of a publish: work out what changed since the last send (`mem.sent`), seal it and send
  * it. A send that works remembers what it carried; one that fails leaves the memory as it was, so the next run sends
  * the same changes again, and the FAIL_ALERT-th failure in a row pushes one alert. A dry run seals (so a record too long
- * still shows) but sends nothing and remembers nothing. Returns { ok, n (records in this send), mem (to save) }.
+ * still shows) and lists each record it would send (recordLine), but sends nothing and remembers nothing. Returns { ok, n (records in this send), mem (to save) }.
  */
 export async function liveStep({ sync, records, mem = {}, dry = false, log = () => {}, alert = async () => {}, now = Date.now(), fetch: f = fetch }) {
 	const sent = mem.sent || {};
@@ -114,6 +143,7 @@ export async function liveStep({ sync, records, mem = {}, dry = false, log = () 
 	try {
 		const body = await liveBody(sync, list, { now });
 		if (dry) {
+			for (const [rid, v] of list) log(`    ${recordLine(rid, v)}`);
 			log('  dry run: sealed, not sent');
 			return { ok: true, n: list.length, mem };
 		}
