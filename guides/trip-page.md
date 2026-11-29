@@ -250,8 +250,10 @@ same; only the colours and the drawings change. Without one, the page is the sky
 ## Notices and warnings
 
 A trip on the autopilot ([the guide](autopilot.md)) updates itself while the group travels. What it learned shows where
-the group already looks, and nowhere else; with nothing to say, nothing is drawn. Offline, the page shows what it had
-when it was last published.
+the group already looks, and nowhere else; with nothing to say, nothing is drawn. With group sync (below) it arrives
+live: a fresher forecast, a warning or a notice shows within seconds of the autopilot's run, without an update to the
+page, and a short message pops up only for a new official warning, a stop of today's that's closed, or rain or snow
+newly on today's forecast. Offline, the page shows what it last had, its weather line saying when it was checked.
 
 - **A notice about a place:** a small round mark at the end of the row of the first stop at that place that day: a red alert
   for closed, a clock for that day's hours, an info mark for anything else ("Cash only: the card reader is down"), with
@@ -620,7 +622,9 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
 Off unless the planner sets it up for the trip (the `sync-setup` skill). With it:
 
 - **What's shared:** added stops, skipped stops, pushed-back times, flight changes, ticks in shared lists and the
-  places the group added to the wishlist reach every phone. The rest (the language, the theme, personal ticks, which split plan a device shows) stays on each
+  places the group added to the wishlist reach every phone. On a trip with a write token, the autopilot's forecast,
+  warnings and notices come the same way (the newer check wins over what the page was built with; they're nobody's
+  change, so they never show under "while you were away"); a trip with device approval gets them with each publish. The rest (the language, the theme, personal ticks, which split plan a device shows) stays on each
   device.
 - **Your name.** The first open asks for a name once, a moment after the page shows (Not now is fine); until then a bar
   under the header asks again, and Later hides it for a day. The add-stop sheet asks too. The keyboard's Done key saves

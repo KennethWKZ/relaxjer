@@ -6,8 +6,57 @@
    anything else is a line, softer while unconfirmed. JMA's warnings (window.WARNINGS) are a banner by today's weather,
    and the pages the group opens themselves (window.WX_LINKS) are links on the day's weather, a stop and a drive.
    Nothing here loads anything: offline the page says what it was built with, and a link waits for a network. */
-const NOTICES = (Array.isArray(window.NOTICES) ? window.NOTICES : []).filter(Notice.usable);
-const WARNINGS = window.WARNINGS && typeof window.WARNINGS === 'object' ? window.WARNINGS : null;
+// what the page was built with, and what the scheduled refresh sent since through group sync (26-sync.js keeps those
+// in store 'live'): the newer check wins, per record (Notice.withLive, ADR-20261129-live-trip-data)
+const BUILT_LIVE = {
+	forecast: window.FORECAST || null,
+	warnings: window.WARNINGS && typeof window.WARNINGS === 'object' ? window.WARNINGS : null,
+	notices: Array.isArray(window.NOTICES) ? window.NOTICES : [],
+};
+let LIVE_VIEW = Notice.withLive(BUILT_LIVE, store.get('live', {}) || {});
+let NOTICES = LIVE_VIEW.notices;
+let WARNINGS = LIVE_VIEW.warnings;
+// the closed days a notice put on a place (the build's, window.NOTICE_FOLDS, then the page's own): only these come off
+// again when the notice is cleared, never a day the data itself says the place is shut
+const foldKey = (p, d) => `${p}\u0000${d}`;
+let noticeFolds = new Set((Array.isArray(window.NOTICE_FOLDS) ? window.NOTICE_FOLDS : []).map(([p, d]) => foldKey(p, d)));
+function foldClosed(notices) {
+	const spots = (place) => [
+		...(EXTRA.food || []).filter((f) => f.name_trad === place),
+		...(GEO && GEO.places && GEO.places[place] ? [GEO.places[place]] : []),
+	];
+	const want = new Map(Notice.closedPairs(notices).map(([p, d]) => [foldKey(p, d), [p, d]]));
+	for (const k of noticeFolds) {
+		if (want.has(k)) continue;
+		const [p, d] = k.split('\u0000');
+		for (const o of spots(p)) o.closed_dates = (o.closed_dates || []).filter((x) => x !== d);
+	}
+	const now = new Set();
+	for (const [k, [p, d]] of want) {
+		if (noticeFolds.has(k)) {
+			now.add(k);
+			continue;
+		}
+		let added = false;
+		for (const o of spots(p))
+			if (!(o.closed_dates || []).includes(d)) {
+				o.closed_dates = [...(o.closed_dates || []), d].sort();
+				added = true;
+			}
+		if (added) now.add(k);
+	}
+	noticeFolds = now;
+}
+foldClosed(NOTICES);
+/** lay the live records over the built copy again, once group sync brought some: the forecast, the warnings, the
+ *  notices and the closed days they make; the caller redraws */
+function liveApply() {
+	LIVE_VIEW = Notice.withLive(BUILT_LIVE, store.get('live', {}) || {});
+	NOTICES = LIVE_VIEW.notices;
+	WARNINGS = LIVE_VIEW.warnings;
+	FC = LIVE_VIEW.forecast;
+	foldClosed(NOTICES);
+}
 const WX_LINKS = window.WX_LINKS && typeof window.WX_LINKS === 'object' ? window.WX_LINKS : {};
 
 /** the notices for a place (a PLACES key, or a food option's name_trad) on a date, or on every date with none */
@@ -138,7 +187,7 @@ function wxExtrasHTML(f, cls) {
 /* ── how old the forecast is ── */
 /** when the forecast was checked, on the trip's clock ({ date, mins }): its `at` time, else only its `checked` date */
 function fcChecked() {
-	const fc = window.FORECAST;
+	const fc = FC;
 	if (!fc) return null;
 	const t = fc.at ? new Date(fc.at) : null;
 	if (t && !Number.isNaN(+t)) return Time.nowIn(TZ, t);

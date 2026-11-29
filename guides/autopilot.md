@@ -2,8 +2,10 @@
 
 While the trip runs, nobody has time to approve a publish. The autopilot keeps the page current on its own, from a
 laptop left at home: Japan's weather from tenki.jp, official warnings, whether an attraction runs today, and closures
-an agent finds on the places' own pages. It publishes only when something worth an Update changed, proves the live
-copy, and puts the previous copy back if that proof fails. You hear from it only when something went wrong.
+an agent finds on the places' own pages. On a trip with group sync (a write token), what changed reaches the phones as
+live updates within seconds and the page is never republished. Without it, or with device approval, it publishes only
+when something worth an Update changed, proves the live copy, and puts the previous copy back if that proof fails. You
+hear from it only when something went wrong.
 
 Why it works this way: [ADR-20261129-autopilot](../memory-bank/standards/decisions/ADR-20261129-autopilot.md).
 
@@ -40,9 +42,11 @@ warnings banner by today's weather, Full forecast and Road conditions) is in
 3. **The agent's sign-in:** run `claude setup-token` in a terminal and store the token it prints in the Keychain:
    `security add-generic-password -s relaxjer-autopilot-claude -a <slug> -w` (it asks for the token, so it never lands
    in your shell history). Without it, the agent uses your normal login, which can expire mid-trip.
-4. **The publish key without a dialog:** an unattended publish can't answer the Keychain's dialog, so the
-   `relaxjer-publish` item must trust `security` (`-T /usr/bin/security`, as in the `publish-htmlapp` skill). Any
-   program on this laptop can then read it, so the laptop stays at home, locked, with FileVault on.
+4. **The publish key without a dialog (only without group sync):** a trip with group sync and a write token never
+   publishes on its own, so skip this step and the key keeps its dialog. Otherwise an unattended publish can't answer
+   the Keychain's dialog, so the `relaxjer-publish` item must trust `security` (`-T /usr/bin/security`, as in the
+   `publish-htmlapp` skill). Any program on this laptop can then read it, so the laptop stays at home, locked, with
+   FileVault on.
 5. **Chrome, signed in:** start `ccs claude --browser` in a terminal. It opens the managed Chrome; sign in to tenki.jp and
    any other site the agent should read as you. Leave Chrome open for the whole trip (the job restarts it if it closes).
 6. **The laptop:** plugged in, set never to sleep, stay logged in (no logout or restart during the trip). Check that the
@@ -56,14 +60,15 @@ warnings banner by today's weather, Full forecast and Road conditions) is in
 
 ## When a push comes
 
-| Push says                     | What happened                                                         | What to do                                                                                                 |
-| ----------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| the trip failed its contract  | the data no longer passes its checks; nothing was published           | in Heeler: "autopilot: the contract failed, read trips/<slug>/.autopilot/logs and fix it"                  |
-| the build failed              | the page didn't build; nothing was published                          | the same, with "the build failed"                                                                          |
-| publish failed                | the host or the network refused; the live page is unchanged           | usually passes on the next run; if it repeats, ask an agent in Heeler                                      |
-| publish failed its live check | the new page didn't prove itself, and the previous one was put back   | ask an agent in Heeler to read the log; it fixes and republishes through `pnpm publish:trip` with your yes |
-| agent broke its limits        | the agent changed a file it may not touch; it was put back            | nothing urgent; ask an agent to read the log when you have a minute                                        |
-| no successful morning run yet | the 05:30 run didn't finish by 08:00 (laptop asleep, offline, Chrome) | in Heeler: "autopilot: why did this morning's run fail?"                                                   |
+| Push says                     | What happened                                                                                | What to do                                                                                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the trip failed its contract  | the data no longer passes its checks; nothing was published                                  | in Heeler: "autopilot: the contract failed, read trips/<slug>/.autopilot/logs and fix it"                                                                                    |
+| the build failed              | the page didn't build; nothing was published                                                 | the same, with "the build failed"                                                                                                                                            |
+| live updates failed           | two runs in a row couldn't reach the group sync database; the phones show what they last got | usually the network or Firebase; it retries every run. If it repeats, in Heeler: "autopilot: live updates fail, read the logs" (`pnpm sync live` shows what the phones have) |
+| publish failed                | the host or the network refused; the live page is unchanged                                  | usually passes on the next run; if it repeats, ask an agent in Heeler                                                                                                        |
+| publish failed its live check | the new page didn't prove itself, and the previous one was put back                          | ask an agent in Heeler to read the log; it fixes and republishes through `pnpm publish:trip` with your yes                                                                   |
+| agent broke its limits        | the agent changed a file it may not touch; it was put back                                   | nothing urgent; ask an agent to read the log when you have a minute                                                                                                          |
+| no successful morning run yet | the 05:30 run didn't finish by 08:00 (laptop asleep, offline, Chrome)                        | in Heeler: "autopilot: why did this morning's run fail?"                                                                                                                     |
 
 ## Stop it, or after the trip
 

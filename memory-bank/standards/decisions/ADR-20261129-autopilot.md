@@ -3,7 +3,7 @@ id: ADR-20261129-autopilot
 date: 2026-11-29
 title: 'A Live Trip Refreshes and Republishes Itself on a Schedule, with an Agent for Judgement and a Script for the Publish'
 domain: hosting
-status: accepted
+status: amended
 decision: 'During a trip, launchd runs scripts/autopilot: an agent writes only notices.json, then the script checks, publishes and rolls back unattended.'
 tags: [tooling, trip-data, engine]
 ---
@@ -128,3 +128,10 @@ session still asks the planner before it publishes.
 
 You're touching `scripts/autopilot/`, `guard-publish.mjs`, `notices.json` or how the page shows notices and warnings,
 or setting up a trip to run on its own.
+
+## Amendment 2026-11-29
+
+On a trip with group sync the autopilot no longer publishes: it sends the forecast, warnings and notices as sync
+records, and the publish, its proof, the rollback, the thresholds as a reason to publish and the dialog-free publish key
+apply only to a trip without sync ([ADR-20261129-live-trip-data](ADR-20261129-live-trip-data.md)). Everything else here
+stands: the schedule, the agent and its limits, the snapshot and restore, the alerts and the guard.

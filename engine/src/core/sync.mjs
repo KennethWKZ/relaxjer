@@ -166,6 +166,8 @@ export function cleanRecord(rid, v) {
 	if (kind === 'block') return DEV.test(id) && v === true ? true : undefined;
 	if (kind === 'kit') return DEV.test(id) && typeof v === 'string' && KIT.test(v) ? v : undefined;
 	if (kind === 'wish') return cleanWish(id, v);
+	// what the scheduled refresh sent (ADR-20261129-live-trip-data): the forecast, its check, the warnings, the notices
+	if (LIVE_KINDS.includes(kind)) return cleanLive(rid, v);
 	return undefined;
 }
 
@@ -186,6 +188,9 @@ export function applyRecords(state, recs, shared) {
 		blocks: { ...(state.blocks || {}) },
 		kits: { ...(state.kits || {}) },
 		gwish: [...(Array.isArray(state.gwish) ? state.gwish : [])],
+		// the scheduled refresh's records, by record id; a cleared notice stays as null, so it keeps hiding the copy the
+		// page was built with. Never sent back: recordsOf leaves them out (ADR-20261129-live-trip-data)
+		live: { ...(state.live && typeof state.live === 'object' ? state.live : {}) },
 	};
 	for (const [rid, v] of recs) {
 		const [kind, ...rest] = String(rid).split(':');
@@ -207,6 +212,8 @@ export function applyRecords(state, recs, shared) {
 		} else if (kind === 'wish') {
 			next.gwish = next.gwish.filter((w) => w && w.id !== id);
 			if (v) next.gwish.push(v);
+		} else if (LIVE_KINDS.includes(kind)) {
+			next.live[rid] = v ?? null;
 		} else if (kind === 'who' || kind === 'role' || kind === 'block' || kind === 'kit') {
 			const box = { who: next.people, role: next.roles, block: next.blocks, kit: next.kits }[kind];
 			if (v) box[id] = v;
@@ -471,6 +478,131 @@ export const recordKey = async (syncKey) => {
 		'decrypt',
 	]);
 };
+/**
+ * A record as it travels, the one implementation the page and the autopilot's writer share (ADR-20261129-live-trip-data):
+ * two keys from the trip's sync key (one seals, one names), a record's name the first 22 characters of the HMAC of its
+ * id, and its value sealed with the trip and that name bound in, so a record copied under another name doesn't open.
+ */
+export const recordKeys = async (syncKey) => {
+	const raw = await crypto.subtle.importKey('raw', unb64u(syncKey), 'HKDF', false, ['deriveKey']);
+	const info = (s) => new TextEncoder().encode(s);
+	const derive = (s, alg, use) =>
+		crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: info(s) }, raw, alg, false, use);
+	return {
+		enc: await derive('relaxjer sync record', { name: 'AES-GCM', length: 256 }, ['encrypt', 'decrypt']),
+		mac: await derive('relaxjer sync name', { name: 'HMAC', hash: 'SHA-256', length: 256 }, ['sign']),
+	};
+};
+/** a record's name in the database: no one reading the database learns its kind or id */
+export const recordHid = async (mac, rid) =>
+	b64u(new Uint8Array(await crypto.subtle.sign('HMAC', mac, new TextEncoder().encode(String(rid))))).slice(0, 22);
+const recordAad = (trip, hid) => new TextEncoder().encode(`${trip}/${hid}`);
+/** a record's payload ({ r: id, v: value, n: who sent it }) sealed: "iv.ciphertext", base64url */
+export const sealRecord = async (enc, trip, hid, payload) => {
+	const iv = crypto.getRandomValues(new Uint8Array(12));
+	const ct = await crypto.subtle.encrypt(
+		{ name: 'AES-GCM', iv, additionalData: recordAad(trip, hid) },
+		enc,
+		new TextEncoder().encode(JSON.stringify(payload)),
+	);
+	return `${b64u(iv)}.${b64u(new Uint8Array(ct))}`;
+};
+/**
+ * A record as the database holds it ({ c, u, d }) opened: [record id, { v, u, d, n }], or null when it isn't this
+ * trip's, is damaged, carries another record's name, or its value doesn't fit `clean` (cleanRecord by default)
+ */
+export const openRecord = async (keys, trip, hid, rec, clean = cleanRecord) => {
+	try {
+		if (!rec || typeof rec.c !== 'string' || typeof rec.u !== 'number' || typeof rec.d !== 'string') return null;
+		const [iv, ct] = rec.c.split('.');
+		const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(iv), additionalData: recordAad(trip, hid) }, keys.enc, unb64u(ct));
+		const p = JSON.parse(new TextDecoder().decode(pt));
+		if (!p || typeof p.r !== 'string' || (await recordHid(keys.mac, p.r)) !== hid) return null;
+		const v = clean(p.r, p.v);
+		return v === undefined ? null : [p.r, { v, u: rec.u, d: rec.d, n: text(p.n, 24) }];
+	} catch {
+		return null;
+	}
+};
+
+/** the record kinds the autopilot sends during a trip (ADR-20261129-live-trip-data) */
+export const LIVE_KINDS = ['fc', 'fcat', 'warn', 'ntc'];
+const SPOT = /^[\w-]{1,40}$/;
+const NTC_KINDS = ['closed', 'hours', 'notice'];
+const LEVELS = ['advisory', 'warning', 'emergency'];
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/;
+const pairOf = (v, n) =>
+	Array.isArray(v) && v.length === 2 && v.every((s) => typeof s === 'string' && s.trim()) ? [text(v[0], n), text(v[1], n)] : null;
+const objOf = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+/** one spot's forecast for a day: the numbers the weather line reads, nothing else */
+function cleanFcDay(v) {
+	if (!objOf(v)) return null;
+	const out = {};
+	for (const k of ['tmin', 'tmax', 'rain', 'mm', 'code', 'snow', 'wind']) if (num(v[k]) != null && Math.abs(v[k]) <= 9999) out[k] = v[k];
+	if (num(out.tmin) == null || num(out.tmax) == null) return null;
+	if (typeof v.src === 'string' && /^[\w.-]{1,20}$/.test(v.src)) out.src = v.src;
+	return out;
+}
+/**
+ * A live record's value in the shape the page keeps, or undefined when it doesn't fit (it's then ignored), null when
+ * it's cleared:
+ *  - fc:<date>: { <forecast spot>: { tmin, tmax, rain, mm, code, snow, wind, src } } for that day;
+ *  - fcat: { checked: date, at: ISO time or null, source };
+ *  - warn: { checked: ISO time, reported: ISO time or null, spots: { <spot>: [{ code, zh, ja, en, level }] } };
+ *  - ntc:<id>: a notice as notices.json holds it (kind, date, place, text [zh, en], hours, source, owner, checked, by).
+ */
+export function cleanLive(rid, v) {
+	if (v === null) return null;
+	const [kind, ...rest] = String(rid).split(':');
+	const id = rest.join(':');
+	if (kind === 'fc') {
+		if (!DATE.test(id) || !objOf(v)) return undefined;
+		const out = {};
+		for (const [spot, f] of Object.entries(v).slice(0, 12)) {
+			const day = SPOT.test(spot) && cleanFcDay(f);
+			if (day) out[spot] = day;
+		}
+		return Object.keys(out).length ? out : undefined;
+	}
+	if (kind === 'fcat') {
+		if (id || !objOf(v) || !DATE.test(v.checked || '')) return undefined;
+		return { checked: v.checked, at: ISO.test(v.at || '') ? v.at : null, source: text(v.source, 40) };
+	}
+	if (kind === 'warn') {
+		if (id || !objOf(v) || !ISO.test(v.checked || '')) return undefined;
+		const spots = {};
+		for (const [spot, list] of Object.entries(objOf(v.spots) || {}).slice(0, 12)) {
+			if (!SPOT.test(spot) || !Array.isArray(list)) continue;
+			spots[spot] = list
+				.filter((w) => objOf(w) && LEVELS.includes(w.level) && /^[\w-]{1,8}$/.test(String(w.code || '')))
+				.slice(0, 12)
+				.map((w) => ({ code: String(w.code), zh: text(w.zh, 40), ja: text(w.ja, 40), en: text(w.en, 60), level: w.level }));
+		}
+		return { checked: v.checked, reported: ISO.test(v.reported || '') ? v.reported : null, spots };
+	}
+	if (kind === 'ntc') {
+		const n = objOf(v);
+		if (!n || !/^\S{1,160}$/u.test(id) || !NTC_KINDS.includes(n.kind) || !DATE.test(n.date || '') || typeof n.place !== 'string' || !n.place)
+			return undefined;
+		const words = pairOf(n.text, 300);
+		if (!words || !/^https?:\/\/[^\s"'<>]+$/i.test(n.source || '') || !DATE.test(n.checked || '')) return undefined;
+		const hours = pairOf(n.hours, 60);
+		return {
+			id,
+			kind: n.kind,
+			date: n.date,
+			place: text(n.place, 120),
+			text: words,
+			...(hours ? { hours } : {}),
+			source: text(n.source, 300),
+			owner: n.owner === true,
+			checked: n.checked,
+			...(typeof n.by === 'string' && /^[\w-]{1,20}$/.test(n.by) ? { by: n.by } : {}),
+		};
+	}
+	return undefined;
+}
+
 // a name is bound to its trip and device, so a sealed name copied to another entry doesn't open
 const nameAad = (trip, uid) => new TextEncoder().encode(`${trip}/dev/${uid}`);
 /** a device's name sealed for its entry: "iv.ciphertext", base64url */

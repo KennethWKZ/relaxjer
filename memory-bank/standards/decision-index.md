@@ -1,5 +1,5 @@
 ---
-total_decisions: 53
+total_decisions: 54
 last_updated: 2026-11-29
 ---
 
@@ -54,13 +54,14 @@ A trip's data and the pipeline that refreshes it: the fields, the contract and t
 
 Group sync: the shared database, who may change what, and the roles of each phone. No pattern file: the rules live in these ADRs.
 
-| ADR                                                                     | Date       | Status   | Rule                                                                                                                                         |
-| ----------------------------------------------------------------------- | ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ADR-20261001-group-sync](decisions/ADR-20261001-group-sync.md)         | 2026-10-01 | amended  | Group sync runs on each planner's own Firebase Realtime Database, one per planner, in the trip's region, with no shared server of ours.      |
-| [ADR-20261002-sync-planners](decisions/ADR-20261002-sync-planners.md)   | 2026-10-02 | amended  | A role belongs to a phone, not a name: planner changes are per device, and the undo toast and busy-day caution ship on every page.           |
-| [ADR-20261127-sync-approval](decisions/ADR-20261127-sync-approval.md)   | 2026-11-27 | accepted | The page stays on ht-ml.app; a device reads or writes group sync only after a planner approves it, enforced by anonymous Auth and the rules. |
-| [ADR-20261127-while-away](decisions/ADR-20261127-while-away.md)         | 2026-11-27 | accepted | Changes read on opening the page or coming back to it go into a card on Today, kept on the phone until Got it; no push and no new service.   |
-| [ADR-20261128-group-wishlist](decisions/ADR-20261128-group-wishlist.md) | 2026-11-28 | amended  | Anyone adds a place to the wishlist (from a ＋ or by name); the phone that added it or a planner takes it off, with Undo and Put back.       |
+| ADR                                                                     | Date       | Status   | Rule                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-20261001-group-sync](decisions/ADR-20261001-group-sync.md)         | 2026-10-01 | amended  | Group sync runs on each planner's own Firebase Realtime Database, one per planner, in the trip's region, with no shared server of ours.              |
+| [ADR-20261002-sync-planners](decisions/ADR-20261002-sync-planners.md)   | 2026-10-02 | amended  | A role belongs to a phone, not a name: planner changes are per device, and the undo toast and busy-day caution ship on every page.                   |
+| [ADR-20261127-sync-approval](decisions/ADR-20261127-sync-approval.md)   | 2026-11-27 | accepted | The page stays on ht-ml.app; a device reads or writes group sync only after a planner approves it, enforced by anonymous Auth and the rules.         |
+| [ADR-20261127-while-away](decisions/ADR-20261127-while-away.md)         | 2026-11-27 | accepted | Changes read on opening the page or coming back to it go into a card on Today, kept on the phone until Got it; no push and no new service.           |
+| [ADR-20261128-group-wishlist](decisions/ADR-20261128-group-wishlist.md) | 2026-11-28 | amended  | Anyone adds a place to the wishlist (from a ＋ or by name); the phone that added it or a planner takes it off, with Undo and Put back.               |
+| [ADR-20261129-live-trip-data](decisions/ADR-20261129-live-trip-data.md) | 2026-11-29 | amended  | On a trip with group sync, the autopilot sends the forecast, warnings and notices as sync records and never republishes; the plan stays in the HTML. |
 
 ## hosting
 
@@ -72,7 +73,7 @@ Where the page and the demos are published, the keys they need, and the page sec
 | [ADR-20261001-page-csp](decisions/ADR-20261001-page-csp.md)                                       | 2026-10-01 | accepted | The build writes a strict Content-Security-Policy into each page: hashed inline scripts, no unsafe-inline, and connect-src limited to known hosts. |
 | [ADR-20261002-live-demo-on-pages](decisions/ADR-20261002-live-demo-on-pages.md)                   | 2026-10-02 | amended  | GitHub Pages publishes site/ and the synthetic demo's single file only, never a real trip, a key or a sync setting.                                |
 | [ADR-20261117-second-demo-and-site-worlds](decisions/ADR-20261117-second-demo-and-site-worlds.md) | 2026-11-17 | accepted | A second synthetic demo, examples/demo-sapporo, is built from public landmarks and invented details only, with no Google content.                  |
-| [ADR-20261129-autopilot](decisions/ADR-20261129-autopilot.md)                                     | 2026-11-29 | accepted | During a trip, launchd runs scripts/autopilot: an agent writes only notices.json, then the script checks, publishes and rolls back unattended.     |
+| [ADR-20261129-autopilot](decisions/ADR-20261129-autopilot.md)                                     | 2026-11-29 | amended  | During a trip, launchd runs scripts/autopilot: an agent writes only notices.json, then the script checks, publishes and rolls back unattended.     |
 
 ## design
 

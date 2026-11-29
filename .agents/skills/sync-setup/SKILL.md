@@ -41,6 +41,7 @@ pnpm build --trip trips/<slug> --keys ~/.config/relaxjer/google.json --sync ~/.c
 pnpm sync approve --trip trips/<slug>                     # the join requests waiting: name, kind, join code
 pnpm sync approve --trip trips/<slug> --code <join code> [--planner]   # let that device in (recovery)
 pnpm sync status --trip trips/<slug>                      # set up? which database? (never prints a key)
+pnpm sync live --trip trips/<slug>                        # what the phones show from the autopilot: forecast check, warnings, notices (a token trip)
 pnpm sync end --trip trips/<slug>                         # after the trip: its records and gate are deleted
 ```
 

@@ -46,46 +46,17 @@ function groupSync() {
 	})();
 	const save = () => store.set('sync', meta);
 
-	// two keys from the trip's one: one encrypts records, one names them
-	const keysP = (async () => {
-		const raw = await crypto.subtle.importKey('raw', fromB64u(SYNC.key), 'HKDF', false, ['deriveKey']);
-		const derive = (info, alg, use) =>
-			crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: utf8(info) }, raw, alg, false, use);
-		return {
-			enc: await derive('relaxjer sync record', { name: 'AES-GCM', length: 256 }, ['encrypt', 'decrypt']),
-			mac: await derive('relaxjer sync name', { name: 'HMAC', hash: 'SHA-256', length: 256 }, ['sign']),
-		};
-	})();
+	// two keys from the trip's one: one encrypts records, one names them (Sync.recordKeys: the same code the autopilot's
+	// writer seals with, ADR-20261129-live-trip-data)
+	const keysP = Sync.recordKeys(SYNC.key);
 	const hids = new Map();
 	async function hidOf(rid) {
-		if (!hids.has(rid)) {
-			const { mac } = await keysP;
-			hids.set(rid, toB64u(new Uint8Array(await crypto.subtle.sign('HMAC', mac, utf8(rid)))).slice(0, 22));
-		}
+		if (!hids.has(rid)) hids.set(rid, await Sync.recordHid((await keysP).mac, rid));
 		return hids.get(rid);
 	}
 	// the record's name is bound in, so a record copied under another name doesn't open
-	const aad = (hid) => utf8(`${SYNC.trip}/${hid}`);
-	async function seal(hid, payload) {
-		const { enc } = await keysP;
-		const iv = crypto.getRandomValues(new Uint8Array(12));
-		const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aad(hid) }, enc, utf8(JSON.stringify(payload)));
-		return `${toB64u(iv)}.${toB64u(new Uint8Array(ct))}`;
-	}
-	async function decode(hid, rec) {
-		try {
-			if (!rec || typeof rec.c !== 'string' || typeof rec.u !== 'number' || typeof rec.d !== 'string') return null;
-			const [iv, ct] = rec.c.split('.');
-			const { enc } = await keysP;
-			const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64u(iv), additionalData: aad(hid) }, enc, fromB64u(ct));
-			const p = JSON.parse(new TextDecoder().decode(pt));
-			if (!p || typeof p.r !== 'string' || (await hidOf(p.r)) !== hid) return null;
-			const v = Sync.cleanRecord(p.r, p.v);
-			return v === undefined ? null : [p.r, { v, u: rec.u, d: rec.d, n: String(p.n || '').slice(0, 24) }];
-		} catch {
-			return null; // not this trip's, or damaged: ignored
-		}
-	}
+	const seal = async (hid, payload) => Sync.sealRecord((await keysP).enc, SYNC.trip, hid, payload);
+	const decode = async (hid, rec) => Sync.openRecord(await keysP, SYNC.trip, hid, rec); // not this trip's, or damaged: null
 
 	// the state as saved, and every change to it noted as records to send
 	const stateNow = () => ({
@@ -142,8 +113,12 @@ function groupSync() {
 
 	// what came from the group goes into the saved state in one go, quietly (it isn't sent back), then one redraw
 	function applyRemote(list) {
+		// the scheduled refresh's records (ADR-20261129-live-trip-data) aren't anyone's change: no "while you were away", and
+		// a message only for news (liveNews)
+		const isLive = (rid) => Sync.LIVE_KINDS.includes(String(rid).split(':')[0]);
+		const liveIn = list.some(([rid]) => isLive(rid));
 		// a phone telling its name or what kind of device it is isn't news worth a toast
-		const theirs = list.filter(([rid, , ver]) => ver.d !== meta.dev && !rid.startsWith('who:') && !rid.startsWith('kit:'));
+		const theirs = list.filter(([rid, , ver]) => ver.d !== meta.dev && !isLive(rid) && !rid.startsWith('who:') && !rid.startsWith('kit:'));
 		let note = theirs.length ? syncNote(theirs) : '';
 		let act;
 		// read on opening the page or coming back to it: news the reader wasn't there for, kept in a card on Today until they
@@ -183,6 +158,7 @@ function groupSync() {
 			store.set('blocks', next.blocks);
 			store.set('kits', next.kits);
 			store.set('gwish', next.gwish);
+			if (liveIn) store.set('live', next.live);
 			checks = next.checks;
 		} finally {
 			quiet = false;
@@ -191,11 +167,43 @@ function groupSync() {
 		for (const [rid, , ver] of list) meta.known[rid] = { u: ver.u, d: ver.d };
 		prev = recsNow();
 		save();
+		if (liveIn) {
+			const was = liveToday();
+			liveApply();
+			note = note || liveNews(was, liveToday());
+		}
 		whenSettled(() => mineRerender(note, act));
 		syncSheetRefresh();
 		if (wasBlocked && !blockedHere())
 			setTimeout(push, 0); // unblocked: what waited here goes now
 		else if (blockedHere()) status('blocked');
+	}
+	/** today's warnings, closures on today's plan and whether rain or snow is on today's forecast, to tell news apart */
+	function liveToday() {
+		const day = DAYS.find((d) => d.date === tpNow().date);
+		if (!day) return null;
+		const spot = FC_SPOT[day.id] || TRIP.forecastSpot;
+		const w = WARNINGS ? Notice.warningsFor(WARNINGS, spot, { day: day.date, now: tpNow(), checked: warnChecked() }) : null;
+		const places = new Set(day.schedule.map((it) => it.place).filter(Boolean));
+		const f = fcOf(day);
+		return {
+			warns: new Set(((w && w.list) || []).map((x) => x.code)),
+			warnNames: Object.fromEntries(((w && w.list) || []).map((x) => [x.code, Z(x.zh || x.en, x.en || x.zh)])),
+			shut: new Set(NOTICES.filter((n) => Notice.role(n) === 'closed' && n.date === day.date && places.has(n.place)).map((n) => n.place)),
+			wet: !!f && ((f.rain ?? 0) >= 50 || (f.snow ?? 0) >= Notice.SNOW_MIN),
+		};
+	}
+	/** the one line worth a message when live records arrive: a new warning, a stop of today's shut, or rain or snow
+	 *  newly on today's forecast; '' for anything else (it updates quietly) */
+	function liveNews(was, now) {
+		if (!now) return '';
+		const newWarn = [...now.warns].find((c) => !was || !was.warns.has(c));
+		if (newWarn) return Z(`气象警报：${now.warnNames[newWarn]}`, `Weather warning: ${now.warnNames[newWarn]}`);
+		const newShut = [...now.shut].find((p) => !was || !was.shut.has(p));
+		const name = PLACES[newShut] ? L(PLACES[newShut].name) : newShut;
+		if (newShut) return Z(`今天的一站停业：${name}`, `Closed today: ${name}`);
+		if (now.wet && was && !was.wet) return Z('今天的预报有雨或雪了', 'Rain or snow is on today’s forecast now');
+		return '';
 	}
 	async function takeIn(recs) {
 		let all = {};

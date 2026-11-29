@@ -25,6 +25,20 @@ export async function freshDatabase(request, testInfo) {
 	expect((await request.post(`/__rtdb-admin/key?${admin(testInfo)}`, { data: s.writeToken })).ok()).toBe(true);
 	return s;
 }
+/**
+ * what the scheduled refresh sends (ADR-20261129-live-trip-data): live records [[record id, value or null]] sealed by
+ * its own writer (scripts/autopilot/live.mjs) with the trip's token, into this test's space; each send a newer version
+ */
+let liveClock = Date.now();
+export async function sendLive(request, testInfo, list) {
+	const { liveBody } = await import('../../scripts/autopilot/live.mjs');
+	const s = syncConfig();
+	const body = await liveBody({ trip: s.trip, token: s.writeToken, key: s.syncKey }, list, {
+		now: (liveClock = Math.max(Date.now(), liveClock + 1)),
+	});
+	const r = await request.patch(`/__rtdb/trips/${s.trip}/r.json?print=silent&ns=${space(testInfo)}`, { data: JSON.stringify(body) });
+	expect(r.ok(), `the database took the records (${r.status()})`).toBe(true);
+}
 /** what `pnpm sync end` does: the token and every record go, open streams are cancelled */
 export const endSync = async (request, testInfo) => request.delete(`/__rtdb-admin/key?${admin(testInfo)}`);
 /** the records the database holds, as stored */
