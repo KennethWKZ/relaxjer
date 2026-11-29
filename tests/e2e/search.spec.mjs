@@ -46,6 +46,38 @@ test('the ✕ clears the words, the count and the highlights, and keeps the fiel
 	if (can) expect(await hits(page)).toBe(false);
 });
 
+// While results show, the page under them holds still (Kenneth, 2026-11-29): a wheel or a swipe over the results or the
+// page below them never scrolls the page; once Done closes them, the page scrolls again
+test('the page under the results holds still while they show, and scrolls again after Done', async ({ page, browserName, isMobile }) => {
+	await openTrip(page);
+	await page.locator('#searchBtn').click();
+	await page.locator('#q').fill('Day');
+	await expect(page.locator('#results')).toHaveAttribute('data-state', 'open');
+	const locked = () => page.evaluate(() => getComputedStyle(document.documentElement).overflowY);
+	expect(await locked(), 'the page is held while the results show').toBe('hidden');
+	// Playwright can't wheel in mobile WebKit: there the held page is checked above; elsewhere a real wheel proves it
+	const wheel = !(browserName === 'webkit' && isMobile);
+	const y0 = await page.evaluate(() => window.scrollY);
+	const vp = page.viewportSize();
+	if (wheel) {
+		const box = await page.locator('#results').boundingBox();
+		for (const y of [box.y + box.height / 2, Math.min(vp.height - 100, box.y + box.height + 40)]) {
+			await page.mouse.move(vp.width / 2, y);
+			await page.mouse.wheel(0, 600);
+		}
+		await page.waitForTimeout(300);
+		expect(await page.evaluate(() => window.scrollY), 'the page did not move').toBe(y0);
+	}
+	await page.locator('#searchClose').click();
+	await expect(page.locator('#search-row')).toBeHidden();
+	expect(await locked(), 'the page scrolls again after Done').not.toBe('hidden');
+	if (wheel) {
+		await page.mouse.move(vp.width / 2, vp.height / 2);
+		await page.mouse.wheel(0, 600);
+		await expect.poll(() => page.evaluate(() => window.scrollY), { message: 'the page scrolls again' }).toBeGreaterThan(y0);
+	}
+});
+
 /* One result a thing (Kenneth, step 4 batch 9): its name · where it is (a day's number and short name, else its view and
    sheet), then the sentence the words were found in, about 60 letters around them with the find marked; none when the
    words are its name. A thing found in several spots is one result. Two lines at most, the snippet one, a 44 px row */
