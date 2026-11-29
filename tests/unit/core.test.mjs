@@ -1304,8 +1304,9 @@ test('sky: a temperature below zero takes a real minus sign, and a range of nega
 	assert.equal(Sky.deg(0), '0');
 	assert.equal(Sky.deg(4), '4');
 	assert.equal(Sky.tempRange(3, 8), '3–8°', 'above zero, the tight en dash as before');
-	assert.equal(Sky.tempRange(-9, -4), '\u22129\u2009–\u2009\u22124°', 'never "-9--4°"');
-	assert.equal(Sky.tempRange(-3, 2), '\u22123\u2009–\u20092°');
+	assert.equal(Sky.tempRange(-9, -4), '\u22129°\u00a0to\u00a0\u22124°', 'never "-9--4°", nor a dash between two minus signs');
+	assert.equal(Sky.tempRange(-9, -4, '至'), '\u22129°\u00a0至\u00a0\u22124°', 'the word in the reader’s language');
+	assert.equal(Sky.tempRange(-3, 2), '\u22123°\u00a0to\u00a02°');
 	assert.equal(Sky.tempRange(-2, -2), '\u22122°', 'one number when both ends agree');
 	assert.doesNotMatch(Sky.tempRange(-9, -4), /--|-/, 'no hyphen-minus anywhere');
 });

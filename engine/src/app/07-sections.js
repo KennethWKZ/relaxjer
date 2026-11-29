@@ -802,7 +802,7 @@ function mineStopHTML(d, x, prevLL) {
 			? `<p class="stop-note">${icon(wk > 20 ? 'car' : 'walk')} ${esc(wk > 20 ? Z(`从上一站 ${distLabel(k)}：计程车约${Math.round(taxiMin(k))}分钟，或搭${METRO[0]}`, `${distLabel(k)} from the stop before: taxi ~${Math.round(taxiMin(k))} min, or the ${METRO[1]}`) : Z(`从上一站 ${distLabel(k)} · 走路约${wk}分钟`, `${distLabel(k)} from the stop before · ~${wk} min walk`))}</p>`
 			: '',
 		late ? '' : leave,
-		`<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}"><div class="ibtns">${acts}</div></div>`,
+		`<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}"><div class="ibtns">${ibtnTitles(acts)}</div></div>`,
 		nearDrinks(d, { place: x.id, t: x.t }),
 	].join('');
 	const sid = esc(x.id);
@@ -1474,7 +1474,7 @@ function wxLine(d, wear, wearPart, { link = '', warn = '' } = {}) {
 	if (f) {
 		const w = Sky.wordFor(f.code, d.date === now.date && Sky.isNight(now.mins));
 		parts.push(
-			`<span class="wx-now">${icon(w.icon)}<b>${esc(L(w.name))}</b></span><span>${Sky.tempRange(f.tmin, f.tmax)}</span>${f.rain != null ? `<span class="wx-note">${Z('降水', 'precip.')} ${f.rain}%</span>` : ''}${wxExtrasHTML(f, 'wx-x')}${wxAgeHTML()}`,
+			`<span class="wx-now">${icon(w.icon)}<b>${esc(L(w.name))}</b></span><span>${Sky.tempRange(f.tmin, f.tmax, Z('至', 'to'))}</span>${f.rain != null ? `<span class="wx-note">${Z('降水', 'precip.')} ${f.rain}%</span>` : ''}${wxExtrasHTML(f, 'wx-x')}${wxAgeHTML()}`,
 		);
 	}
 	// the day's own forecast page (a day's view only), one tap out (06-notices.js)
@@ -1554,7 +1554,7 @@ function dayFacts(d, sky) {
 	const f = !sky && fcOf(d);
 	if (f)
 		out.push(
-			`<span class="lf">${icon(fcIcon(f.code))}<span>${Sky.tempRange(f.tmin, f.tmax)}</span></span>${wxExtrasHTML(f, 'lf')}${wxAgeHTML('lf')}`,
+			`<span class="lf">${icon(fcIcon(f.code))}<span>${Sky.tempRange(f.tmin, f.tmax, Z('至', 'to'))}</span></span>${wxExtrasHTML(f, 'lf')}${wxAgeHTML('lf')}`,
 		);
 	const rain = d.blocks.find((x) => x.type === 'rain');
 	if (rain) out.push(`<span class="lf">${icon('umbrella')}<span>${esc(L(rain.tile || ['有雨天方案', 'Rain plan']))}</span></span>`);
@@ -1648,7 +1648,7 @@ function secDay(d, today) {
 			it.detail ? `<p class="stop-note stop-detail">${fmt(it.detail)}</p>` : '',
 			splitBack(d, it),
 			acts
-				? `<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}">${acts.replace(/<div class="ibtns" style="--cols:\d+">/, '<div class="ibtns">')}</div>`
+				? `<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}">${ibtnTitles(acts.replace(/<div class="ibtns" style="--cols:\d+">/, '<div class="ibtns">'))}</div>`
 				: '',
 			nearOpts(d, it, sid),
 			driveStopsFold(d, sid, drives.get(i)),
@@ -1661,8 +1661,8 @@ function secDay(d, today) {
 			: it.todo && it.note
 				? `<span class="stop-2 stop-do">${icon('flag')}<span>${fmt(it.note)}</span></span>`
 				: '';
-		const ntLine = ntLines.length ? `<span class="stop-2 stop-ntc">${ntcLine(ntLines[0], { more: ntLines.length - 1 })}</span>` : '';
-		const name = `<span class="stop-name"${alt(other(it.what))}>${fmt(it.what)}<span class="flag-slot"></span></span>${line2}${ntLine}`;
+		const ntBadge = ntLines.length ? ntcBadge(ntLines[0], { more: ntLines.length - 1 }) : '';
+		const name = `<span class="stop-name"${alt(other(it.what))}>${fmt(it.what)}${ntBadge}<span class="flag-slot"></span></span>${line2}`;
 		const head = inner
 			? `<details class="stop-x" data-stop="${sid}"${stopIsOpen(sid) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>`
 			: `<div class="stop-sum">${name}</div>`;
@@ -1671,7 +1671,7 @@ function secDay(d, today) {
         ${head}
         ${it._clash ? `<p class="warn stop-clash">${icon('alert')}<span>${esc(Z(`推迟后会撞到 ${L(it._clash.t)}「${stopName(it._clash)}」：这一项缩短或跳过`, `Now runs into the fixed ${L(it._clash.t)} ${stopName(it._clash)}: shorten or skip this`))}</span>${canSkip(d, it) ? `<button type="button" class="mlink" data-skip="${d.id}|${i}">${icon('skip')}<span>${Z('跳过', 'Skip')}</span></button>` : ''}</p>` : ''}
         ${skipShutHTML(d, it, i, isToday)}
-        ${it.place ? `<div class="stop-drv"><button type="button" class="mlink" data-driver="${it.place}">${icon('car')}${Z('给司机看', 'Show driver')}</button></div>` : ''}
+        ${it.place ? `<div class="stop-drv"><button type="button" class="mlink" data-driver="${it.place}" title="${Z('给司机看', 'Show driver')}">${icon('show')}<span class="dlbl">${Z('给司机看', 'Show driver')}</span></button></div>` : ''}
         ${moreSheet}</div></li>`;
 	});
 	if (d.split) {

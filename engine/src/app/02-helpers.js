@@ -289,7 +289,10 @@ function placeLinks(pid, opts = {}) {
 	];
 	const s = siteFor(pid);
 	if (s && !opts.noSite) out.push(extI(s, Z('官网', 'Website'), 'ext'));
-	if (!opts.noDriver) out.push(`<button type="button" class="mlink" data-driver="${pid}">${icon('car')}${Z('给司机看', 'Show driver')}</button>`);
+	if (!opts.noDriver)
+		out.push(
+			`<button type="button" class="mlink" data-driver="${pid}" title="${Z('给司机看', 'Show driver')}">${icon('show')}<span class="dlbl">${Z('给司机看', 'Show driver')}</span></button>`,
+		);
 	return out.join('');
 }
 /** what a stop's sheet adds to the opened stop's buttons (Map, Directions and Show driver are there already): Google's
@@ -302,10 +305,16 @@ function placeExtras(pid) {
 		'',
 	);
 }
-/* labelled icon buttons (ADR-20261128-progressive-disclosure): a place's few actions on the way, each an icon over its
-   word at the Label size, 56 px tall: map, directions, show the driver, call, copy the local name, website. On the hotel
-   card and an opened stop; the words stay at every width (seniors read them; affordances rule 9) */
+/* icon buttons (ADR-20261128-progressive-disclosure, amended 2026-11-29): a place's few actions on the way, each a
+   48 px square with its icon, its word kept for a screen reader and a mouse's hover: map, directions, show the driver,
+   call, copy the local name, website. On the hotel card and an opened stop (affordances rule 9) */
 const ibtn = (ic, label) => `${icon(ic)}<span class="ibtn-l">${esc(label)}</span>`;
+/** icon-only buttons (style.css .ibtn-l) still say their name on a mouse's hover: each `.ibtn` gets its label as `title` */
+const ibtnTitles = (html) =>
+	html.replace(
+		/<(a|button)([^>]*\bclass="ibtn[^"]*"[^>]*)>((?:(?!<\/\1>)[\s\S])*?<span class="ibtn-l">([^<]*)<\/span>)/g,
+		(m, tag, attrs, body, label) => (/\btitle=/.test(attrs) ? m : `<${tag}${attrs} title="${label}">${body}`),
+	);
 /** how many columns n labelled icon buttons take so none is alone on its last row (audit batch 8): up to four in one row,
  *  five and six as rows of three, seven and eight as rows of four */
 const actCols = (n) => (n <= 4 ? n : n === 5 || n === 6 || n === 9 ? 3 : 4);
@@ -319,7 +328,7 @@ function placeActs(pid, opts = {}) {
 	const out = [
 		a(gmSearch(p.maps), 'pin', Z('地图', 'Map')),
 		a(gmDir(p.maps, opts.mode || 'transit'), 'route', Z('路线', 'Directions')),
-		opts.noDriver ? '' : b(`data-driver="${pid}"`, 'car', Z('给司机看', 'Show driver')),
+		opts.noDriver ? '' : b(`data-driver="${pid}"`, 'show', Z('给司机看', 'Show driver')),
 		p.tel ? `<a class="ibtn" href="tel:${esc(String(p.tel).replace(/[^\d+]/g, ''))}">${ibtn('phone', Z('打电话', 'Call'))}</a>` : '',
 		lg && p.trad && opts.copyName
 			? b(
@@ -332,7 +341,7 @@ function placeActs(pid, opts = {}) {
 	const s = siteFor(pid);
 	if (s && !opts.noSite) out.push(a(s, 'ext', Z('官网', 'Website')));
 	const n = out.filter(Boolean).length;
-	return `<div class="ibtns" style="--cols:${actCols(n)}">${out.join('')}</div>`;
+	return `<div class="ibtns" style="--cols:${actCols(n)}">${ibtnTitles(out.join(''))}</div>`;
 }
 /* the native layer: the destination's own words (Japanese in Japan) beside the page's two languages, one tap to copy
    them, so the group can match a sign, a menu or a map search to what the page says. On only when the pack names the

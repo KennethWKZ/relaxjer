@@ -3,7 +3,7 @@ id: ADR-20261129-notices-on-the-page
 date: 2026-11-29
 title: "The Page Shows What Changed Since the Plan Was Written: a Line on the Place, Today's Warnings by the Weather"
 domain: design
-status: accepted
+status: amended
 decision: "A notice is a short line on the first stop at its place that day; warnings show by today's weather only, under a day old; unconfirmed reads softer."
 tags: [engine, trip-data]
 ---
@@ -100,3 +100,14 @@ first trip that runs the autopilot (2026-11-29).
 You're changing how a notice, a warning, the forecast's snow and wind or the autopilot's links show on the page
 (`engine/src/app/06-notices.js`, `engine/src/core/notice.mjs`), or adding a country whose weather service issues
 warnings.
+
+## Amendment 2026-11-29
+
+On a phone the line under a stop's name was cut to "Unconfirmed Posts online say the summit lif…", which said neither
+what kind of notice it was nor all of it. Kenneth's call: a stop's row now carries the notice as one round mark after
+the stop's name, as an app badges a row: a red alert for closed, a clock for that day's hours, an info mark for anything
+else, a grey mark in a dashed ring when the place didn't confirm it, and "+1" for more (`ntcBadge`,
+`engine/src/app/06-notices.js`). Its words are the mark's screen-reader name and hover title, and the opened stop shows
+the whole notice as before. The line stays under a meal's chips, where it names the option it is about. The same day
+the warnings banner stopped repeating itself when opened: its summary then only counts what's in force ("2 in force
+now"), and the body names each one with its issuer and check time.

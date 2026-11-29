@@ -58,13 +58,14 @@ export function wordFor(code, night = false) {
 /** after dark at the destination: from 18:00 to 06:00 (minutes after midnight) */
 /**
  * A temperature as the page prints it: a real minus sign (−, not the hyphen) below zero, so "-9" never reads as a dash.
- * A range of two numbers keeps the tight en dash ("3–8°"), but once either end is below zero the dash gets thin spaces
- * ("−9 – −4°"), where "-9--4°" ran the signs together.
+ * A range of two numbers keeps the tight en dash ("3–8°"), but once either end is below zero each end gets its degree
+ * sign and a word between them ("−9° to −4°", `to` in the reader's language, with no-break spaces so it never wraps): a dash between two minus signs read as
+ * one more minus on a phone ("−9 – −4°" looked like "−9−−4°").
  */
 export const deg = (n) => (Number(n) < 0 ? `\u2212${Math.abs(Number(n))}` : String(n));
-export function tempRange(lo, hi) {
+export function tempRange(lo, hi, to = 'to') {
 	if (lo === hi) return `${deg(lo)}°`;
-	return Number(lo) < 0 || Number(hi) < 0 ? `${deg(lo)}\u2009–\u2009${deg(hi)}°` : `${lo}–${hi}°`;
+	return Number(lo) < 0 || Number(hi) < 0 ? `${deg(lo)}°\u00a0${to}\u00a0${deg(hi)}°` : `${lo}–${hi}°`;
 }
 
 export const isNight = (mins) => mins >= 18 * 60 || mins < 6 * 60;

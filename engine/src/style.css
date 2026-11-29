@@ -8463,9 +8463,6 @@ details.stop-x[open] > summary > .chev {
 .stop-acts > .ibtns {
 	display: contents;
 }
-.stop-acts .ibtn {
-	min-width: 4rem;
-}
 
 .stop-b > .warn {
 	margin: -4px 0 10px;
@@ -8609,11 +8606,45 @@ details.skip-x[open] > .skip-sum > .chev {
    note) and its whole card once the
    stop or the option opens. The owner's word reads firm (the warn ink, a solid edge); a report nobody confirmed reads
    softer (quieter ink, a dashed edge) and says "Unconfirmed" in words. A closed day keeps the shut state's red. */
-.stop-2.stop-ntc {
-	flex-wrap: nowrap;
+/* on a stop's row a notice is one round mark after the stop's name (ntcBadge): the warn ink on its tint with a solid
+   ring, the bad ink for a closed day, Ink 3 in a dashed ring for a report nobody confirmed. 24 px, inline with the name,
+   so it costs the row no line; the row's own 48 px target opens the whole notice */
+.ntc-b {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	height: 24px;
+	min-width: 24px;
+	margin-inline-start: 6px;
+	padding: 0 4px;
+	border: 1.5px solid color-mix(in srgb, var(--warn) 55%, transparent);
+	border-radius: 12px;
+	background: color-mix(in srgb, var(--warn) 14%, transparent);
+	color: var(--warn);
+	vertical-align: -1px;
+	justify-content: center;
 }
-/* opened, the stop shows the whole notice: its line steps aside rather than say it twice */
-details.stop-x[open] > summary > .stop-ntc {
+.ntc-b > svg.i {
+	width: 15px;
+	height: 15px;
+}
+.ntc-b.is-shut {
+	border-color: color-mix(in srgb, var(--bad) 55%, transparent);
+	background: color-mix(in srgb, var(--bad) 14%, transparent);
+	color: var(--bad);
+}
+.ntc-b.is-soft {
+	border-style: dashed;
+	border-color: var(--ink-3);
+	background: transparent;
+	color: var(--ink-3);
+}
+.ntc-b > .ntc-more {
+	font-size: var(--fs-2xs);
+	color: inherit;
+}
+/* opened, the stop shows the whole notice: its mark steps aside rather than say it twice */
+details.stop-x[open] > summary .stop-ntc {
 	display: none;
 }
 .ntc-l {
@@ -8863,6 +8894,21 @@ a.eat-ntc:active {
 .wx-warn.lv-emergency .wx-warn-t > b {
 	font-weight: 850;
 }
+.wx-warn-o,
+.wx-warn[open] .wx-warn-t,
+.wx-warn[open] .wx-warn-by {
+	display: none;
+}
+.wx-warn[open] .wx-warn-o {
+	display: block;
+	min-width: 0;
+	font-size: var(--fs-sm);
+	line-height: 1.35;
+}
+.wx-warn.lv-warning .wx-warn-o > b,
+.wx-warn.lv-emergency .wx-warn-o > b {
+	font-weight: 850;
+}
 .wx-warn-n {
 	font-weight: 600;
 	color: var(--ink-2);
@@ -8875,6 +8921,7 @@ a.eat-ntc:active {
 	font-variant-numeric: tabular-nums;
 }
 .wx-warn > summary > .chev {
+	grid-column: 4;
 	width: 18px;
 	height: 18px;
 	color: var(--ink-3);
@@ -8998,15 +9045,31 @@ a.lf-go:active {
 	flex-wrap: wrap;
 	gap: 8px;
 }
+/* on a phone the icons share the row's width evenly, so the row's edges are the text column's (the notice card's,
+   the note's), in the columns the engine works out so none is alone on its last row (actCols, 02-helpers.js: up to four
+   in one row, five and six as rows of three, seven and eight as rows of four; audit batch 8) */
+@media (max-width: 599px) {
+	.ibtns,
+	.stop-acts {
+		display: grid;
+		grid-template-columns: repeat(var(--cols, 4), minmax(48px, 1fr));
+	}
+	.ibtns .ibtn,
+	.stop-acts .ibtn {
+		width: auto;
+	}
+}
 .ibtn {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 	gap: 4px;
-	min-width: 4.25rem;
-	min-height: 56px;
-	padding: 7px 8px 6px;
+	position: relative;
+	flex: none;
+	width: 48px;
+	min-height: 48px;
+	padding: 0;
 	border: 1px solid var(--rule);
 	border-radius: 12px;
 	background: var(--paper-2);
@@ -9017,16 +9080,48 @@ a.lf-go:active {
 	transition: transform 160ms var(--ease-out);
 }
 .ibtn svg.i {
-	width: 22px;
-	height: 22px;
+	width: 24px;
+	height: 24px;
 }
+/* on a phone, icons only, the way an app's actions are (Kenneth, 2026-11-29): a 390 px row had room for four labelled
+   buttons, so an opened stop's seven took two tall rows. Each keeps its name for a screen reader and, as its title, a
+   mouse's hover (ibtnTitles), and a 48 px target (affordances rule 9). From 600 px there's room: the word sits under
+   the icon at the Label size, as before */
 .ibtn-l {
-	font-size: var(--fs-2xs);
-	font-weight: 700;
-	line-height: 1.2;
-	text-align: center;
-	color: var(--ink);
-	text-wrap: balance;
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+@media (min-width: 600px) {
+	.ibtn {
+		width: auto;
+		min-width: 4.25rem;
+		min-height: 56px;
+		padding: 7px 8px 6px;
+	}
+	.ibtn svg.i {
+		width: 22px;
+		height: 22px;
+	}
+	.ibtn-l {
+		position: static;
+		width: auto;
+		height: auto;
+		margin: 0;
+		overflow: visible;
+		clip-path: none;
+		white-space: normal;
+		font-size: var(--fs-2xs);
+		font-weight: 700;
+		line-height: 1.2;
+		text-align: center;
+		color: var(--ink);
+		text-wrap: balance;
+	}
 }
 .ibtn:active {
 	transform: scale(0.95);
@@ -9086,10 +9181,6 @@ a.lf-go:active {
 	font-size: var(--fs-sm);
 	font-weight: 650;
 	color: var(--ink-2);
-}
-.hotel-card .ibtns {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
 }
 details.hc-more > summary {
 	display: flex;
@@ -9245,17 +9336,8 @@ button.wx-wear-b .wx-ch {
 		display: none;
 	}
 }
-/* a row of labelled icon buttons never leaves one alone on its last row: its columns come from how many it holds
-   (actCols, 02-helpers.js; audit batch 8) */
-div.ibtns[style*='--cols'],
-.stop-acts[style*='--cols'] {
-	display: grid;
-	grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-	gap: 8px;
-}
-.stop-acts[style*='--cols'] .ibtn {
-	min-width: 0;
-}
+/* a row of icon buttons: square 48 px targets side by side, wrapping only when the row is full (seven fit a phone's
+   opened stop on one or two short rows) */
 .wk-date {
 	white-space: nowrap;
 }
