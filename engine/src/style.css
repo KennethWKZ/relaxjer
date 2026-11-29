@@ -590,6 +590,11 @@ svg.i {
 	transform: translateY(-6px);
 	pointer-events: none;
 }
+/* while results show, the page under them holds still: a swipe on them, past their end or on the page below never
+   scrolls the page away from where the reader was (Kenneth, 2026-11-29) */
+html:has(#results[data-state='open']) {
+	overflow: hidden;
+}
 .results-inner {
 	max-width: var(--col);
 	margin: 0 auto;
