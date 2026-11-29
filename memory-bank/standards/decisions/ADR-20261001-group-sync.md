@@ -117,3 +117,7 @@ An added stop's record may carry `ref`, the page's own place it came from (`p:` 
 wishlist branch, `d:` a drink or rest spot, `s:` a shop; never a Google result's), so every phone reads its hours and
 address from the trip's data (step 3 re-audit M5: a drink stand added from the page lost them). `Sync.cleanRecord`
 keeps only that shape and drops anything else.
+
+Four record kinds carry what the autopilot reads during a trip: `fc:<date>`, `fcat`, `warn` and `ntc:<id>`, written by
+the autopilot's script with the trip's write token ([ADR-20261129-live-trip-data](ADR-20261129-live-trip-data.md)). A
+phone on an older build ignores them. The database rules are unchanged: they can't tell one sealed record from another.

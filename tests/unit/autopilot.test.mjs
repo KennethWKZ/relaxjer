@@ -329,9 +329,10 @@ test('autopilot: only the trip’s launchd job runs for real; anything else must
 test('autopilot at build time: a closed notice on the owner’s word folds into closed_dates; others only ship', () => {
 	const extra = { food: [{ name_trad: 'Ramen Shop', closed_dates: ['2030-02-03'] }] };
 	const geo = { places: { hill: {} } };
-	const n = applyNotices(
+	const added = applyNotices(
 		[
 			{ kind: 'closed', owner: true, place: 'Ramen Shop', date: '2030-02-02' },
+			{ kind: 'closed', owner: true, place: 'Ramen Shop', date: '2030-02-03' },
 			{ kind: 'closed', owner: true, place: 'hill', date: '2030-02-02' },
 			{ kind: 'closed', owner: false, place: 'hill', date: '2030-02-01' },
 			{ kind: 'notice', owner: true, place: 'hill', date: '2030-02-01' },
@@ -339,7 +340,14 @@ test('autopilot at build time: a closed notice on the owner’s word folds into 
 		extra,
 		geo,
 	);
-	assert.equal(n, 2);
+	assert.deepEqual(
+		added,
+		[
+			['Ramen Shop', '2030-02-02', ['food']],
+			['hill', '2030-02-02', ['geo']],
+		],
+		'only what a notice added, and where: the 3rd was in the data already, so a cleared notice never reopens it',
+	);
 	assert.deepEqual(extra.food[0].closed_dates, ['2030-02-02', '2030-02-03']);
 	assert.deepEqual(geo.places.hill.closed_dates, ['2030-02-02']);
 });

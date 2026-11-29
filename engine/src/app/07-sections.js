@@ -189,8 +189,9 @@ function insuranceHTML() {
 		`<details class="ins-claim" data-keep-shut><summary><span>${esc(L(g.h))}</span><span class="fold-n">${(g.items || []).length}</span>${icon('chev', 'chev')}</summary>${list(g.items || [])}</details>`;
 	return `<div class="stack">${insPolicies().map(policy).join('')}</div>${sheetFold('if-claims', 'list', Z('理赔要留什么', 'Keep these for a claim'), claims.length, claims.length ? claims.map(claim).join('') : '')}`;
 }
-// forecast from scripts/resync.py (Open-Meteo), for the part of Taiwan that day is in
-const FC = window.FORECAST || null;
+// the forecast (the pipeline's and tenki.jp's), with what the scheduled refresh sent since laid over it (liveApply,
+// 06-notices.js)
+let FC = LIVE_VIEW.forecast;
 // which forecast spot a day reads: the day's `forecastSpot`, else the trip's
 const FC_SPOT = Object.fromEntries(DAYS.filter((d) => d.forecastSpot).map((d) => [d.id, d.forecastSpot]));
 // a forecast's mark: the same as the days' rows and the band draw (Sky.wordFor), snow as snow (step 3 re-audit M3: the

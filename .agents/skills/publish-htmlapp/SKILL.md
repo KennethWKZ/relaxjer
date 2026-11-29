@@ -66,7 +66,10 @@ Never read or copy the secrets another way. The script:
    as a payment card (`scripts/host-scan.mjs`) and stops with where they are, the digits masked; the usual cause is an
    inline SVG path, fixed by commas between its numbers (`knowledge/hosting.md`).
 2. Saves the live copy as `~/.config/relaxjer/publish/<slug>-rollback-<build id>.html`. To undo a bad publish, the
-   planner publishes that file.
+   planner publishes that file. On a trip with group sync (a write token) it then reads the group's records and prints
+   a heads-up when this build changes a stop the group skipped, pushed back from or added a stop beside: such a change
+   undoes theirs on every phone (`scripts/group-check.mjs`). It never stops the publish; tell the planner what it names
+   before they say yes.
 3. Reads the update key (the Keychain first; `--check` and `--dry-run` never read it), then shares the page to the same
    site. A "Deny" in the Keychain dialog stops the publish; it never falls back to a copy on disk. The viewer password
    stays as it is unless you pass `--new-password` (below). The phone checks in step 5 need the Playwright browsers

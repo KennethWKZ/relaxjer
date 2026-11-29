@@ -6,6 +6,8 @@
 //   pnpm sync approve --trip trips/<slug> [--code <join code> [--planner]]
 //                                                          the join requests waiting; with --code, approve that device
 //   pnpm sync status --trip trips/<slug>                   is it set up, and on which database (never a key)
+//   pnpm sync live --trip trips/<slug>                     what the phones show now from the autopilot: the forecast's check,
+//                                                          today's warnings, each notice and its source (ADR-20261129-live-trip-data)
 //   pnpm sync end --trip trips/<slug>                      after the trip: the gate (or token) and every record go
 // A new trip is an approval trip (ADR-20261127-sync-approval): each device signs in to Firebase anonymously, asks to
 // join, and reads or writes the group's changes only once a planner approved it. `init --token` still makes a token trip
@@ -21,7 +23,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { PLANNER_ROUNDS, approvalWrites, groupOf, openName, recordKey } from '../../engine/src/core/sync.mjs';
+import {
+	LIVE_KINDS,
+	PLANNER_ROUNDS,
+	approvalWrites,
+	cleanLive,
+	groupOf,
+	openName,
+	openRecord,
+	recordKey,
+	recordKeys,
+} from '../../engine/src/core/sync.mjs';
 
 export const FIREBASE_TOOLS = 'firebase-tools@15.32.1';
 export const SYNC_DIR = path.join(os.homedir(), '.config', 'relaxjer', 'sync');
@@ -131,6 +143,62 @@ export async function joinRequests(devices, { trip, syncKey }) {
 	for (const [uid, e] of Object.entries(devices && typeof devices === 'object' ? devices : {}))
 		names[uid] = await openName(key, trip, uid, e && e.name);
 	return groupOf(devices, {}, names).requests;
+}
+
+/**
+ * The autopilot's live records in a trip's records (r/ as the database holds it), opened with the trip's key and kept
+ * only when they're a live kind in the shape the page takes: { record id: { v, u, d } }. A cleared one (null) is gone.
+ */
+export async function openLive(r, { trip, syncKey }) {
+	const keys = await recordKeys(syncKey);
+	const out = {};
+	for (const [hid, rec] of Object.entries(r && typeof r === 'object' ? r : {})) {
+		const got = await openRecord(keys, trip, hid, rec, (rid, v) => (LIVE_KINDS.includes(String(rid).split(':')[0]) ? cleanLive(rid, v) : undefined));
+		if (got && got[1].v != null) out[got[0]] = got[1];
+	}
+	return out;
+}
+
+const hostOf = (url) => {
+	try {
+		return new URL(url).host.replace(/^www\./, '');
+	} catch {
+		return '';
+	}
+};
+/** what the phones show from the autopilot, as lines for the planner's terminal (no key, token or database path) */
+export function liveReport(live, { now = Date.now() } = {}) {
+	const ago = (u) => {
+		const m = Math.round((now - u) / 60000);
+		return m < 1 ? 'just now' : m < 120 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
+	};
+	const lines = [];
+	const fcat = live.fcat;
+	const days = Object.keys(live)
+		.filter((k) => k.startsWith('fc:'))
+		.map((k) => k.slice(3))
+		.sort();
+	lines.push(
+		fcat
+			? `forecast: checked ${fcat.v.checked}${fcat.v.at ? ` at ${fcat.v.at}` : ''} (${printable(fcat.v.source) || 'no source'}), sent ${ago(fcat.u)}; ${days.length} day${days.length === 1 ? '' : 's'}${days.length ? ` (${days[0]} to ${days.at(-1)})` : ''}`
+			: 'forecast: nothing sent yet',
+	);
+	const warn = live.warn;
+	if (!warn) lines.push('warnings: nothing sent yet');
+	else {
+		const list = Object.entries(warn.v.spots).flatMap(([spot, ws]) => ws.map((w) => `${spot}: ${printable(w.en)} (${w.level})`));
+		lines.push(`warnings: checked ${warn.v.checked}, sent ${ago(warn.u)}: ${list.length ? list.join('; ') : 'none in force'}`);
+	}
+	const ntcs = Object.entries(live)
+		.filter(([k]) => k.startsWith('ntc:'))
+		.map(([, r]) => r.v)
+		.sort((a, b) => (a.date + a.place).localeCompare(b.date + b.place));
+	lines.push(`notices: ${ntcs.length}`);
+	for (const n of ntcs)
+		lines.push(
+			`  ${n.date} ${printable(n.place)} · ${n.kind}${n.owner ? '' : ' (unconfirmed)'} · ${printable(n.text[1]).slice(0, 90)} · ${hostOf(n.source) || 'no source'}`,
+		);
+	return lines;
 }
 
 /** the database writes that approve the join request showing `code`, as its own person, and a planner too if asked */
@@ -339,8 +407,22 @@ async function main(argv) {
 			firebase(['database:update', `/trips/${s.trip}`, ...where, '--force'], { input: JSON.stringify(writes), secrets });
 			console.log(`sync: approved ${printable(r.name) || 'the device'} (${kindLabel(r.kind)})${argv.includes('--planner') ? ' as a planner' : ''}.`);
 		}
+	} else if (cmd === 'live') {
+		need(slug, 'usage: pnpm sync live --trip trips/<slug>');
+		const file = fileFor(slug);
+		need(fs.existsSync(file), `sync: ${slug} isn't set up`);
+		const s = JSON.parse(fs.readFileSync(file, 'utf8'));
+		// an approval trip's records open only to a signed-in, approved device; the autopilot publishes there instead
+		need(!s.approval, `${slug} uses device approval: its live records need a signed-in device, and the autopilot publishes there instead`);
+		const db = parseDb(s.url);
+		need(db && /^[A-Za-z0-9_-]{16,}$/.test(s.trip || ''), `the sync file for ${slug} has no usable database url or trip id`);
+		const res = await fetch(`${db.url}/trips/${s.trip}/r.json`);
+		need(res.ok, `the database answered ${res.status}`);
+		const live = await openLive(await res.json(), { trip: s.trip, syncKey: s.syncKey });
+		console.log(`sync: what ${slug}'s phones show from the autopilot`);
+		for (const line of liveReport(live)) console.log(`  ${line}`);
 	} else {
-		throw new Error('usage: pnpm sync rules|init|planner|approve|status|end … (see scripts/sync/sync.mjs)');
+		throw new Error('usage: pnpm sync rules|init|planner|approve|status|live|end … (see scripts/sync/sync.mjs)');
 	}
 }
 

@@ -126,3 +126,45 @@ export function sources(fc) {
 		for (const f of Object.values(spots || {})) if (f && typeof f === 'object') out.add(daySource(fc, f));
 	return [...out].sort((a, b) => Number(a === 'Open-Meteo') - Number(b === 'Open-Meteo'));
 }
+
+/** the [place, date] pairs a set of notices closes: a closed notice on the owner's word (the build and the page fold these) */
+export const closedPairs = (notices) =>
+	(notices || []).filter((n) => n && n.kind === 'closed' && n.owner === true && DATE.test(n.date || '') && n.place).map((n) => [n.place, n.date]);
+
+/** a check time as milliseconds: an ISO time, or a date (its start, UTC); 0 when there's none */
+const when = (s) => {
+	const t = Date.parse(DATE.test(s || '') ? `${s}T00:00:00Z` : s || '');
+	return Number.isFinite(t) ? t : 0;
+};
+
+/**
+ * The page's forecast, warnings and notices once the autopilot's live records are laid over what the page was built with
+ * (ADR-20261129-live-trip-data). built = { forecast, warnings, notices } (window.FORECAST, WARNINGS, NOTICES); live =
+ * { record id: value } as group sync keeps them (a cleared notice is null). The newer check wins, per record:
+ *  - the forecast: fcat's check against the built one's (its `at`, else its date); the live days lie over the built ones;
+ *  - the warnings: warn's check against the built one's;
+ *  - a notice: by id, the live one unless the built one was checked later; a cleared one hides the built one.
+ */
+export function withLive(built, live) {
+	const b = built || {};
+	const L = live && typeof live === 'object' ? live : {};
+	let forecast = b.forecast || null;
+	const fcat = L.fcat;
+	if (fcat && when(fcat.at || fcat.checked) > when(forecast && (forecast.at || forecast.checked))) {
+		const days = { ...((forecast && forecast.days) || {}) };
+		for (const [rid, v] of Object.entries(L)) if (rid.startsWith('fc:') && v) days[rid.slice(3)] = v;
+		forecast = { checked: fcat.checked, at: fcat.at || null, source: fcat.source || '', days };
+	}
+	let warnings = b.warnings || null;
+	if (L.warn && when(L.warn.checked) > when(warnings && warnings.checked)) warnings = L.warn;
+	const byId = new Map((b.notices || []).filter((n) => n && n.id).map((n) => [n.id, n]));
+	const loose = (b.notices || []).filter((n) => n && !n.id);
+	for (const [rid, v] of Object.entries(L)) {
+		if (!rid.startsWith('ntc:')) continue;
+		const id = rid.slice(4);
+		const old = byId.get(id);
+		if (v === null) byId.delete(id);
+		else if (!old || when(v.checked) >= when(old.checked)) byId.set(id, v);
+	}
+	return { forecast, warnings, notices: [...loose, ...byId.values()].filter(usable) };
+}

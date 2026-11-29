@@ -22,6 +22,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { maskRun, pageCardRuns, pageSsnRuns } from './host-scan.mjs';
+import { groupRecords, groupTouches, planOf } from './group-check.mjs';
 
 export const SECRETS_DIR = path.join(os.homedir(), '.config', 'relaxjer', 'publish');
 // lavish-axi is a devDependency, so a fresh clone has it after `pnpm install`; a global one is the fallback
@@ -407,6 +408,30 @@ export function parseArgs(argv) {
 	};
 }
 
+/** print what this build changes under the group's own changes, read from the trip's group sync; prints a line and
+ *  returns when there's nothing to read. Never throws: a check that can't run doesn't stop a publish */
+export async function groupHeadsUp(
+	slug,
+	liveHtml,
+	pageHtml,
+	{ syncDir = path.join(os.homedir(), '.config', 'relaxjer', 'sync'), log = console.log, fetch: f } = {},
+) {
+	const file = path.join(syncDir, `${slug}.json`);
+	if (!fs.existsSync(file)) return;
+	try {
+		const { records, why } = await groupRecords(JSON.parse(fs.readFileSync(file, 'utf8')), f ? { fetch: f } : {});
+		if (!records) return log(`  group check: skipped (${why})`);
+		const lines = groupTouches({ oldDays: (planOf(liveHtml) || {}).DAYS || null, newDays: (planOf(pageHtml) || {}).DAYS || [], records });
+		log(
+			lines.length
+				? `  heads-up: this build changes stops the group acted on (it still publishes):\n    ${lines.join('\n    ')}`
+				: '  group check: nothing the group did is touched',
+		);
+	} catch {
+		log('  group check: skipped (the sync file or the records could not be read)');
+	}
+}
+
 async function main(argv) {
 	const { tripArg, candidateArg, pageArg, dry, checkOnly, auditOnly, newPassword } = parseArgs(argv);
 	const tripDir = path.resolve(tripArg);
@@ -453,6 +478,7 @@ async function main(argv) {
 	}
 
 	// the copy people have now, kept outside the repo so it can be republished to undo this one
+	let liveHtml = null;
 	if (live) {
 		const back = path.join(SECRETS_DIR, `${slug}-rollback-${live}.html`);
 		if (!fs.existsSync(back)) {
@@ -460,7 +486,11 @@ async function main(argv) {
 			if (buildId(html) === live) fs.writeFileSync(back, html, { mode: 0o600 });
 		}
 		console.log(`  rollback: ${fs.existsSync(back) ? back : 'not saved (the live copy changed while reading)'}`);
+		if (fs.existsSync(back)) liveHtml = fs.readFileSync(back, 'utf8');
 	}
+	// what the group did that this build would quietly undo (a skip, a push-back, a stop added beside one it changes):
+	// a heads-up, never a stop (scripts/group-check.mjs, ADR-20261129-live-trip-data)
+	await groupHeadsUp(slug, liveHtml, pageHtml);
 	if (dry) {
 		console.log(`  dry run: not published${nextViewer ? ' (the page password would change too)' : ''}`);
 		return;

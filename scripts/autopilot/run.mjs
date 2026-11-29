@@ -6,6 +6,9 @@
 // only form that runs outside the launchd job (launchd.mjs isLaunchdRun; .claude/hooks/guard-publish.mjs adds a
 // second check on a session's command line). The publish itself goes through
 // scripts/publish-trip.mjs, which proves the live copy; if that fails, the copy it saved is put back with --page.
+// A token trip with group sync never publishes: what changed goes to the phones as live records (live.mjs,
+// ADR-20261129-live-trip-data), what was sent is kept in .autopilot/live.json, and a send that fails is tried again on
+// the next run, with an alert after two in a row.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +19,7 @@ import { agentArgs, buildPrompt, checkList, mcpConfig, restore, tripHashes } fro
 import { publishReasons } from './change.mjs';
 import { addDays, dueRun, localParts } from './clock.mjs';
 import { readTripConfig, readUserConfig } from './config.mjs';
+import { liveRecords, liveStep, liveSync } from './live.mjs';
 import { isLaunchdRun } from './launchd.mjs';
 import { mergeNotices, noticesKey, validNotices } from './notices.mjs';
 import { push, pushText } from './notify.mjs';
@@ -349,7 +353,38 @@ export async function run(argv, { log = console.log } = {}) {
 		);
 		writeJSON(noticesPath, { updated: when.toISOString(), notices });
 
-		// 7. publish when it's worth it
+		// 7. a token trip with group sync: what changed goes to the phones as live records, and the page is never
+		// republished (ADR-20261129-live-trip-data); a trip without sync, or with device approval, publishes below
+		const live = liveSync(slug);
+		if (!live.off) {
+			const memPath = path.join(work, 'live.json');
+			const records = liveRecords({
+				forecast: readJSON(fcPath, null),
+				warnings: readJSON(path.join(tripDir, 'warnings.json'), null),
+				notices,
+				onDrop: (rid) =>
+					problems.push(
+						`not sent live (its shape doesn't fit): ${rid.split(':')[0]} ${rid.includes(':') ? rid.slice(rid.indexOf(':') + 1) : ''}`.trim(),
+					),
+			});
+			// u, each record's version, is the real time even when --now pins the trip's clock: the database refuses a
+			// version that isn't newer than the last, or more than a day ahead
+			const res = await liveStep({ sync: live, records, mem: readJSON(memPath, {}), dry: args.dry, log, alert, now: Date.now() });
+			if (!res.ok) problems.push(`live updates not sent: ${res.why}`);
+			if (problems.length) log(`  problems:\n    ${problems.join('\n    ')}`);
+			if (!args.dry) {
+				writeJSON(memPath, res.mem);
+				state.last[pick.mode] = [...(state.last[pick.mode] || []), pick.slot].slice(-60);
+				if (pick.mode === 'full' && res.ok) state.lastFullOk = local.date;
+			}
+			log(
+				`  done: ${res.ok ? (res.n ? `${res.n} live record${res.n === 1 ? '' : 's'} ${args.dry ? 'ready' : 'sent'}` : 'nothing new') : 'live updates failed'}`,
+			);
+			return;
+		}
+		log(`  live: ${live.off}; the page is republished when it's worth it`);
+
+		// 8. publish when it's worth it
 		const next = {
 			forecast: readJSON(fcPath, null),
 			noticesKey: noticesKey(notices),
