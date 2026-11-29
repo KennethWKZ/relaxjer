@@ -319,6 +319,11 @@ export function checkTrip(trip) {
 	const curOK = (c) => c == null || ((c === 'home' || c === homeCode) && homeCode);
 	const isoDay = (d) => /^\d{4}-\d\d-\d\d$/.test(d || '');
 	const viaOK = (v) => v == null || isLabel(v) || (typeof v === 'string' && !!v.trim());
+	// the cards in Cash & cards: a plain line [zh, en], or a card on one line { t, d? } with its fees and rules (d) on a tap
+	(trip.MONEY && Array.isArray(trip.MONEY.card) ? trip.MONEY.card : []).forEach((c, i) => {
+		if (!(isLabel(c) || (c && typeof c === 'object' && isLabel(c.t) && (c.d == null || isLabel(c.d)))))
+			bad(`MONEY.card[${i}]: [zh, en], or { t: [zh, en], d?: [zh, en] }`);
+	});
 	const legacy = BUDGET.rows.every(Array.isArray);
 	BUDGET.rows.forEach((r, i) => {
 		const w = `BUDGET.rows[${i}]`;
@@ -334,6 +339,7 @@ export function checkTrip(trip) {
 		if (!curOK(r.cur)) bad(`${w}: cur must be 'home' or ${JSON.stringify(homeCode)} (a trip with a home currency), or left out for the trip's`);
 		if (!viaOK(r.via)) bad(`${w}: via must be [zh, en] or a name`);
 		if (r.ref != null && !(typeof r.ref === 'string' && r.ref.trim())) bad(`${w}: ref must be the booking number as text`);
+		if (r.note != null && !isLabel(r.note)) bad(`${w}: note must be [zh, en]`);
 		if (r.tbd) {
 			if (r.min != null || r.max != null || r.parts || r.paid) bad(`${w}: a row with no price yet (tbd) has no amount, parts or payment date`);
 			return;

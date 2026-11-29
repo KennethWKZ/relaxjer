@@ -310,6 +310,21 @@ function cashLines() {
 	const home = (a, b) => `<span class="cash-home">≈\u00a0${cvSpan(a, b)}</span>`;
 	return `<div class="cash-lines"><p class="wear-main" style="margin-top:6px">${esc(MONEY.cash.amt)}${can ? `<br>${home(lo, hi)}` : ''}</p><p class="xsmall">${Z('每人约', 'Each ≈')} <b>${eachTrip(lo, hi)}</b>${can ? ` · ${home(each(lo), each(hi))}` : ''}</p></div>`;
 }
+/** the cards, one line each (2026-11-29): an item { t, d } is the card and what it's for, its fees and rules (d) one tap
+ *  away; a plain [zh, en] item is a line that opens nothing (a rule for every card). A list of plain items only keeps
+ *  the old bullet list */
+function cardRows(items) {
+	if (!items || !items.length) return '';
+	if (!items.some((x) => x && !Array.isArray(x) && x.t)) return list(items);
+	const row = (x) => {
+		const t = Array.isArray(x) ? x : x.t;
+		const head = `<span class="bd-rl"><span class="bd-rn">${fmt(t)}</span></span>`;
+		return !Array.isArray(x) && x.d
+			? `<details class="bd-row card-row"><summary>${head}${icon('chev', 'chev')}</summary><div class="bd-more"><p class="bd-m">${icon('info')}<span>${fmt(x.d)}</span></p></div></details>`
+			: `<div class="bd-row card-row"><div class="bd-rh">${head}</div></div>`;
+	};
+	return `<div class="bd-rows card-rows">${items.map(row).join('')}</div>`;
+}
 /** money paid in the trip's own notes (a transit card topped up at the machine) reads in them first, its home value
  *  after it, whichever currency the page reads (step 3 re-audit L4; the shared cash too, cashLines) */
 function tripCash(x) {
@@ -388,6 +403,9 @@ function budRowHTML(it, kind) {
 	const min = kind === 'paid' ? it.amt : it.min;
 	const max = kind === 'paid' ? it.amt : it.max;
 	const more = [];
+	// the row's note (2026-11-29): what used to crowd its name (the plan, how it was worked out), first when it opens, so
+	// the name stays the thing alone
+	if (it.row.note) more.push(`<p class="bd-m">${icon('info')}<span>${fmt(it.row.note)}</span></p>`);
 	if (kind === 'tbd') {
 		if (via) more.push(`<p class="bd-m">${icon('card')}<span>${esc(via)}</span></p>`);
 	} else {
@@ -508,7 +526,7 @@ function secBudget() {
 						sum: `${Z('共同现金', 'Shared cash')} ${cvHtml(esc(MONEY.cash.amt), false)}`,
 						body: `<div class="tiers">
         <div class="tier"><p class="tier-h">${icon('money')}${Z('共同现金', 'Shared cash')}</p>${cashLines()}${list(MONEY.cash.uses)}</div>
-        <div class="tier"><p class="tier-h">${icon('card')}${Z('信用卡', 'Credit card')}</p>${list(MONEY.card)}</div>
+        <div class="tier"><p class="tier-h">${icon('card')}${Z('卡', 'Cards')}</p>${cardRows(MONEY.card)}</div>
         ${Pack.transitCard && MONEY.transitCard ? `<div class="tier"><p class="tier-h">${icon('train')}${esc(L(Pack.transitCard))}</p><p class="cash-lines" style="margin-top:6px">${tripCash(MONEY.transitCard)}</p><div class="links-row"><a class="mlink" href="#transit-card">${icon('arrow')}${Z('买卡与加值', 'Buying & topping up')}</a></div></div>` : ''}
       </div>`,
 					},

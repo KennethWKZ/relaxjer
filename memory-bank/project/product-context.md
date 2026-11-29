@@ -82,7 +82,8 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   bar for paid and still to pay (a range never drawn as exact), its rows folded behind their sums, the kinds as ranked
   bars, each number once; a price not known yet is shown as such, never guessed or drawn as zero. Each day's own spend
   is named for what it counts, hatched only where it's a rough estimate, today hollow; shared cash reads in the notes
-  the group carries, with its home value beside it. The group's insurance
+  the group carries, with its home value beside it. A row's name is the thing alone, its details in a note on a tap,
+  and each card is one line, its fees and rules on a tap. The group's insurance
   is one tap from Today and More, its first hotline number a button in sight, and no one's ID details on the page.
 - **The map keeps to the trip** (ADR-20261128-map-trip-area): a day picked frames its own stops; a phone far away never
   pulls the map out (it says how far), and near me never ranks by it. The installed page never gets stuck zoomed in.
