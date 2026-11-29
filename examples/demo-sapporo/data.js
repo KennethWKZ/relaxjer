@@ -959,6 +959,8 @@ const BUDGET = {
 			paid: '2026-11-03',
 			via: ['航空公司 App', 'Airline app'],
 			ref: 'DEMO-H6P4',
+			// what would crowd the name goes in its note, shown when the row is opened
+			note: ['六人来回，含每人 20kg 托运行李和选座', 'Return for six, with a 20 kg checked bag and a seat each'],
 		},
 		{
 			label: ['酒店（五晚）', 'Hotel, five nights'],
@@ -1004,7 +1006,18 @@ const MONEY = {
 			['计程车和小店', 'Taxis and small shops'],
 		],
 	},
-	card: [['百货和药妆店大多可以刷卡', 'Department stores and drugstores mostly take cards']],
+	// a rule for every card as a plain line; each card on one line, its fees and rules a tap away
+	card: [
+		['刷卡时一律选日圆（JPY）', 'When paying by card, always pick yen (JPY)'],
+		{
+			t: ['旅行卡 · 店里刷卡', 'Travel card · in shops'],
+			d: ['百货和药妆店大多可以刷卡；海外刷卡不收手续费（示范）', 'Department stores and drugstores mostly take cards; no fee abroad (demo)'],
+		},
+		{
+			t: ['提款卡 · 便利店 ATM 提现金', 'Debit card · cash at a konbini ATM'],
+			d: ['每月第一次免费，之后每次约 ¥220（示范）', 'The first each month is free, then about ¥220 each (demo)'],
+		},
+	],
 	transitCard: ['每人先储值 **¥2,000**，不够再加。', 'Top up **¥2,000** each to start; add more when low.'],
 };
 

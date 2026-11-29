@@ -520,8 +520,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   no price yet, never counted). One bar shows that whole: what's **paid** solid from the left, what's **still to pay** hatched after it
   (an estimate), and the end a range could reach as a dashed outline, so a range never looks exact. Under the bar,
   **Paid** and **To pay** are two lines with their counts and sums; tap one for its rows, a line each (its name and
-  its figure, ≈ where converted), and tap a row for where and when it was paid, its booking
-  number and what the plan wrote. A deposit sits under Paid and its balance under To pay; a row
+  its figure, ≈ where converted), and tap a row for its note (what's included, how a figure was worked out), where and
+  when it was paid, its booking number and what the plan wrote. A deposit sits under Paid and its balance under To pay; a row
   whose price isn't known yet says "Price TBD" where a figure would be. **By kind** ranks transport, car, lodging, food,
   tickets, activities, insurance and other, biggest first: its icon, one figure and a bar drawn the same way (a row
   with no kind counts as Other; the kinds add up to the whole). Then two tiles, **Day-to-day spend** (each day's own
@@ -531,7 +531,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   the suggestion, which costs don't shrink with fewer people (cars), the group pot and what's not included, in the same
   one currency.
 - **Cash and cards:** how much shared cash and each person's share of it, in the trip's own currency (the notes you
-  carry) with about how much that is at home beside each, what it's for, where cards work, and the transit card's top-up,
+  carry) with about how much that is at home beside each, what it's for, the cards (each on one line, the card and
+  what it's for; a tap shows its fees and rules), and the transit card's top-up,
   in the trip's own currency first too (you top it up at the machine in it).
 - **Tax refund:** the tag (with the minimum spend) on shops that qualify, in the add sheet and the shop box, and a
   **Tax refund** tile in Today's bookings and in More (the shop box links to it). Its sheet leads with the minimum

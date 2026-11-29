@@ -414,3 +414,55 @@ test('the Insurance tile shows only when the trip has a policy; the first number
 	}
 	// (the short trip, pnpm test:e2e:short, carries no insurance: the same test there proves the tile stays away)
 });
+
+// a row's note (2026-11-29): what used to crowd its name lives in its note, the first line when the row opens, and never
+// in the row's one line. Any trip with a noted row
+test('a budget row’s note shows first when the row opens, never on its one line', async ({ page }) => {
+	await openTrip(page, '#budget');
+	const noted = await page.evaluate(() => BUDGET.rows.filter((r) => r && !Array.isArray(r) && r.note).map((r) => ({ label: r.label, note: r.note })));
+	test.skip(!noted.length, 'no budget row with a note on this trip');
+	for (const k of ['paid', 'todo']) {
+		const f = page.locator(fold(k));
+		if ((await f.count()) && !(await f.evaluate((d) => d.open))) await f.locator('> summary').click();
+	}
+	for (const r of noted) {
+		const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const row = page
+			.locator(`${DASH} details.bd-row`, { has: page.locator('.bd-rn', { hasText: new RegExp(`${esc(r.label[0])}|${esc(r.label[1])}`) }) })
+			.first();
+		await expect(row, `${r.label[1]}: a row that opens`).toBeVisible();
+		const line = await row.locator('> summary').innerText();
+		expect(line.includes(r.note[0]) || line.includes(r.note[1]), 'the note is not on the row’s one line').toBe(false);
+		await row.locator('> summary').click();
+		await expect(row.locator('.bd-more .bd-m').first()).toContainText(new RegExp(`${esc(r.note[0])}|${esc(r.note[1])}`));
+	}
+});
+
+// the cards in Cash & cards, one line each (2026-11-29): a card { t, d } opens to its fees and rules; a plain line (a rule
+// for every card) opens nothing. Any trip whose cards are written that way
+test('Cash & cards lists each card on one line that opens to its details; a plain rule opens nothing', async ({ page }) => {
+	await openTrip(page, '#budget');
+	const cards = await page.evaluate(() => (typeof MONEY !== 'undefined' && Array.isArray(MONEY.card) ? MONEY.card : [])); // eslint-disable-line no-undef
+	test.skip(!cards.some((c) => c && !Array.isArray(c) && c.t), 'no card rows on this trip');
+	await (await show(page, '#budget [data-part="budget-p-cash"]')).click();
+	const rows = page.locator('#budget-p-cash .card-rows > .card-row');
+	await expect(rows).toHaveCount(cards.length);
+	await expect(page.locator('#budget-p-cash .tier-h', { hasText: /^(卡|Cards)$/ })).toHaveCount(1);
+	for (let i = 0; i < cards.length; i++) {
+		const c = cards[i];
+		const row = rows.nth(i);
+		if (Array.isArray(c) || !c.d) {
+			await expect(row.locator('summary'), 'a plain line opens nothing').toHaveCount(0);
+			continue;
+		}
+		const sum = row.locator('> summary');
+		const box = await sum.boundingBox();
+		expect(box.height, 'a 44 px row').toBeGreaterThanOrEqual(44);
+		await expect(row.locator('.bd-more')).toBeHidden();
+		await sum.click();
+		await expect(row.locator('.bd-more')).toBeVisible();
+		await expect(row.locator('.bd-more')).toContainText(
+			new RegExp(`${c.d[0].slice(0, 6).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}|${c.d[1].slice(0, 12).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+		);
+	}
+});

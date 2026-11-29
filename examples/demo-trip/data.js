@@ -977,6 +977,8 @@ const BUDGET = {
 			paid: '2026-12-02',
 			via: ['航空公司 App', 'Airline app'],
 			ref: 'DEMO-7Q2K',
+			// what would crowd the name goes in its note, shown when the row is opened
+			note: ['五人来回，含每人 20kg 托运行李（示范）', 'Return for five, with a 20 kg checked bag each (demo)'],
 		},
 		{
 			label: ['酒店（六晚）', 'Hotel, six nights'],
@@ -1086,7 +1088,18 @@ const MONEY = {
 			['包车', 'The charter car'],
 		],
 	},
-	card: [['百货和超市可以刷卡', 'Cards work in malls and supermarkets']],
+	// a rule for every card as a plain line; each card on one line, its fees and rules a tap away
+	card: [
+		['刷卡时一律选新台币（TWD）', 'When paying by card, always pick NT dollars (TWD)'],
+		{
+			t: ['旅行卡 · 百货和超市', 'Travel card · malls and supermarkets'],
+			d: ['百货和超市可以刷卡；海外刷卡不收手续费（示范）', 'Cards work in malls and supermarkets; no fee abroad (demo)'],
+		},
+		{
+			t: ['提款卡 · 便利店 ATM', 'Debit card · konbini ATM'],
+			d: ['每月第一次免费，之后每次约 NT$100（示范）', 'The first each month is free, then about NT$100 each (demo)'],
+		},
+	],
 	transitCard: ['每人先储值 **NT$500**，不够再加。', 'Top up **NT$500** each to start; add more when low.'],
 };
 
