@@ -40,14 +40,21 @@ test('near me: a tile for each kind the trip has, each saying it uses the locati
 			await page.locator('#langBtn').click();
 			await ((await hasBar(page)) ? page.locator('#moreBtn') : page.locator('#tocBtn')).click();
 		}
-		const row = await toc.locator('.toc-near-row').boundingBox();
-		const boxes = await toc.locator('.toc-near-row [data-near]').evaluateAll((ts) =>
-			ts.map((t) => {
-				const r = t.getBoundingClientRect();
-				const w = t.querySelector('.tile-l');
-				return { l: r.left, r: r.right, h: r.height, w: r.width, words: w.scrollWidth <= w.clientWidth + 1 };
-			}),
-		);
+		// the row and its tiles measured in one go once the sheet stops sliding in: read apart, a still-moving sheet put the
+		// row a few pixels from the tiles (WebKit at 1280)
+		const { row, boxes } = await toc.locator('.toc-near-row').evaluate(async (el) => {
+			const sheet = el.closest('dialog') || document;
+			await Promise.all(sheet.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})));
+			const rr = el.getBoundingClientRect();
+			return {
+				row: { x: rr.left, width: rr.width },
+				boxes: [...el.querySelectorAll('[data-near]')].map((t) => {
+					const r = t.getBoundingClientRect();
+					const w = t.querySelector('.tile-l');
+					return { l: r.left, r: r.right, h: r.height, w: r.width, words: w.scrollWidth <= w.clientWidth + 1 };
+				}),
+			};
+		});
 		for (const b of boxes) {
 			expect(b.l, `${l}: inside the sheet`).toBeGreaterThanOrEqual(row.x - 1);
 			expect(b.r, `${l}: inside the sheet`).toBeLessThanOrEqual(row.x + row.width + 1);
