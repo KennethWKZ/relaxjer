@@ -2,7 +2,7 @@
 // The #add= link format is a contract: links already sent to a group chat must keep working after the refactor.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import { goToView, openDayMenu, settle, setStored, show } from '../support/page.mjs';
-/* global DAYS, FLIGHTS */
+/* global DAYS, EXTRA, FLIGHTS */
 
 // tagged @demo: day ids, gaps and times are the demo trip's
 test.describe('your own stops', { tag: '@demo' }, () => {
@@ -220,5 +220,31 @@ test('the add sheet says a time has passed, and on the leaving day offers nothin
 	for (const b of await sheet.locator('[data-add-use-time]').all()) {
 		const [h, m] = (await b.getAttribute('data-add-use-time')).split(':').map(Number);
 		expect(h * 60 + m, 'never offered after the time to leave').toBeLessThanOrEqual(+deadline[1] * 60 + +deadline[2]);
+	}
+});
+
+// a stop added from a meal's card keeps its ref as the food's place in the trip's list (f:<n>), and a rebuild can move
+// that place (a reordered list, a refresh adding or dropping food): the stop still shows its own restaurant's address,
+// never the one now at its old place
+test('a stop added from a meal keeps its own restaurant after the meal list moves', async ({ page }) => {
+	await openTrip(page);
+	const seed = await page.evaluate(() => {
+		const zh = /^zh/.test(document.documentElement.lang);
+		const foods = (EXTRA.food || []).map((f, i) => ({ f, i })).filter((x) => x.f.lat != null && x.f.address_trad);
+		const a = foods[0];
+		const b = foods.find((x) => x.f.address_trad !== a?.f.address_trad);
+		if (!a || !b) return null;
+		const name = zh ? a.f.name_zh || a.f.name_trad : a.f.name_en || a.f.name_trad;
+		return { day: DAYS[0].id, a, b, name, past: EXTRA.food.length + 5 };
+	});
+	test.skip(!seed, 'the trip has fewer than two meals with a pin and an address');
+	const stop = (id, ref) => ({ id, day: seed.day, t: '23:30', name: seed.name, lat: +seed.a.f.lat, lng: +seed.a.f.lng, q: seed.name, addr: '', ref });
+	await setStored(page, { mine: [stop('mine-moved', `f:${seed.b.i}`), stop('mine-gone', `f:${seed.past}`)] });
+	for (const id of ['mine-moved', 'mine-gone']) {
+		const one = page.locator(`#${seed.day} .stop.mine`).filter({ has: page.locator(`[data-mine-del="${id}"]`) });
+		await show(page, one);
+		await one.locator('summary').click();
+		await expect(one, `${id}: its own restaurant's address`).toContainText(seed.a.f.address_trad);
+		await expect(one, `${id}: not the restaurant now at its old place`).not.toContainText(seed.b.f.address_trad);
 	}
 });

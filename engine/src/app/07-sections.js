@@ -763,11 +763,21 @@ function leaveDeadline(x) {
    the stop before, the time to leave on the leaving day, its actions as labelled icons (Map, Directions, Add after,
    Change time, Remove) and the drinks and toilets near it, all in the text column. A clash with a fixed time, or a
    leaving time it already runs past, stays in sight under the line */
+/** a stop's saved ref still names its place. A food ref (f:<n>) is the food's position in EXTRA.food, which a rebuild
+ *  can move (a reordered list, a data refresh adding or dropping food): it holds only while the food there is the
+ *  stop's place, by one of its names or its pin within 50 m; otherwise the stop finds its place as an older one does */
+function refHolds(x) {
+	const m = /^f:(\d+)$/.exec(x.ref || '');
+	if (!m) return !!x.ref;
+	const f = (EXTRA.food || [])[+m[1]];
+	return !!f && ([f.name_en, f.name_zh, f.name_trad].includes(x.name) || (f.lat != null && km({ lat: +f.lat, lng: +f.lng }, x) < 0.05));
+}
 function mineInfo(x) {
-	// the page's own place it came from (its ref; an older stop: the page's place of the same name where it is), then the
-	// group's wishlist, so its hours show (step 3 re-audit M5: a drink added from the page lost them)
-	const near = !x.ref && findPool().find((p) => !p.mine && p.name === x.name && p.lat != null && km(p, x) < 0.05 && pinRef(p));
-	const ref = x.ref || (near ? pinRef(near) : '');
+	// the page's own place it came from (its ref; an older stop, or a ref that moved: the page's place of the same name
+	// where it is), then the group's wishlist, so its hours show (step 3 re-audit M5: a drink added from the page lost them)
+	const held = refHolds(x);
+	const near = !held && findPool().find((p) => !p.mine && p.name === x.name && p.lat != null && km(p, x) < 0.05 && pinRef(p));
+	const ref = (held && x.ref) || (near ? pinRef(near) : '');
 	const own = ref && /^[pfwds]:/.test(ref) ? placeInfo(ref) : null;
 	if (own) return own;
 	const w = gwishAll().find((y) => (x.gpid && y.gpid === x.gpid) || y.name === x.name);
