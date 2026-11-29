@@ -28,6 +28,23 @@ function ntcLine(n, { name = '', more = 0 } = {}) {
 	return `<span class="ntc-l${soft ? ' is-soft' : ''}${r === 'closed' ? ' is-shut' : ''}">${ntcIcon(n)}<span class="ntc-lt">${name ? `<b>${esc(name)}</b> ` : ''}${tag ? `<span class="ntc-tag">${tag}</span> ` : ''}${words}</span>${more ? `<span class="ntc-more">+${more}</span>` : ''}</span>`;
 }
 
+/** a notice on a stop's row as one mark at the row's end, before its chevron, the way an app badges a row: a red alert for a closed day,
+ *  a clock for that day's hours, an info mark for anything else; one nobody confirmed is grey in a dashed ring (its
+ *  shape says it, not only its colour). Its words are a tap away in the opened stop, and read out in full */
+function ntcBadge(n, { more = 0 } = {}) {
+	const soft = !Notice.confirmed(n);
+	const r = Notice.role(n);
+	const tag = soft
+		? Z('未确认', 'Unconfirmed')
+		: r === 'closed'
+			? Z('休息', 'Closed')
+			: r === 'hours'
+				? Z('营业时间有变', 'Hours changed')
+				: Z('通知', 'Notice');
+	const said = `${tag}: ${r === 'hours' && n.hours ? `${Z('当天营业', 'That day')} ${L(n.hours)} · ` : ''}${L(n.text)}`;
+	return `<span class="stop-ntc ntc-b${soft ? ' is-soft' : ''}${r === 'closed' ? ' is-shut' : ''}${r === 'hours' ? ' is-hours' : ''}" title="${esc(said)}">${ntcIcon(n)}<span class="sr-only">${esc(said)}</span>${more ? `<span class="ntc-more">+${more}</span>` : ''}</span>`;
+}
+
 /** the whole notice, inside an opened stop or a food option's card: its words, that day's hours, whose word it is and
  *  when it was read, and its source to open. `dated` names the date (a card that isn't one day's); `hours: false`
  *  where the card's own hours line already says them */
@@ -86,8 +103,10 @@ function warnHTML(d) {
 		? `${esc(L(WARN_SRC.name))}${WARN_SRC.native ? ` <span${lg ? ` lang="${esc(lg)}"` : ''}>${esc(WARN_SRC.native)}</span>` : ''}`
 		: Z('官方气象警报', 'Official weather warnings');
 	const more = w.list.length - 1;
+	// closed, the summary is the glance (the strongest, how many more, who and when); opened, the body names each one and
+	// says who issued them and when, so the summary only counts them (it never says what the body leads with)
 	return `<details class="wx-warn lv-${w.level}" data-warn="${esc(w.level)}">
-      <summary class="wx-warn-sum">${icon('alert', 'wx-warn-ic')}<span class="wx-warn-t"><b>${esc(nm(w.list[0]))}</b>${more ? `<span class="wx-warn-n">${Z(` 等 ${w.list.length} 项`, ` +${more}`)}<span class="sr-only">${Z('', ' more')}</span></span>` : ''}</span><span class="wx-warn-by">${esc(by)} · ${esc(at)}</span>${icon('chev', 'chev')}</summary>
+      <summary class="wx-warn-sum">${icon('alert', 'wx-warn-ic')}<span class="wx-warn-t"><b>${esc(nm(w.list[0]))}</b>${more ? `<span class="wx-warn-n">${Z(` 等 ${w.list.length} 项`, ` +${more}`)}<span class="sr-only">${Z('', ' more')}</span></span>` : ''}</span><span class="wx-warn-o"><b>${Z(`${w.list.length} 项正在生效`, w.list.length > 1 ? `${w.list.length} in force now` : 'In force now')}</b></span><span class="wx-warn-by">${esc(by)} · ${esc(at)}</span>${icon('chev', 'chev')}</summary>
       <div class="wx-warn-body">
         <ul class="wx-warn-list">${rows}</ul>
         <p class="xsmall">${issuer} · ${esc(Z(`${at} 查`, `checked ${at}`))}</p>

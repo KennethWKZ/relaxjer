@@ -41,7 +41,7 @@ const reloaded = async (page) => {
 /** a stop's row, tapped open the way a reader does */
 const tapRow = (page, sid) => page.locator(`#${sid} > .stop-b > details.stop-x > summary`).click();
 
-test('a notice is a short line under its stop on its date; a tap opens the whole notice, whose word it is, when it was read and its source', async ({
+test('a notice is a mark at the end of its stop’s row on its date; a tap opens the whole notice, whose word it is, when it was read and its source', async ({
 	page,
 }) => {
 	await openTrip(page);
@@ -57,13 +57,33 @@ test('a notice is a short line under its stop on its date; a tap opens the whole
 	await show(page, `#${a.sid}`);
 	const line = page.locator(NOTICE.line(a.sid));
 	await expect(line).toBeVisible();
-	await expect(line).toContainText(text[1].slice(0, 30));
-	await expect(line.locator('.ntc-l')).not.toHaveClass(/is-soft/);
+	// one round mark at the row's end, its words for a screen reader and a hover (2026-11-29: the cut sentence said
+	// neither its kind nor all of it)
+	await expect(line).toContainText(text[1]);
+	await expect(line).toHaveAttribute('title', `Notice: ${text[1]}`);
+	await expect(line).not.toHaveClass(/is-soft/);
 	await expect(line).not.toContainText('Unconfirmed');
-	const box = await line
-		.locator('.ntc-lt')
-		.evaluate((e) => ({ h: e.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(e).lineHeight) }));
-	expect(box.h, 'two lines at most, like a to-do note').toBeLessThanOrEqual(box.lh * 2 + 1);
+	const mark = await line.evaluate((e) => {
+		const r = e.getBoundingClientRect();
+		const name = e.parentElement.querySelector('.stop-name').getBoundingClientRect();
+		return { h: r.height, beside: r.left >= name.right - 1, firstLine: r.top < name.top + 24 };
+	});
+	expect(mark.h, 'a small mark, not a line of text').toBeLessThanOrEqual(26);
+	expect(mark.beside && mark.firstLine, 'beside the name’s first line, costing the row no line of its own').toBe(true);
+	// a name long enough to be cut at two lines never hides the mark (release check, 2026-11-29)
+	await page.locator(`#${a.sid} .stop-name`).evaluate((n) => {
+		n.firstChild.textContent = 'A very long stop name that runs on and on past two lines on a phone held upright, and then some more';
+	});
+	await expect(line).toBeVisible();
+	expect(
+		await line.evaluate((e) => {
+			const r = e.getBoundingClientRect();
+			const s = e.closest('summary').getBoundingClientRect();
+			return r.width > 0 && r.right <= s.right + 1 && r.top >= s.top && r.bottom <= s.bottom;
+		}),
+		'whole, inside its row',
+	).toBe(true);
+	await reloaded(page);
 	await expect(page.locator(NOTICE.line(b.sid)), 'only on its own place').toHaveCount(0);
 	for (const s of elsewhere) await expect(page.locator(NOTICE.line(s.sid)), 'only on its own date').toHaveCount(0);
 
@@ -78,14 +98,19 @@ test('a notice is a short line under its stop on its date; a tap opens the whole
 	await expect(src).toHaveAttribute('href', 'https://example.org/test/notice');
 	await expect(src, 'an outside page: it opens beside the trip').toHaveAttribute('target', '_blank');
 	expect((await src.boundingBox()).height, 'a 44 px target').toBeGreaterThanOrEqual(44);
-	await expect(line, 'opened, the line steps aside for the card').toBeHidden();
+	await expect(line, 'opened, the mark steps aside for the card').toBeHidden();
+	// the opened stop's actions: icons, each named for a screen reader and a hover; Show driver is the phone held up
+	const acts = page.locator(`#${a.sid} .stop-acts .ibtn`);
+	for (const b of await acts.all()) await expect(b).toHaveAttribute('title', /\S/);
+	const driver = page.locator(`#${a.sid} .stop-acts [data-driver]`);
+	if (await driver.count()) await expect(driver.locator('use')).toHaveAttribute('href', '#i-show');
 
 	await switchLang(page, 'zh');
 	await expect(page.locator(NOTICE.card(a.sid))).toContainText(text[0]);
 	await expect(page.locator(NOTICE.card(a.sid))).toContainText('店家或官方公布');
 });
 
-test('an unconfirmed notice reads softer than the owner’s word, and says so in words', async ({ page }) => {
+test('an unconfirmed notice reads softer than the owner’s word, by its shape and its words, not only its colour', async ({ page }) => {
 	await openTrip(page);
 	const t = await tripFacts(page);
 	const day = t.days.find((d) => d.stops.length >= 2);
@@ -107,17 +132,17 @@ test('an unconfirmed notice reads softer than the owner’s word, and says so in
 	await reloaded(page);
 	await show(page, `#${a.sid}`);
 	const look = (sid) =>
-		page.locator(`${NOTICE.line(sid)} .ntc-l`).evaluate((e) => ({
-			w: +getComputedStyle(e).fontWeight,
-			ink: getComputedStyle(e).color,
+		page.locator(NOTICE.line(sid)).evaluate((e) => ({
+			edge: getComputedStyle(e).borderTopStyle,
 			mark: getComputedStyle(e.querySelector('svg')).color,
 		}));
 	const firm = await look(a.sid);
 	const soft = await look(b.sid);
-	expect(soft.w, 'lighter words').toBeLessThan(firm.w);
-	expect(soft.ink, 'quieter ink').not.toBe(firm.ink);
+	expect(firm.edge, 'the owner’s word: a solid ring').toBe('solid');
+	expect(soft.edge, 'unconfirmed: a dashed ring, its shape says it').toBe('dashed');
 	expect(soft.mark, 'a quieter mark').not.toBe(firm.mark);
 	await expect(page.locator(NOTICE.line(b.sid))).toContainText('Unconfirmed');
+	await expect(page.locator(NOTICE.line(b.sid))).toHaveAttribute('title', /^Unconfirmed: /);
 	await expect(page.locator(NOTICE.line(a.sid))).not.toContainText('Unconfirmed');
 
 	await openStop(page, b.sid);
@@ -148,7 +173,8 @@ test('a notice of a place’s hours shows them as that day’s, on the row and i
 	await reloaded(page);
 	await show(page, `#${a.sid}`);
 	const line = page.locator(NOTICE.line(a.sid));
-	await expect(line).toContainText('That day 10:00–15:00');
+	await expect(line, 'read out with the mark').toContainText('That day 10:00–15:00');
+	await expect(line).toHaveAttribute('title', /^Hours changed: That day 10:00–15:00 · /);
 	await expect(line.locator('svg use')).toHaveAttribute('href', '#i-clock');
 	await tapRow(page, a.sid);
 	await expect(page.locator(`${NOTICE.card(a.sid)} .ntc-h`)).toHaveText(/That day\s*10:00–15:00/);
@@ -187,6 +213,12 @@ test.describe('today’s official warnings, by the day’s weather', () => {
 		await sum.click();
 		await expect(page.locator(NOTICE.warnRows(d1.id))).toHaveCount(2);
 		await expect(page.locator(NOTICE.warnRows(d1.id)).first()).toContainText('Heavy snow warning');
+		// opened, the summary only counts them: the body names each one and who checked them when, said once
+		await expect(sum.locator('.wx-warn-o')).toBeVisible();
+		await expect(sum.locator('.wx-warn-o')).toHaveText('2 in force now');
+		await expect(sum.locator('.wx-warn-t')).toBeHidden();
+		await expect(sum.locator('.wx-warn-by')).toBeHidden();
+		await expect(page.locator(NOTICE.warn(d1.id)).locator('.wx-warn-body')).toContainText('checked 09:30');
 		await expect(banner).toContainText('stays here until the page next updates');
 		await expect(page.locator(NOTICE.warn(d2.id)), 'another day: nothing').toHaveCount(0);
 	});
@@ -231,10 +263,12 @@ test("the day's weather says its snow and wind when they're worth a word, and th
 	await expect(page.locator(NOTICE.wind(d1.id)).first()).toHaveText('wind 10 m/s');
 	await expect(page.locator(NOTICE.snow(d2.id)), 'under 1 cm: nothing').toHaveCount(0);
 	await expect(page.locator(NOTICE.wind(d2.id)), 'under 8 m/s: nothing').toHaveCount(0);
-	// below zero: real minus signs and a spaced dash, never "-6--1°"; a model with no rain chance prints none
-	await expect(page.getByText('\u22126\u2009–\u2009\u22121°').first()).toBeAttached();
-	expect(await page.locator('body').innerHTML(), 'no hyphen-run range, no "null%"').not.toMatch(/-6--1°|null%/);
+	// below zero: real minus signs and a word between the ends, never "-6--1°" or a dash between two minus signs; a
+	// model with no rain chance prints none
+	await expect(page.getByText('\u22126°\u00a0to\u00a0\u22121°').first()).toBeAttached();
+	expect(await page.locator('body').innerHTML(), 'no hyphen-run range, no "null%"').not.toMatch(/-6--1°|\u2212\d+\u2009–|null%/);
 	await switchLang(page, 'zh');
+	await expect(page.getByText('\u22126°\u00a0至\u00a0\u22121°').first()).toBeAttached();
 	await expect(page.locator(NOTICE.snow(d1.id)).first()).toHaveText('降雪 12 cm');
 	await expect(page.locator(NOTICE.wind(d1.id)).first()).toHaveText('风 10 m/s');
 	await switchLang(page, 'en');
@@ -363,11 +397,11 @@ test.describe("the Sapporo demo's notices, warnings and links", { tag: '@demo' }
 		const hill = page.locator(NOTICE.line('d3-s1'));
 		await expect(hill).toContainText('Unconfirmed');
 		await expect(hill).toContainText('summit lift');
-		await expect(hill.locator('.ntc-l')).toHaveClass(/is-soft/);
+		await expect(hill).toHaveClass(/is-soft/);
 		// dinner by Odori: the owner's word
 		const odori = page.locator('#d3 li.stop[data-place="odori"] .stop-ntc');
 		await expect(odori).toContainText('Snow sculptures');
-		await expect(odori.locator('.ntc-l')).not.toHaveClass(/is-soft/);
+		await expect(odori).not.toHaveClass(/is-soft/);
 		// lunch at the lodge: its option's line in the opened stop, which opens the option's card with the notice dated
 		await openStop(page, 'd3-s4');
 		const meal = page.locator(NOTICE.mealLines('d3-s4'));

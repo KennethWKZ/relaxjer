@@ -90,7 +90,7 @@ How the page looks, moves and reads: type, colour, illustrations, motion, names 
 | [ADR-20261124-grouped-lists](decisions/ADR-20261124-grouped-lists.md)                   | 2026-11-24 | amended  | The rail, Days, More and the Sections sheet are grouped lists: cards of 52 px rows split by inset hairlines, each row ending in ›, a value with ⌃⌄, or nothing. |
 | [ADR-20261124-map-first-search](decisions/ADR-20261124-map-first-search.md)             | 2026-11-24 | amended  | Search results and the finder lie over the map (sheet or side panel); a picked place is framed with the group and marked, no line; filters behind one button.   |
 | [ADR-20261128-progressive-disclosure](decisions/ADR-20261128-progressive-disclosure.md) | 2026-11-28 | amended  | Glance layer open (Now/Next, hotel, week, day card, one-line stops); lists fold with a count; single parts are icon tiles; one money number.                    |
-| [ADR-20261129-notices-on-the-page](decisions/ADR-20261129-notices-on-the-page.md)       | 2026-11-29 | accepted | A notice is a short line on the first stop at its place that day; warnings show by today's weather only, under a day old; unconfirmed reads softer.             |
+| [ADR-20261129-notices-on-the-page](decisions/ADR-20261129-notices-on-the-page.md)       | 2026-11-29 | amended  | A notice is a short line on the first stop at its place that day; warnings show by today's weather only, under a day old; unconfirmed reads softer.             |
 
 <details>
 <summary>Superseded or deprecated (1)</summary>

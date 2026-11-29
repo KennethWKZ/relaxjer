@@ -303,3 +303,12 @@ shop box's other shops and a place card's other branches are folds with their co
 line. While you were away's earlier changes are a fold. No `details.more` is left, and an e2e opens every sheet and
 place card to keep it so. Search counts a control's words (Show driver, Directions, a link's label) as an action, not as
 what a thing says; the map's list of places folds into the stop or the hotel card that is the same place.
+
+## Amendment 2026-11-29
+
+A place's actions (`.ibtn`: Map, Directions, Show driver, Call, Copy name, Website, Weather here, Add after, Nearby and
+more, Skip; and Show driver as a link) are icons alone on a phone, the way an app's are: a 390 px row had room for four
+labelled buttons, so an opened stop's seven took two tall rows, and "Directions" and "Weather here" overflowed their
+buttons. Kenneth's call: the right icon for each meaning is enough. Each keeps its name for a screen reader and as its
+hover title, and a 48 px target; from 600 px the word comes back under the icon. Tiles and facts keep their words at
+every width, and a sentence-like action keeps its words (`memory-bank/standards/patterns/affordances.md` rule 9).

@@ -53,11 +53,13 @@ exist for them. This file extends [`frontend.md`](./frontend.md). The rules are 
 
 ### Icon-only controls
 
-9. **Icon-only only for the conventional glyphs:** search, close, back, previous and next, map pin, directions, and ⋯
-   for "more" on a card. Any other icon keeps a visible label at every width, unless 4 of 5 seniors can name the action
-   from the icon alone [8][15][16]. A tile's word and a labelled icon's word sit under the icon at the Label size, never
-   smaller ([ADR-20261128-progressive-disclosure](../decisions/ADR-20261128-progressive-disclosure.md)).
-10. **Every icon-only control has an accessible name**, and the same target size as its labelled form. `title` does
+9. **Icon-only for actions; words for places to go:** an action button (a place's Map, Directions, Show driver, Call,
+   Copy name, Website, Weather here, Add after, Nearby and more, Skip) is its icon alone on a phone, the way an app's
+   are, with one meaning per icon across the page; its word comes back from 600 px (Kenneth, 2026-11-29: a phone's row
+   had room for four labelled buttons). A tile (a part of the day to open) and a fact keep their word at every width,
+   under the icon at the Label size, never smaller [8][15][16]. A sentence-like action ("Running late? Push the rest
+   back", "Back to the original plan, for everyone") keeps its words: no icon says it ([ADR-20261128-progressive-disclosure](../decisions/ADR-20261128-progressive-disclosure.md)).
+10. **Every icon-only control has an accessible name**, and a 44 px target or larger (an icon button's is 48 px). `title` does
     nothing on touch [15].
 
 ### Disclosure and "more"

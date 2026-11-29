@@ -589,7 +589,7 @@ function fcChart() {
 		if (!f) return `<div class="fc-row is-none">${lab}<span class="fc-none-t">${Z('预报还没出', 'No forecast yet')}</span></div>`;
 		const w = Sky.wordFor(f.code, false);
 		const ex = Notice.wxExtras(f); // its snow and wind, in words for a screen reader
-		const said = `Day ${d.n}${now ? Z('（今天）', ' (today)') : ''}: ${L(w.name)}, ${Sky.tempRange(f.tmin, f.tmax)}${f.rain != null ? `, ${Z('降水', 'rain')} ${f.rain}%` : ''}${ex.snow != null ? Z(`，降雪 ${ex.snow} cm`, `, snow ${ex.snow} cm`) : ''}${ex.wind != null ? Z(`，风 ${ex.wind} m/s`, `, wind ${ex.wind} m/s`) : ''}`;
+		const said = `Day ${d.n}${now ? Z('（今天）', ' (today)') : ''}: ${L(w.name)}, ${Sky.tempRange(f.tmin, f.tmax, Z('至', 'to'))}${f.rain != null ? `, ${Z('降水', 'rain')} ${f.rain}%` : ''}${ex.snow != null ? Z(`，降雪 ${ex.snow} cm`, `, snow ${ex.snow} cm`) : ''}${ex.wind != null ? Z(`，风 ${ex.wind} m/s`, `, wind ${ex.wind} m/s`) : ''}`;
 		return `<div class="fc-row${now ? ' is-today' : ''}" role="img" aria-label="${esc(said)}">${lab}<span class="fc-t">${Sky.deg(f.tmin)}°</span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${x(f.tmin).toFixed(1)}%;width:${Math.max(x(f.tmax) - x(f.tmin), 2).toFixed(1)}%;--c:var(--ink-2)"></div></div><span class="fc-t">${Sky.deg(f.tmax)}°</span><span class="fc-rain">${icon(fcIcon(f.code))}${f.rain != null ? `${f.rain}%` : ''}</span></div>`;
 	};
 	return `<h3 class="sub">${icon('cloud')}${Z('每天的预报', 'Each day’s forecast')}</h3><div class="fc-rows">${rows.map(row).join('')}</div>`;
