@@ -1520,6 +1520,20 @@ function stopIcon(d, it) {
 		metro: METRO,
 	});
 }
+/* the timeline goes point to point, A to B (the planner, 2026-11-30): a stop's
+   Directions go from its place to the next stop's, the first one after it the group still goes to (not skipped) at
+   another place, by the mode of the day's leg between them (else transit), and Show driver shows that next stop.
+   { to, mode }, or {} when nothing follows */
+function nextStop(d, i) {
+	const own = d.schedule[i].place;
+	for (let k = i + 1; k < d.schedule.length; k++) {
+		const s = d.schedule[k];
+		if (s._skip || !s.place || !PLACES[s.place] || s.place === own) continue;
+		const leg = ((LEGS[d.id] && dayLegs(d)) || []).find((l) => l[0] === own && l[1] === s.place);
+		return { to: s.place, mode: leg && MODES[leg[2]] ? leg[2] : 'transit' };
+	}
+	return {};
+}
 // a time range's start ("10:30–12:00" → "10:30"); the whole range shows when the stop opens
 const tStart = (t) => String(t).replace(/^(\D*\d{1,2}:\d{2})\s*[–-]\s*\d{1,2}:\d{2}$/, '$1');
 // minutes, said short: "45 分钟" / "45 min", "1 小时 20 分" / "1 h 20 min"
@@ -1643,7 +1657,7 @@ function secDay(d, today) {
 		// the place's own weather page (a mountain's), one tap out, among the actions on the way
 		const wxGo = it.place ? wxHref(it.place) : '';
 		const acts = [
-			it.place ? placeActs(it.place, { noSite: true }) : '',
+			it.place ? placeActs(it.place, { noSite: true, ...nextStop(d, i) }) : '',
 			wxGo ? `<a class="ibtn stop-wx" href="${esc(wxGo)}" target="_blank" rel="noopener">${ibtn('cloud', Z('当地天气', 'Weather here'))}</a>` : '',
 			closes[i] ? '' : addAfter(d, `${i}`),
 			more
@@ -1684,7 +1698,7 @@ function secDay(d, today) {
         ${head}
         ${it._clash ? `<p class="warn stop-clash">${icon('alert')}<span>${esc(Z(`推迟后会撞到 ${L(it._clash.t)}「${stopName(it._clash)}」：这一项缩短或跳过`, `Now runs into the fixed ${L(it._clash.t)} ${stopName(it._clash)}: shorten or skip this`))}</span>${canSkip(d, it) ? `<button type="button" class="mlink" data-skip="${d.id}|${i}">${icon('skip')}<span>${Z('跳过', 'Skip')}</span></button>` : ''}</p>` : ''}
         ${skipShutHTML(d, it, i, isToday)}
-        ${it.place ? `<div class="stop-drv"><button type="button" class="mlink" data-driver="${it.place}" title="${Z('给司机看', 'Show driver')}">${icon('show')}<span class="dlbl">${Z('给司机看', 'Show driver')}</span></button></div>` : ''}
+        ${it.place ? `<div class="stop-drv"><button type="button" class="mlink" data-driver="${nextStop(d, i).to || it.place}" title="${Z('给司机看', 'Show driver')}">${icon('show')}<span class="dlbl">${Z('给司机看', 'Show driver')}</span></button></div>` : ''}
         ${moreSheet}</div></li>`;
 	});
 	if (d.split) {

@@ -179,7 +179,9 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   show, a booked table) keeps its red 定 seal and its whole time on a second line. A note the group must act on (wear a
   hat, book ahead: the stop's `todo`) stays as a short second line; a notice about its place that day is a small mark at the end of the stop's row
   (below). Tap a stop to open it: its whole time, its note and
-  longer note, its Map, Directions and Show driver as icons, **Nearby and more** for its sheet (the local
+  longer note, its Map, **Next stop** (directions from this stop to the next one it goes to, by that leg's walk, drive
+  or ride; the last stop of the day has plain Directions) and Show driver (the next stop, so a taxi takes you there) as
+  icons, **Nearby and more** for its sheet (the local
   words, a photo where there is one, the shop box, the food, drinks, rest spots and toilets near it, and the place's
   website and Google details; never Map, Directions or Show driver again), and **Skip**
   (below). Search finds what's inside a stop and opens it. On the stop under way and the next one, **Show driver**
