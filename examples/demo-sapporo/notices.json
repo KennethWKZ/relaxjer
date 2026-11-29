@@ -1,0 +1,86 @@
+{
+	"updated": "2027-02-08T01:00:00.000Z",
+	"notices": [
+		{
+			"id": "demo:music:2027-02-07:closed",
+			"date": "2027-02-07",
+			"place": "music",
+			"kind": "closed",
+			"text": ["包场活动，不对外开放（示范）", "Booked for a private event (demo)"],
+			"source": "https://example.org/demo-notices/music-box",
+			"owner": true,
+			"checked": "2027-02-06",
+			"by": "agent"
+		},
+		{
+			"id": "demo:teine:2027-02-08:notice",
+			"date": "2027-02-08",
+			"place": "teine",
+			"kind": "notice",
+			"text": ["网上有人说下午风大的话山顶缆车可能停开（示范）", "Posts online say the summit lift may stop if the wind picks up in the afternoon (demo)"],
+			"source": "https://example.org/demo-notices/teine-posts",
+			"owner": false,
+			"checked": "2027-02-08",
+			"by": "agent"
+		},
+		{
+			"id": "demo:lodge:2027-02-08:notice",
+			"date": "2027-02-08",
+			"place": "示範ゲレンデ食堂",
+			"kind": "notice",
+			"text": ["只收现金：刷卡机坏了（示范）", "Cash only: the card reader is down (demo)"],
+			"source": "https://example.org/demo-notices/lodge",
+			"owner": true,
+			"checked": "2027-02-08",
+			"by": "agent"
+		},
+		{
+			"id": "demo:odori:2027-02-08:notice",
+			"date": "2027-02-08",
+			"place": "odori",
+			"kind": "notice",
+			"text": [
+				"正在堆雪雕，公园中间几段路封了，从北边绕过去（示范）",
+				"Snow sculptures going up: some paths through the middle are shut, walk round by the north side (demo)"
+			],
+			"source": "https://example.org/demo-notices/odori",
+			"owner": true,
+			"checked": "2027-02-08",
+			"by": "agent"
+		},
+		{
+			"id": "demo:shiroi:2027-02-09:hours",
+			"date": "2027-02-09",
+			"place": "shiroi",
+			"kind": "hours",
+			"text": ["提早关门，最后入场 15:00（示范）", "Closes early; last entry 15:00 (demo)"],
+			"hours": ["10:00–16:00", "10:00–16:00"],
+			"source": "https://example.org/demo-notices/shiroi",
+			"owner": true,
+			"checked": "2027-02-08",
+			"by": "status"
+		},
+		{
+			"id": "demo:curry:2027-02-09:closed",
+			"date": "2027-02-09",
+			"place": "示範スープカレー",
+			"kind": "closed",
+			"text": ["员工休假，店休一天（示范）", "Staff holiday: closed for the day (demo)"],
+			"source": "https://example.org/demo-notices/soup-curry",
+			"owner": true,
+			"checked": "2027-02-08",
+			"by": "agent"
+		},
+		{
+			"id": "demo:zoo:2027-02-10:notice",
+			"date": "2027-02-10",
+			"place": "zoo",
+			"kind": "notice",
+			"text": ["企鹅散步要看路上的雪，动物园 10:30 公布（示范）", "The penguin walk depends on the snow on the paths; the zoo says at 10:30 (demo)"],
+			"source": "https://example.org/demo-notices/zoo",
+			"owner": true,
+			"checked": "2027-02-08",
+			"by": "agent"
+		}
+	]
+}

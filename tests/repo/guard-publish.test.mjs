@@ -72,3 +72,59 @@ test('guard-publish: work on the script itself is not publishing', () => {
 	])
 		assert.equal(decide({ command }), 'pass', command);
 });
+
+test('guard-publish: the scheduled job is launchd only; a session may run its --dry-run (ADR-20261129-autopilot)', () => {
+	for (const command of [
+		'node scripts/autopilot/run.mjs --trip trips/demo --dry-run',
+		'node scripts/autopilot/run.mjs --trip trips/demo --mode full --dry-run --no-agent',
+		'pnpm autopilot --trip trips/demo --dry-run',
+		'rg autopilot scripts',
+		'node --test tests/unit/autopilot.test.mjs',
+		'pnpm autopilot:launchd --trip trips/demo',
+		'cd scripts/autopilot && node run.mjs --trip ../../trips/demo --dry-run',
+		'node --test tests/unit/autopilot.test.mjs tests/unit/clock.test.mjs',
+		'pnpm --silent autopilot --trip trips/demo --mode hourly --dry-run --now 2030-02-02T04:20:00Z > /tmp/ap.log 2>&1; echo $?',
+		'nice -n 10 pnpm autopilot --trip trips/demo --dry-run',
+		"git commit -F - <<'EOF'\nfix: the autopilot no longer runs under bash -c\nEOF",
+	])
+		assert.equal(decide({ command }), 'pass', command);
+	for (const command of [
+		'node scripts/autopilot/run.mjs --trip trips/demo',
+		'node scripts/autopilot/run.mjs --trip trips/demo --mode full',
+		'pnpm autopilot --trip trips/demo',
+		'cd /tmp && node /x/scripts/autopilot/run.mjs --trip trips/demo',
+		'cd scripts/autopilot && node run.mjs --trip ../../trips/demo',
+		'cd scripts/autopilot\nnode ./run.mjs --trip ../../trips/demo',
+		'env -C scripts/autopilot node run.mjs --trip ../../trips/demo',
+		'node scripts/autopilot/./run.mjs --trip trips/demo',
+		'node scripts//autopilot//run.mjs --trip trips/demo',
+		'node scripts/autopilot/run.mjs --trip trips/demo --dry-run; node scripts/autopilot/run.mjs --trip trips/demo',
+		// a --dry-run that never reaches the script: in a comment, after a `&`, or handed to a wrapper
+		'node scripts/autopilot/run.mjs --trip trips/demo # --dry-run',
+		'node scripts/autopilot/run.mjs --trip trips/demo & echo --dry-run',
+		'bash -c "node scripts/autopilot/run.mjs --trip trips/demo" --dry-run',
+		`sh -c 'pnpm autopilot --trip trips/demo' x --dry-run`,
+		'eval "pnpm autopilot --trip trips/demo" --dry-run',
+		'echo "node scripts/autopilot/run.mjs --trip trips/demo" | sh',
+		'echo trips/demo | xargs -I{} node scripts/autopilot/run.mjs --trip {} --dry-run-not',
+		"bash <<'EOF'\nnode scripts/autopilot/run.mjs --trip trips/demo\nEOF",
+		"cd scripts/autopilot && bash <<< 'node run.mjs --trip ../../trips/demo'",
+		`node -e "import('./scripts/autopilot/run.mjs')" --dry-run`,
+		'node scripts/autopilot/run.mjs --trip "$T" --dry-run',
+		// the package script with options before its name, or through node's own script runner
+		'pnpm --silent autopilot --trip trips/demo',
+		'pnpm run --silent autopilot --trip trips/demo',
+		'pnpm --dir /x autopilot --trip trips/demo',
+		'npm run-script autopilot -- --trip trips/demo',
+		'node --run autopilot -- --trip trips/demo',
+		// faking what the script's own check reads (launchd.mjs isLaunchdRun)
+		'RELAXJER_AUTOPILOT_JOB=local.relaxjer.autopilot.demo node x.mjs',
+		'export RELAXJER_AUTOPILOT_JOB=x',
+		'CLAUDECODE= node x.mjs',
+		'unset CLAUDECODE; node x.mjs',
+		'env -u CLAUDECODE node x.mjs',
+		'env -i PATH=/usr/bin node x.mjs',
+	])
+		assert.equal(decide({ command }), 'deny', command);
+	assert.equal(decide({ code: "spawn('node', ['scripts/autopilot/run.mjs'])" }), 'deny', 'a context-mode shell naming it');
+});

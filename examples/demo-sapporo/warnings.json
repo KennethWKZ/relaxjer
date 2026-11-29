@@ -1,0 +1,10 @@
+{
+	"checked": "2027-02-08T01:00:00.000Z",
+	"reported": "2027-02-08T09:50:00+09:00",
+	"spots": {
+		"sapporo": [
+			{ "code": "15", "zh": "强风注意报", "ja": "強風注意報", "en": "Strong wind advisory", "level": "advisory" },
+			{ "code": "06", "zh": "大雪警报", "ja": "大雪警報", "en": "Heavy snow warning", "level": "warning" }
+		]
+	}
+}

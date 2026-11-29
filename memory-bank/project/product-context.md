@@ -1,6 +1,6 @@
 ---
 created: 2026-10-01
-updated: 2026-10-02
+updated: 2026-11-29
 ---
 
 # Product Context
@@ -160,6 +160,12 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   over every view, chosen per trip (`TRIP.sky`: live weather, a snow globe, snow piling on the tabs, or off): it
   follows each day's forecast, falls behind the words, has a pause button the phone remembers, stops while the page is
   hidden and holds still under reduced motion (ADR-20261122-day-views).
+- **What changed since the plan was written** (ADR-20261129-autopilot, ADR-20261129-notices-on-the-page): a notice the
+  autopilot read is a short line on the first stop at its place that day (or under its meal), its whole text, whose
+  word it is, when it was read and its source on a tap; a report the place didn't make reads softer and says
+  "Unconfirmed", and only the place's own word closes it or changes its hours. Official weather warnings show by
+  today's weather only, from a check under a day old, the strongest setting the emphasis. The forecast says snow and
+  wind when they matter and credits its sources. Nothing is drawn when there's nothing to say, and nothing new loads.
 - **Destination info:** a checklist (groups marked shared tick for everyone with group sync), weather, tax refund with
   minimum spend, airport transfer options decided on the day, a shopping box, a free-day time budget worked back from
   the flight.

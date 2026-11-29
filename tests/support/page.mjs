@@ -641,3 +641,51 @@ export async function openSkipFold(page, day) {
 	if (!(await fold.evaluate((d) => d.open))) await fold.locator('> summary').click();
 	return fold;
 }
+
+/** What changed since the data was written (ADR-20261129-autopilot; 06-notices.js): a notice's line on a stop's row and
+ *  its card once the stop opens, a meal's option lines, a food card's dated hours, today's warnings banner by the
+ *  day's weather, the forecast's snow and wind, and the outside pages (the day's forecast, a place's, the roads). */
+export const NOTICE = {
+	line: (sid) => `#${sid} > .stop-b > details.stop-x > summary .stop-ntc`,
+	card: (sid) => `#${sid} .stop-open > .ntc`,
+	soft: '.is-soft',
+	shutWhy: (sid) => `#${sid} .stop-shut .ntc-why`,
+	mealLines: (sid) => `#${sid} .stop-eat-ntc a.eat-ntc`,
+	foodCard: '#placeSheet .hang.food',
+	foodHours: '#placeSheet .ntc-hl',
+	warn: (day) => `#${day} details.wx-warn`,
+	warnSum: (day) => `#${day} details.wx-warn > summary`,
+	warnRows: (day) => `#${day} .wx-warn-list > li`,
+	snow: (day) => `#${day} .wx-snow`,
+	wind: (day) => `#${day} .wx-wind`,
+	age: (day) => `#${day} .wx-age`,
+	dayWxLink: (day) => `#${day} a.wx-go, #${day} a.lf-go`,
+	stopWx: (sid) => `#${sid} a.stop-wx`,
+	roadsFold: (sid) => `#${sid} .ntc-roads a`,
+	roadsRoute: '.l-route a.l-roads',
+	fcCredit: '#weather [data-fc-checked]',
+};
+
+/** Feeds the page side data as a refresh would have built it (window.NOTICES, WARNINGS, WX_LINKS, FORECAST…), for the
+ *  next load: the page's own value is kept out, so a trip with its own data reads the test's. Reload after. */
+export const feedPage = (page, data) =>
+	page.addInitScript((d) => {
+		for (const [k, v] of Object.entries(d)) Object.defineProperty(window, k, { configurable: true, get: () => v, set: () => {} });
+	}, data);
+
+/** "YYYY-MM-DD HH:MM" in a time zone, as the moment an autopilot run would stamp (an ISO time in UTC) */
+export function isoIn(tz, local) {
+	const guess = Date.parse(`${local.replace(' ', 'T')}:00Z`);
+	const f = new Intl.DateTimeFormat('en-CA', {
+		timeZone: tz,
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23',
+	});
+	const p = Object.fromEntries(f.formatToParts(new Date(guess)).map((x) => [x.type, x.value]));
+	const shown = Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`);
+	return new Date(guess - (shown - guess)).toISOString();
+}

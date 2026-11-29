@@ -79,8 +79,8 @@ test("a day's forecast shows on its row only inside the forecast", async ({ page
 		'the others show nothing',
 	).toBe(true);
 	const first0 = page.locator(R.row).locator('.day-wx').first();
-	await expect(first0).toHaveText('-3°');
-	await expect(first0).toHaveAttribute('aria-label', /forecast: .+, high -3°/);
+	await expect(first0).toHaveText('−3°', 'a real minus sign, not a hyphen');
+	await expect(first0).toHaveAttribute('aria-label', /forecast: .+, high −3°/);
 });
 
 // audit batch 8: the list is "Each day" (a trip can run past a week); today is named where its weekday goes and ringed,

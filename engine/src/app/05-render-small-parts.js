@@ -151,12 +151,31 @@ function mealGroup(d, it, meal, slots) {
 				? placeLL(it.place)
 				: null;
 	const where = spec.some(([sl]) => HOTEL_AREA.has(sl)) ? Z('（酒店附近）', ' (near the hotel)') : '';
+	const fName = (f) => (lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad);
+	// what the autopilot learned about an option that day (06-notices.js): a mark on its chip and one line under the row,
+	// which opens its card (the whole notice is there); a closed one's reason too, though its chip is gone
+	const ntc = (f) => ntcAt(f.name_trad, d.date);
+	const ntcRows = all
+		.map((f) => {
+			const shut = !opts.includes(f);
+			const n = ntc(f).find((x) => (Notice.role(x) === 'closed') === shut);
+			return n ? `<a class="eat-ntc" href="#${foodId(f)}">${ntcLine(n, { name: fName(f) })}</a>` : '';
+		})
+		.join('');
 	const html =
 		opts.length || hidden
 			? `<p class="eat-h">${icon('food')}${esc(L(MEAL_NAMES[meal]))}${where}${opts.length > 1 ? Z(' · 按评分', ' · by rating') : ''}${hidden ? `<span class="eat-r"> · ${Z(`${hidden}家今天休息`, `${hidden} closed today`)}</span>` : ''}</p>
-      ${opts.length ? `<div class="eat-row">${opts.map((f) => `<a class="eat-chip" href="#${foodId(f)}">${esc(lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad)}${star(f.rating)}</a>`).join('')}${more(opts.length)}</div>` : ''}`
+      ${opts.length ? `<div class="eat-row">${opts.map((f) => `<a class="eat-chip${ntc(f).length ? ' has-ntc' : ''}" href="#${foodId(f)}">${ntc(f).length ? icon('info', 'eat-ntc-ic') : ''}${esc(fName(f))}${star(f.rating)}</a>`).join('')}${more(opts.length)}</div>` : ''}${ntcRows ? `<div class="eat-ntcs">${ntcRows}</div>` : ''}`
 			: '';
-	return { html, c };
+	return { html, c, ntc: ntcRows };
+}
+/** a meal stop's options with a notice that day, as their lines (each opens its card): in the opened stop too, since the
+ *  chips themselves wait in its sheet ("cash only today" is worth knowing before that) */
+function mealNtcHTML(d, it) {
+	const hit = (MEAL_AT[d.id] || []).find(([re]) => re.test(Array.isArray(it.what) ? it.what[0] : String(it.what || '')));
+	if (!hit || !NOTICES.length) return '';
+	const rows = hit[1].map(([meal, slots]) => mealGroup(d, it, meal, slots).ntc).join('');
+	return rows ? `<div class="eat-ntcs stop-eat-ntc">${rows}</div>` : '';
 }
 // wishlist food that suits any of this stop's meals: one list, distances from one point
 /** a far wishlist chip's way there (Reach, ADR-20261128-near-me-all): the distance under 1.2 km, as before; past it the
@@ -589,7 +608,7 @@ function driveStopsFold(d, sid, list) {
 			const note = `<p class="xsmall muted">${Z('只是参考，不在行程里：想停就停。', 'For reference, not part of the plan: stop when you need to.')}${isDay && dep != null ? Z('「下一个」按出发后的时间估，不看定位；路上慢的话可能还没到。', ' “Next” is guessed from the time since setting off, not your location; on a slow road you may not be there yet.') : ''}</p>`;
 			const credit = `<p class="xsmall muted">${Z('资料：', 'Data: ')}${esc(DRIVE_STOPS.src || 'Google Maps')}${DRIVE_STOPS.checked ? Z(` · ${Time.shortDate(DRIVE_STOPS.checked, 'zh')} 核对`, ` · checked ${Time.shortDate(DRIVE_STOPS.checked, 'en')}`) : ''}</p>`;
 			const timed = isDay && dep != null ? ` data-drv-dep="${dep}" data-drv-len="${+e.min}"` : '';
-			return `<div class="stop-near stop-dstops"${timed}><button type="button" class="sn-tog" data-opts="${key}" aria-expanded="${open}" aria-controls="${key}">${icon('car')}<span class="sn-h">${Z(`沿途休息 · ${n} 个`, `${n} stop${n > 1 ? 's' : ''} on the way`)}${all24.length ? `<small class="drv-24n"><span class="drv-sep"> · </span>${Z(`${all24.length} 个 24 小时`, `${all24.length} open 24 h`)}</small>` : ''}</span>${icon('chev', 'chev')}</button><div class="sn-list drv-list" id="${key}"${open ? '' : ' hidden'}>${head}${cold}<ol class="spots drv-stops">${e.stops.map(driveStopRow).join('')}</ol>${note}${credit}</div></div>`;
+			return `<div class="stop-near stop-dstops"${timed}><button type="button" class="sn-tog" data-opts="${key}" aria-expanded="${open}" aria-controls="${key}">${icon('car')}<span class="sn-h">${Z(`沿途休息 · ${n} 个`, `${n} stop${n > 1 ? 's' : ''} on the way`)}${all24.length ? `<small class="drv-24n"><span class="drv-sep"> · </span>${Z(`${all24.length} 个 24 小时`, `${all24.length} open 24 h`)}</small>` : ''}</span>${icon('chev', 'chev')}</button><div class="sn-list drv-list" id="${key}"${open ? '' : ' hidden'}>${head}${roadsLink(roadsHref(d))}${cold}<ol class="spots drv-stops">${e.stops.map(driveStopRow).join('')}</ol>${note}${credit}</div></div>`;
 		})
 		.join('');
 }
@@ -709,12 +728,14 @@ const mrtText = (m) =>
 				)
 			: Z(`最近${METRO[0]}${m.zh}（约${m.km}公里，要转车）`, `Nearest ${METRO[1]} ${m.en || m.zh} (~${m.km} km; take a bus or taxi)`);
 const mrtLine = (m) => (m ? `<p class="xsmall">${icon('train')} ${escText(mrtText(m))}</p>` : '');
-function foodRow(f) {
+function foodRow(f, date = null) {
 	const name = lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad;
 	const dish = lang === 'en' ? f.dish_en : f.dish_zh;
 	const shut = (f.closed_dates || []).filter((d) => TRIP_DATES.includes(d));
 	const tag = f.paused ? Z('暂停营业', 'paused') : shut.length ? `${shut.map(md).join(' ')} ${Z('休', 'closed')}` : '';
-	return `<li><a class="food-row" href="#${esc(foodId(f))}"><span class="fr-main"><span class="fr-name">${esc(name)}</span>${dish ? `<span class="fr-dish">${escText(dish)}</span>` : ''}</span>${tag ? `<span class="fr-x">${esc(tag)}</span>` : ''}${f.rating ? `<span class="fr-r">★${esc(f.rating)}</span>` : ''}${icon('chev', 'fr-chev')}</a></li>`;
+	// a notice on the day the list is for (06-notices.js), beyond the closed day its tag already says: its line, under the dish
+	const n = date ? ntcAt(f.name_trad, date).find((x) => Notice.role(x) !== 'closed') : null;
+	return `<li><a class="food-row" href="#${esc(foodId(f))}"><span class="fr-main"><span class="fr-name">${esc(name)}</span>${dish ? `<span class="fr-dish">${escText(dish)}</span>` : ''}${n ? `<span class="fr-ntc">${ntcLine(n)}</span>` : ''}</span>${tag ? `<span class="fr-x">${esc(tag)}</span>` : ''}${f.rating ? `<span class="fr-r">★${esc(f.rating)}</span>` : ''}${icon('chev', 'fr-chev')}</a></li>`;
 }
 // the card for a drink, food, wishlist or optional id, built from the data (the page shows compact rows, not every card)
 const drinkName = (x) => (lang === 'en' ? x.name_en || x.name_zh : x.name_zh);
@@ -754,11 +775,11 @@ function placeCardHTML(id) {
 	const o = OPTIONAL.find((x) => x.id === id);
 	return o ? optCard(o) : '';
 }
-function foodBlock(slots, h) {
+function foodBlock(slots, h, date = null) {
 	const items = (EXTRA.food || []).filter((f) => slots.includes(f.slot));
 	if (!items.length) return '';
 	// what the list is goes before it, where "below" means what it says (audit batch 12)
-	return `<div class="block">${blockH('food', h || ['去哪吃（参考）', 'Where to eat (suggestions)'])}<p class="note food-note">${Z('以下为推荐，非原计划；评分会变，出发前查Google地图。', 'Suggestions below, not in the original plan. Ratings change; check Google Maps first.')}</p><ul class="food-rows">${items.map(foodRow).join('')}</ul></div>`;
+	return `<div class="block">${blockH('food', h || ['去哪吃（参考）', 'Where to eat (suggestions)'])}<p class="note food-note">${Z('以下为推荐，非原计划；评分会变，出发前查Google地图。', 'Suggestions below, not in the original plan. Ratings change; check Google Maps first.')}</p><ul class="food-rows">${items.map((f) => foodRow(f, date)).join('')}</ul></div>`;
 }
 function foodCard(f) {
 	const name = lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad;
@@ -766,13 +787,22 @@ function foodCard(f) {
 		? `<span class="rating${/google/i.test(f.rating_source || '') ? ' rating-q' : ''}">${icon('star', 'star')}<b>${esc(f.rating)}</b>${f.reviews ? ` · ${num(f.reviews)} ${Z('则评论', 'reviews')}` : ''}<span class="xsmall" title="${esc(f.rating_source || '')}"> · ${esc(srcShort(f.rating_source))}${f.rating_checked ? ` · ${Z('查于', 'checked')} ${esc(dateLabel(f.rating_checked))}` : ''}</span></span>`
 		: '';
 	const q = f.maps_query || f.address_trad || name;
+	const fNts = ntcAt(f.name_trad); // every notice on it, each with its date (06-notices.js)
 	return `<article class="hang food" id="${esc(foodId(f))}">
       <div class="hang-h"><div><p class="hang-name"${altX(name, f.name_zh, f.name_en, f.name_trad)}>${esc(name)}</p><p class="hang-meta">${escText(lang === 'en' ? f.dish_en : f.dish_zh)}${(lang === 'en' ? f.price_hint_en : f.price_hint_zh) ? ` · ${escText(lang === 'en' ? f.price_hint_en : f.price_hint_zh)}` : ''}</p>${rating}</div></div>
       ${f.address_trad ? `<p class="addr">${icon('pin')}<span>${escText(f.address_trad)}${f.address_en && lang === 'en' ? `<br><span class="xsmall">${escText(f.address_en)}</span>` : ''}</span></p>` : ''}
       ${(lang === 'en' ? f.hours_en : f.hours_zh) ? `<p class="xsmall">${icon('clock')} ${escText(lang === 'en' ? f.hours_en : f.hours_zh)}${f.hours_check ? ` <b class="hchk">${Z('与 Google 不同，以 Google 为准', 'Google differs; trust Google')}</b>` : ''}</p>` : ''}
+      ${fNts
+				.filter((n) => Notice.role(n) === 'hours')
+				.map(
+					(n) =>
+						`<p class="xsmall ntc-hl">${icon('clock')} <span><b>${esc(dateLabel(n.date))}</b> ${keepRanges(esc(L(n.hours)))} ${Z('（只限当天）', '(that day only)')}</span></p>`,
+				)
+				.join('')}
       ${mrtLine(f.mrt)}
       ${rrLine(f.gpid, f.lat, f.lng)}
       ${closedNote(f)}
+      ${fNts.map((n) => ntcCard(n, { dated: true, hours: false })).join('')}
       ${(lang === 'en' ? f.note_en : f.note_zh) ? `<p class="note">${esc(lang === 'en' ? f.note_en : f.note_zh)}</p>` : ''}
       ${gBox(f.gpid)}
       <div class="links-row">${nativeChip(f.name_trad, f.name_roma)}${gBtn(f.gpid, `f:${(EXTRA.food || []).indexOf(f)}`)}${extI(gmSearch(q, f.gpid), Z('地图', 'Map'), 'pin')}${extI(gmDir(q, 'transit', undefined, f.gpid), Z('路线', 'Directions'), 'route')}${f.site ? extI(f.site, Z('官网', 'Website'), 'ext') : ''}${addBtn(name, f.lat, f.lng, f.gpid, q, f.address_trad, `f:${(EXTRA.food || []).indexOf(f)}`)}</div>
@@ -861,5 +891,10 @@ function routeCard(day) {
 				)}" target="_blank" rel="noopener">${icon('map')}<span class="l-leg-t">${chunks.length > 1 ? `${Z('全程路线', 'Whole route')} ${i + 1}/${chunks.length}<span class="l-leg-sub"> · ${esc(end(c[0]))} → ${esc(end(c[c.length - 1]))}</span>` : Z('全程路线', 'Whole route')}</span><span class="l-leg-m">${Z('开车', 'drive')}${mapsApp === 'apple' ? ' · Google' : ''}</span></a>`,
 		)
 		.join('');
-	return `<div class="l-route" id="${day.id}-route">${rows}<div class="l-legs">${multi}</div></div>`;
+	// a day that drives: the road-information page (closures, snow on the road), one tap out (06-notices.js)
+	const roads = roadsHref(day);
+	const road = roads
+		? `<a class="l-leg l-roads" href="${esc(roads)}" target="_blank" rel="noopener">${icon('car')}<span class="l-leg-t">${Z('路况和封路', 'Road conditions')}</span><span class="l-leg-m">${esc(Notice.host(roads))}</span></a>`
+		: '';
+	return `<div class="l-route" id="${day.id}-route">${rows}<div class="l-legs">${multi}${road}</div></div>`;
 }

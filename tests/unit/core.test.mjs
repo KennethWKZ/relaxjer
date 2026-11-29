@@ -17,6 +17,7 @@ import * as Drives from '../../engine/src/core/drives.mjs';
 import * as Opening from '../../engine/src/core/opening.mjs';
 import * as Reach from '../../engine/src/core/reach.mjs';
 import * as Chart from '../../engine/src/core/chart.mjs';
+import * as Notice from '../../engine/src/core/notice.mjs';
 
 test('Chart: an axis keeps its top near the largest bar, in round steps', () => {
 	assert.deepEqual(Chart.axis(460), { top: 600, marks: [0, 150, 300, 450, 600] }, 'RM 460: not an axis to 800');
@@ -189,6 +190,11 @@ test('Time: now in the destination, not on the phone', () => {
 		'trip-season dates move; a date outside the season (a source) stays',
 	);
 	assert.equal(Time.shiftDates('2027-03-10', 0, '2027-01-01', '2027-12-31'), '2027-03-10');
+	assert.equal(
+		Time.shiftDates('2027-03-10T01:00:00.000Z · 2027-03-10T10:00:00+09:00 · 20270310', 364, '2026-11-13', '2027-07-17'),
+		'2028-03-08T01:00:00.000Z · 2028-03-08T10:00:00+09:00 · 20270310',
+		'a moment moves with its date; digits that are no date stay',
+	);
 	assert.deepEqual(Time.nowIn('Asia/Tokyo', at), { date: '2027-03-14', mins: 150 });
 	// each zone keeps its own formatter: asking for one zone never answers in the last one asked
 	assert.deepEqual(Time.nowIn('Asia/Taipei', at), { date: '2027-03-14', mins: 90 });
@@ -1181,4 +1187,125 @@ test('Tax: a coupon’s best discount, from what it prints', () => {
 	assert.equal(Tax.couponBest({ items: [['满 ¥5,000 减 ¥500', '¥500 off from ¥5,000']] }), null, 'an amount off: no percent');
 	assert.equal(Tax.couponBest({ items: [['打 95 折', '']] }), null, 'Chinese 折 alone is not read');
 	assert.equal(Tax.couponBest(null), null);
+});
+
+// the autopilot's notices on the page (ADR-20261129-autopilot): a place shut or its hours changed only on the owner's word;
+// anything else is a line, softer while unconfirmed; the surest notice leads
+test('Notice: which notices a place shows on a date, and what each one does', () => {
+	const n = (o) => ({ id: o.id || o.kind, date: '2027-02-08', place: 'peak', kind: 'notice', text: ['示范', 'Demo'], owner: false, ...o });
+	const all = [
+		n({ id: 'a', kind: 'notice' }),
+		n({ id: 'b', kind: 'notice', owner: true }),
+		n({ id: 'c', kind: 'hours', owner: true, hours: ['10:00–15:00', '10:00–15:00'] }),
+		n({ id: 'd', date: '2027-02-09', kind: 'closed', owner: true }),
+		n({ id: 'e', place: 'other' }),
+		{ id: 'f', date: '2027-02-08', place: 'peak', kind: 'moved', text: ['x', 'y'] }, // not a kind the page knows
+		n({ id: 'g', text: ['只有中文'] }), // both languages or nothing
+	];
+	assert.deepEqual(
+		Notice.forPlace(all, 'peak', '2027-02-08').map((x) => x.id),
+		['b', 'c', 'a'],
+		'the owner’s word first',
+	);
+	assert.deepEqual(
+		Notice.forPlace(all, 'peak').map((x) => x.id),
+		['b', 'c', 'd', 'a'],
+		'every date, by date within the owner’s word',
+	);
+	assert.deepEqual(Notice.forPlace(all, '', '2027-02-08'), []);
+	assert.deepEqual(Notice.forPlace(null, 'peak'), []);
+	assert.equal(Notice.role(all[3]), 'closed');
+	assert.equal(Notice.role(all[2]), 'hours');
+	assert.equal(Notice.role(all[1]), 'line');
+	assert.equal(Notice.role(n({ kind: 'closed', owner: false })), 'line', 'unconfirmed: a line, never the shut state');
+	assert.equal(Notice.role(n({ kind: 'hours', owner: true })), 'line', 'hours without the hours: a line');
+	assert.equal(Notice.confirmed(all[0]), false);
+	assert.equal(Notice.confirmed(all[1]), true);
+});
+
+test('Notice: a source opens only as http(s), labelled by its host', () => {
+	assert.equal(Notice.host('https://www.example.org/demo/notice?x=1'), 'example.org');
+	assert.equal(Notice.host('http://Example.ORG:8080/a'), 'example.org');
+	assert.equal(Notice.safeHref('javascript:alert(1)'), '');
+	assert.equal(Notice.safeHref('https://example.org/"onmouseover'), '');
+	assert.equal(Notice.host('ftp://example.org/'), '');
+	assert.equal(Notice.host(undefined), '');
+});
+
+// JMA's warnings by today's weather: nothing on another day, nothing from a check a day old, the strongest first
+test('Notice: the warnings a day shows, strongest first, only today and while the check is fresh', () => {
+	const w = {
+		checked: '2027-02-08T01:00:00.000Z',
+		spots: {
+			city: [
+				{ code: '15', zh: '强风注意报', ja: '強風注意報', en: 'Strong wind advisory', level: 'advisory' },
+				{ code: '06', zh: '大雪警报', ja: '大雪警報', en: 'Heavy snow warning', level: 'warning' },
+				{ code: '06', zh: '大雪警报', ja: '大雪警報', en: 'Heavy snow warning', level: 'warning' },
+				{ code: '99', zh: '气象警报或注意报', en: 'Weather warning or advisory', level: 'odd' },
+			],
+			hill: [],
+		},
+	};
+	const now = { date: '2027-02-08', mins: 10 * 60 + 35 };
+	const checked = { date: '2027-02-08', mins: 10 * 60 };
+	const got = Notice.warningsFor(w, 'city', { day: '2027-02-08', now, checked });
+	assert.equal(got.level, 'warning');
+	assert.deepEqual(
+		got.list.map((x) => [x.code, x.level]),
+		[
+			['06', 'warning'],
+			['15', 'advisory'],
+			['99', 'advisory'],
+		],
+		'said once, an unknown level read as an advisory',
+	);
+	assert.equal(Notice.warningsFor(w, 'city', { day: '2027-02-09', now, checked }), null, 'another day: nothing');
+	assert.equal(Notice.warningsFor(w, 'hill', { day: '2027-02-08', now, checked }), null, 'none in force: nothing');
+	assert.equal(Notice.warningsFor(w, 'nowhere', { day: '2027-02-08', now, checked }), null);
+	const late = { date: '2027-02-09', mins: 10 * 60 + 1 };
+	assert.equal(Notice.warningsFor(w, 'city', { day: late.date, now: late, checked }), null, 'a day old: says nothing about now');
+	const early = { date: '2027-02-08', mins: 6 * 60 };
+	assert.ok(Notice.warningsFor(w, 'city', { day: early.date, now: early, checked }), 'a clock set back a few hours still reads it');
+	assert.equal(Notice.warningsFor(w, 'city', { day: now.date, now, checked: null }), null, 'no check time: nothing');
+	assert.equal(Notice.warningsFor(null, 'city', { day: now.date, now, checked }), null);
+	const emergency = {
+		spots: { city: [...w.spots.city, { code: '32', zh: '暴风雪特别警报', en: 'Blizzard emergency warning', level: 'emergency' }] },
+	};
+	assert.equal(Notice.warningsFor(emergency, 'city', { day: now.date, now, checked }).level, 'emergency');
+});
+
+test('Notice: snow and wind worth a word, and who the forecast is credited to', () => {
+	assert.deepEqual(Notice.wxExtras({ snow: 12.4, wind: 9.6 }), { snow: 12, wind: 10 });
+	assert.deepEqual(Notice.wxExtras({ snow: 0.6, wind: 7.9 }), { snow: null, wind: null }, 'under 1 cm and 8 m/s: nothing');
+	assert.deepEqual(Notice.wxExtras({ snow: 1, wind: 8 }), { snow: 1, wind: 8 });
+	const at = (date, mins = 330) => ({ date, mins });
+	assert.deepEqual(Notice.forecastAge(at('2030-02-02'), at('2030-02-02', 600)), { when: 'today', mins: 330 });
+	assert.deepEqual(Notice.forecastAge({ date: '2030-02-02', mins: null }, at('2030-02-02')), { when: 'today', mins: null }, 'a date only');
+	assert.deepEqual(Notice.forecastAge(at('2030-01-31'), at('2030-02-01')), { when: 'yesterday' }, 'across a month');
+	assert.deepEqual(Notice.forecastAge(at('2030-01-30'), at('2030-02-01')), { when: 'date', date: '2030-01-30' });
+	assert.equal(Notice.forecastAge(at('2030-02-03'), at('2030-02-01')), null, 'a clock set back to plan: nothing');
+	assert.equal(Notice.forecastAge(null, at('2030-02-01')), null);
+	assert.deepEqual(Notice.wxExtras({ snow: null }), { snow: null, wind: null });
+	assert.deepEqual(Notice.wxExtras(null), { snow: null, wind: null });
+	const fc = {
+		source: 'tenki.jp',
+		days: { '2027-02-08': { city: { src: 'tenki', tmax: -1 }, hill: { tmax: -6 } }, '2027-02-09': { city: { tmax: 0 } } },
+	};
+	assert.equal(Notice.daySource(fc, fc.days['2027-02-08'].city), 'tenki.jp');
+	assert.equal(Notice.daySource(fc, fc.days['2027-02-08'].hill), 'Open-Meteo', 'a day the other source had no word for');
+	assert.deepEqual(Notice.sources(fc), ['tenki.jp', 'Open-Meteo'], 'the laid-over source first');
+	assert.deepEqual(Notice.sources({ source: 'open-meteo', days: { '2027-02-08': { city: { tmax: 1 } } } }), ['Open-Meteo']);
+	assert.deepEqual(Notice.sources(null), []);
+	assert.equal(Notice.sourceName('open-meteo'), 'Open-Meteo');
+});
+
+test('sky: a temperature below zero takes a real minus sign, and a range of negatives keeps its dash apart from the signs', () => {
+	assert.equal(Sky.deg(-9), '\u22129');
+	assert.equal(Sky.deg(0), '0');
+	assert.equal(Sky.deg(4), '4');
+	assert.equal(Sky.tempRange(3, 8), '3–8°', 'above zero, the tight en dash as before');
+	assert.equal(Sky.tempRange(-9, -4), '\u22129\u2009–\u2009\u22124°', 'never "-9--4°"');
+	assert.equal(Sky.tempRange(-3, 2), '\u22123\u2009–\u20092°');
+	assert.equal(Sky.tempRange(-2, -2), '\u22122°', 'one number when both ends agree');
+	assert.doesNotMatch(Sky.tempRange(-9, -4), /--|-/, 'no hyphen-minus anywhere');
 });

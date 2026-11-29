@@ -1,6 +1,6 @@
 ---
 created: 2026-10-01
-updated: 2026-11-28
+updated: 2026-11-29
 ---
 
 # Frontend: Design and UX Rules
@@ -62,6 +62,12 @@ states and its feedback, as 25 testable rules with sources.
   (`.rl`, 52 px or more) split by a hairline that starts where the words do, each row ending in what it does: › to go
   somewhere, the value and ⌃⌄ for a choice that changes here, nothing for an action. Build a new one with `railRow`,
   `pickRow` or `actRow` (`04-render-nav.js`), never a new tile.
+- **What changed since the plan was written is a line, not a layer** ([ADR-20261129-notices-on-the-page](../decisions/ADR-20261129-notices-on-the-page.md)).
+  A notice (`06-notices.js`) is a short line inside the first stop at its place that day, and its whole card once
+  the stop opens; a report nobody confirmed reads softer and says "Unconfirmed". Official warnings sit by today's
+  weather only, under a day old, their level setting the emphasis (`warn`, `bad`, a solid `alarm` bar; never the
+  seal). Snow and wind join the forecast line; the Weather view credits each forecast source. Never a banner over
+  every view, and nothing drawn when there's nothing to say.
 - **The operated layer stays plain.** Times, prices, instructions and buttons use the system sans at the existing type
   scale. The brush face is for names and wishes only.
 - **44 px tap targets at least**, and 52 px for the floating actions. Type in `rem`, so the phone's text-size setting
@@ -204,3 +210,4 @@ Each rule above rests on a decision. The decision and its reasons live in its AD
 - [ADR-20261124-grouped-lists](../decisions/ADR-20261124-grouped-lists.md): The rail, Days, More and the Sections sheet are grouped lists: cards of 52 px rows split by inset hairlines, each row ending in ›, a value with ⌃⌄, or nothing.
 - [ADR-20261124-map-first-search](../decisions/ADR-20261124-map-first-search.md): Search results and the finder lie over the map (sheet or side panel); a picked place is framed with the group and marked, no line; filters behind one button.
 - [ADR-20261128-progressive-disclosure](../decisions/ADR-20261128-progressive-disclosure.md): Glance layer open (Now/Next, hotel, week, day card, one-line stops); lists fold with a count; single parts are icon tiles; one money number.
+- [ADR-20261129-notices-on-the-page](../decisions/ADR-20261129-notices-on-the-page.md): A notice is a short line on the first stop at its place that day; warnings show by today's weather only, under a day old; unconfirmed reads softer.

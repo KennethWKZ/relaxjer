@@ -141,7 +141,9 @@ function skipShutHTML(d, it, i, today) {
 	const btn = canSkip(d, it)
 		? `<button type="button" class="mlink" data-skip="${d.id}|${i}">${icon('skip')}<span>${Z('跳过这一站', 'Skip this stop')}</span></button>`
 		: '';
-	return `<p class="warn stop-shut">${icon('alert')}<span>${today ? Z('今天休息', 'Closed today') : Z('当天休息', 'Closed that day')}</span>${btn}</p>`;
+	// the owner's reason, when the autopilot read one (06-notices.js); the whole notice is inside the opened stop
+	const why = ntcShutWhy(it.place, d.date);
+	return `<p class="warn stop-shut">${icon('alert')}<span>${today ? Z('今天休息', 'Closed today') : Z('当天休息', 'Closed that day')}${why}</span>${btn}</p>`;
 }
 /** right after a skip, where the stop was: the stop greyed, and "Move the next stops N min earlier?" */
 function skipAskHTML(d, i) {

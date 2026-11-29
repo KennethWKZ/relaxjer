@@ -22,6 +22,31 @@ const parts = noHeredocs
 	.filter((p) => p && !(READ_ONLY.test(p) && !RUNS_INSIDE.test(p)));
 const shellCode = input.code != null || input.commands != null;
 const acts = (re) => (shellCode ? re.test(text) : parts.some((p) => re.test(p)));
+// the scheduled job under any spelling: its path with `//` or `/./` in it, the package script, or a JS runtime starting
+// a run(.mjs) from inside its folder (`cd scripts/autopilot && node run.mjs`, `env -C scripts/autopilot node run.mjs`)
+const norm = (s) => s.replace(/\/(\.\/)+/g, '/').replace(/\/{2,}/g, '/');
+const inAutopilot = /\b(cd|pushd)\s+[^\s;&|]*autopilot|-C\s+[^\s;&|]*autopilot/.test(noHeredocs);
+const runsAutopilot = (p) =>
+	/autopilot\/run(\.mjs)?\b/.test(norm(p)) ||
+	/\b(pnpm|npm|yarn|bun|node)\b(\s+\S+)*?\s+((run|run-script)\s+)?autopilot(\s|$)/.test(p) ||
+	(/\b(node|bun|deno|tsx)\b(\s+\S+)*?\s+(\S*\/)?run(\.mjs)?(\s|$)/.test(p) && (inAutopilot || /autopilot/.test(p)));
+// its --dry-run passes only as a plain command whose own arguments carry the flag: the package script or a runtime on
+// run(.mjs), plain words (no quotes, `$`, `#` comment, `&` or `;`), and at most an output redirect. So a `--dry-run` in a
+// comment, after a `&` or handed to a wrapper (`bash -c "…" --dry-run`) doesn't count
+const WORD = String.raw`[\w./:=+@-]+`;
+const DRY_SHAPE = new RegExp(
+	String.raw`^(nice\s+(-n\s*)?-?\d+\s+)?(pnpm(\s+--silent)?(\s+run)?\s+autopilot|(node|bun)(\s+--?[\w-]+)*\s+[\w./-]*run(\.mjs)?)` +
+		String.raw`(\s+${WORD})*(\s+(\d?>>?|&>)\s*[\w./-]+|\s+\d>&\d)*$`,
+);
+const dryOnly = (p) => DRY_SHAPE.test(p) && /(^|\s)--dry-run(\s|$)/.test(p);
+// a command that hands text to another shell or interpreter (`bash -c`, `eval`, a pipe into a shell, a heredoc fed to
+// one, xargs) can run what the parts above can't see: then any mention of the autopilot counts. A wrapper file that
+// imports it is beyond a guard that reads the command line (ADR-20261129-autopilot, Security)
+const SHELLS = String.raw`(sh|bash|zsh|dash|ksh|fish|node|bun|deno|tsx|python3?|perl|ruby|osascript)`;
+const wraps =
+	new RegExp(
+		String.raw`\|\s*(\S*\/)?(${SHELLS}|xargs|env|nice|nohup|timeout|time)\b|\b${SHELLS}\s+(-\S+\s+)*-\w*c\b|\b(eval|source|xargs)\b|(^|[;&|(\s])\.\s+\S|<<<`,
+	).test(noHeredocs) || new RegExp(String.raw`(^|\n)[^\n]*\b${SHELLS}\b[^\n]*<<`).test(cmd);
 
 const RULES = [
 	// running it: a JS runtime pointed at the file (after any flags, with or without values, or inline code naming it),
@@ -31,6 +56,18 @@ const RULES = [
 		'runs the publish script another way',
 	],
 	[acts(/lavish-axi\b.*\bshare\b.*--update-key/), 'republishes a live page directly'],
+	// the trip's scheduled job publishes unattended (ADR-20261129-autopilot): launchd only. A session may run its
+	// --dry-run, which builds but never publishes or pays Google; any other run is denied
+	[
+		shellCode ? /autopilot\/run/.test(norm(text)) : (wraps && /autopilot/.test(norm(cmd))) || parts.some((p) => runsAutopilot(p) && !dryOnly(p)),
+		'runs the scheduled publish job (launchd only; a session may run it with --dry-run)',
+	],
+	// the script's own check (scripts/autopilot/launchd.mjs isLaunchdRun) reads the launchd job's marker and Claude
+	// Code's CLAUDECODE: a session setting the one or clearing the other is reaching for the real run
+	[
+		acts(/RELAXJER_AUTOPILOT_JOB|\bCLAUDECODE\s*=|(\bunset|\s-u)\s+CLAUDECODE\b|\benv\s+(-\S+\s+)*-i\b/),
+		'fakes the scheduled job’s marker (the autopilot publishes only when launchd starts it)',
+	],
 	// the secrets folder: even reading it is refused, whatever the tool
 	[/\.config\/relaxjer\/publish/.test(text), 'touches the publish secrets'],
 	[acts(/\bfind-generic-password\b.*relaxjer-publish/), 'reads the publish key from the Keychain'],

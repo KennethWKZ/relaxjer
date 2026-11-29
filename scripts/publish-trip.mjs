@@ -383,16 +383,23 @@ async function smoke(url, viewer) {
 	return problems;
 }
 
-/** the trip folder and the flags; the word after `--candidate` is its page, never the trip */
+/** the trip folder and the flags; the word after `--candidate` or `--page` is a page, never the trip */
 export function parseArgs(argv) {
-	const ci = argv.indexOf('--candidate');
-	const candidateArg = ci >= 0 && argv[ci + 1] && !argv[ci + 1].startsWith('--') ? argv[ci + 1] : null;
-	const tripArg = argv.find((a, i) => !a.startsWith('--') && (ci < 0 || i !== ci + 1));
-	if (!tripArg || (ci >= 0 && !candidateArg))
-		throw new Error('usage: pnpm publish:trip trips/<slug> [--new-password] [--dry-run | --check | --audit [--candidate <page>]]');
+	const valueOf = (flag) => {
+		const i = argv.indexOf(flag);
+		return { i, v: i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : null };
+	};
+	const c = valueOf('--candidate');
+	const p = valueOf('--page');
+	const values = new Set([c, p].filter((x) => x.i >= 0).map((x) => x.i + 1));
+	const tripArg = argv.find((a, i) => !a.startsWith('--') && !values.has(i));
+	if (!tripArg || (c.i >= 0 && !c.v) || (p.i >= 0 && !p.v))
+		throw new Error('usage: pnpm publish:trip trips/<slug> [--new-password] [--page <file>] [--dry-run | --check | --audit [--candidate <page>]]');
 	return {
 		tripArg,
-		candidateArg,
+		candidateArg: c.v,
+		// --page: publish this file instead of the build, e.g. a rollback copy (the autopilot's undo)
+		pageArg: p.v,
 		dry: argv.includes('--dry-run'),
 		checkOnly: argv.includes('--check'),
 		auditOnly: argv.includes('--audit'),
@@ -401,13 +408,14 @@ export function parseArgs(argv) {
 }
 
 async function main(argv) {
-	const { tripArg, candidateArg, dry, checkOnly, auditOnly, newPassword } = parseArgs(argv);
+	const { tripArg, candidateArg, pageArg, dry, checkOnly, auditOnly, newPassword } = parseArgs(argv);
 	const tripDir = path.resolve(tripArg);
 	const slug = path.basename(tripDir);
 	const dist = path.join(tripDir, 'dist');
-	const page = fs.existsSync(dist) && fs.readdirSync(dist).find((f) => f.endsWith('-standalone.html'));
+	const page = pageArg || (fs.existsSync(dist) && fs.readdirSync(dist).find((f) => f.endsWith('-standalone.html')));
 	if (!page) throw new Error(`no built page in ${dist}: run pnpm build --trip ${tripArg} first`);
-	const file = path.join(dist, page);
+	const file = pageArg ? path.resolve(pageArg) : path.join(dist, page);
+	if (!fs.existsSync(file)) throw new Error(`no page at ${file}`);
 	const pageHtml = fs.readFileSync(file, 'utf8');
 	const next = buildId(pageHtml);
 	if (!next) throw new Error(`${file} has no build id: rebuild it with this engine`);

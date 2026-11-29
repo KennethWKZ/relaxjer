@@ -151,8 +151,12 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   the title, and one line of icon facts: the time on the way, what the day costs each person (one number, "about",
   in the currency the phone shows, marked as an estimate where the plan says so; the range and the group's figure are
   in the Spend tile; on a day with rows for part of the group, a share for each part: "4 skiing ≈ ¥8.5–11.4k each ·
-  2 at the onsen ≈ ¥4.9–6.2k each"), the forecast, and whether there's a rain plan. Under a sky (below) the forecast and what to wear
-  move into the sky's weather line.
+  2 at the onsen ≈ ¥4.9–6.2k each"), the forecast (with the day's snow from 1 cm and its wind from 8 m/s, and when
+  it was checked: "checked 05:30" on the day, then "checked yesterday" or the date, so a page that stopped updating
+  says so), whether
+  there's a rain plan, and **Full forecast**, the day's own forecast page, where the planner has one. Under a sky
+  (below) the forecast and what to wear move into the sky's weather line. On today, official weather warnings in
+  force sit right under the forecast (below, "Notices and warnings").
 - **⋯ beside the title:** **Copy for chat** puts the day as text (times, notes, each person's budget, the rain plan,
   the link) on the clipboard; **Copy link** copies the day's address; **See it on the map** opens the map full screen
   on that day. A day's Spend card shows each row's kind as a small icon where its tag names one (the ride it names:
@@ -173,7 +177,8 @@ count and a chevron that opens in place). Search still finds what's inside eithe
 - **The timeline:** each stop one line: its start time, its kind on the string (a meal, a ride, a walk, a sight, the
   hotel, a flight, shopping: read from the stop, or the planner's `icon`) and its name. A **fixed time** (a flight, a
   show, a booked table) keeps its red 定 seal and its whole time on a second line. A note the group must act on (wear a
-  hat, book ahead: the stop's `todo`) stays as a short second line. Tap a stop to open it: its whole time, its note and
+  hat, book ahead: the stop's `todo`) stays as a short second line, and so does a notice about its place that day
+  (below). Tap a stop to open it: its whole time, its note and
   longer note, its Map, Directions and Show driver as labelled icons, **Nearby and more** for its sheet (the local
   words, a photo where there is one, the shop box, the food, drinks, rest spots and toilets near it, and the place's
   website and Google details; never Map, Directions or Show driver again), and **Skip**
@@ -187,8 +192,8 @@ count and a chevron that opens in place). Search still finds what's inside eithe
   plan, ticks for the day, and two-column lists.
 - **Tickets and how to book** (a tile, like the cards): folded cards with the steps, the price, the hours and the official link, marked when
   some details are unconfirmed.
-- **Where to eat** (a tile): researched places for the day's meals (the dish, closed dates, the rating), each opening its card,
-  and **Also nearby:** wishlist places that fit the day, must-dos first.
+- **Where to eat** (a tile): researched places for the day's meals (the dish, closed dates, the rating, a notice that
+  day), each opening its card, and **Also nearby:** wishlist places that fit the day, must-dos first.
 - **Photos** with their caption and credit.
 
 ## The destination's own look
@@ -241,6 +246,34 @@ same; only the colours and the drawings change. Without one, the page is the sky
 - **Its own icon:** the browser tab, the bar's colour and the home-screen icon (a candle in the snow under a night sky)
   follow the look, unless the trip has its own `img/icon/`. When most of the days carry an activity the look can draw
   (Snow Light Path draws a snowboarder carving through powder), it takes the middle and the candle stands small beside it.
+
+## Notices and warnings
+
+A trip on the autopilot ([the guide](autopilot.md)) updates itself while the group travels. What it learned shows where
+the group already looks, and nowhere else; with nothing to say, nothing is drawn. Offline, the page shows what it had
+when it was last published.
+
+- **A notice about a place:** one short line on the first stop at that place that day ("Cash only: the card reader is
+  down", "Snow sculptures going up: walk round by the north side"), two lines at most. Open the stop for the whole
+  notice: whose word it is, the day it was read, and **Source**, the page it came from. A notice about a place to eat
+  is a line under its meal's choices (and in the opened meal stop), and its card lists every notice on it with its
+  date.
+- **Unconfirmed:** a report the place itself hasn't made (posts online, a review) reads softer, starts with
+  "Unconfirmed" and has a dashed card. Only the place, its official account or the tourist board can close it or change
+  its hours on the page.
+- **Hours that day:** "That day 10:00–16:00" on the stop's line, and on a place to eat's card under its usual hours,
+  with its date.
+- **Closed that day:** the stop says **Closed today** with its reason and **Skip** beside it; a closed place to eat
+  leaves that day's choices, and a line under the meal says it's closed and why.
+- **Official weather warnings** (today only): a banner under the day's forecast, the strongest warning first, who
+  issued it (Japan's: 气象厅 / JMA) and when it was checked. An advisory is amber, a warning red, an emergency a solid
+  red bar. Tap it for each warning with its Japanese name and the issuer's own page. A warning shows only on today and
+  only from a check under a day old, so an old one never stays up; one lifted since stays until the page next updates.
+- **Pages to open yourself:** **Full forecast** on the day's weather (the hourly page for that day's area), **Weather
+  here** among a stop's buttons for a place with its own page (a ski hill's summit), and **Road conditions** with a
+  day's drive (in its route and its stops on the way). They open in the browser when there's a network.
+- **Where the forecast comes from:** the Weather view names it (tenki.jp, and Open-Meteo for any day tenki.jp doesn't
+  cover) and when it was checked.
 
 ## Fixed times and running late
 
@@ -698,6 +731,12 @@ Everything above that isn't listed here is on every page. The fields are in
 | The map and its pins, Map in the bottom bar                                                | `geo.json` (from the data refresh)                                                                                                                                                                                                       |
 | A day picked on the map framing its own stops; "you're about N km away" when far           | `geo.json`'s places and its `bbox` (the trip's area: the box and a margin of 25–80 km), with each day's `schedule`                                                                                                                       |
 | The forecast                                                                               | the data refresh, for trip days within 16 days (`forecast_spots`, `forecastSpot`)                                                                                                                                                        |
+| A notice on a stop or a place to eat, that day's hours, a closed day's reason              | `notices.json`, written by the autopilot (`ADR-20261129-autopilot`); closing a place or changing its hours only on the owner's word (`owner: true`); a food notice's `place` is the option's `name_trad`                                 |
+| Official weather warnings by today's weather                                               | `warnings.json`, from the autopilot (JMA), for the day's forecast spot (`forecastSpot`); the issuer's name from the country pack's `warnSource` (Japan)                                                                                  |
+| Snow and wind on the day's weather                                                         | `snow` and `wind` in `forecast.json` (the data refresh, or the autopilot's tenki.jp days), from 1 cm and 8 m/s                                                                                                                           |
+| Full forecast, Weather here on a stop, Road conditions with a drive                        | `links` in `autopilot.json`: a forecast spot's page, a `PLACES` key's page, and `roads` for any day whose `route` drives                                                                                                                 |
+| The forecast's source in the Weather view                                                  | the forecast's `source` and each day's `src` (tenki.jp where the autopilot laid it over, else Open-Meteo)                                                                                                                                |
+| When the forecast was checked, on its line                                                 | the forecast's `at` (written by the data refresh and the autopilot), else its `checked` date                                                                                                                                             |
 | Today's route                                                                              | `DAYS[i].route`, with the legs from the data refresh                                                                                                                                                                                     |
 | An option's own route line                                                                 | `route` on a `decide` card's option, same legs as `DAYS[i].route`, with its legs' minutes from the data refresh (`ADR-20261127-decide-option-route`)                                                                                     |
 | Tickets and how to book                                                                    | `DAYS[i].tickets`, and `extra.json` `tickets`                                                                                                                                                                                            |

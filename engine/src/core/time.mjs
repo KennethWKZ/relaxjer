@@ -55,10 +55,11 @@ export function demoNow(clock, elapsedMs) {
  *  weekday holds; the trip lands on its own weekday nearest the same date (Sat 13 Mar 2027 → Sat 11 Mar 2028) */
 export const demoShift = (start, today) => Math.round((dayNumber(`${today.slice(0, 4)}${start.slice(4, 10)}`) - dayNumber(start)) / 7) * 7;
 
-/** `text` with every "YYYY-MM-DD" from `from` to `to` moved `days` days; a date outside (a source's, a credit's) stays */
+/** `text` with every "YYYY-MM-DD" from `from` to `to` moved `days` days, a moment's too ("2027-03-10T01:00:00Z": the
+ *  warnings' check); a date outside (a source's, a credit's) stays */
 export const shiftDates = (text, days, from, to) =>
 	days
-		? String(text).replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (d) =>
+		? String(text).replace(/\b(\d{4}-\d{2}-\d{2})(?!\d)/g, (d) =>
 				dayNumber(d) >= dayNumber(from) && dayNumber(d) <= dayNumber(to) ? addDays(d, days) : d,
 			)
 		: text;

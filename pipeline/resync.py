@@ -35,7 +35,7 @@ country pack, then here; a trip's own step is how a private source stays out of 
   Weather: Open-Meteo daily forecast (free, no key) for pipeline.json "forecast_spots" on trip days within 16 days.
   Links: every website link in the data is fetched; broken ones are listed (not changed).
 After --write: run the tests, check the page, then republish (the publish-htmlapp skill, .agents/skills/publish-htmlapp/)."""
-import json, os, re, subprocess, sys, urllib.error, urllib.parse, urllib.request
+import datetime, json, os, re, subprocess, sys, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.dirname(HERE)
 argv = sys.argv[1:]
@@ -115,17 +115,23 @@ if '--no-weather' not in args:
     step('Weather (Open-Meteo)')
     SPOTS = cfg('forecast_spots', {})
     DATES = [d['date'] for d in DAYS]
-    fc = {'checked': None, 'days': {}}; d = {'time': ['']}
+    fc = {'checked': None, 'days': {}, 'source': 'open-meteo'}; d = {'time': ['']}
     for k, (la, ln) in SPOTS.items():
-        u = f'https://api.open-meteo.com/v1/forecast?latitude={la}&longitude={ln}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,weather_code&timezone={urllib.parse.quote(TRIP["tz"], safe="")}&forecast_days=16'
+        model = cfg('forecast_model', None)  # e.g. jma_seamless: Japan's own model (ADR-20261129-autopilot)
+        u = f'https://api.open-meteo.com/v1/forecast?latitude={la}&longitude={ln}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,snowfall_sum,wind_speed_10m_max,weather_code&wind_speed_unit=ms&timezone={urllib.parse.quote(TRIP["tz"], safe="")}&forecast_days=16' + (f'&models={urllib.parse.quote(model)}' if model else '')
         for attempt in range(4):  # the free API answers 503 now and then
             try: d = json.loads(urllib.request.urlopen(u, timeout=30).read())['daily']; break
             except (urllib.error.URLError, TimeoutError) as err:
                 if attempt == 3: sys.exit(f'weather: Open-Meteo failed ({err}); rerun, or add --no-weather')
                 import time; time.sleep(5 * (attempt + 1))
         for i, day in enumerate(d['time']):
-            if day in DATES: fc['days'].setdefault(day, {})[k] = {'tmax': round(d['temperature_2m_max'][i]), 'tmin': round(d['temperature_2m_min'][i]), 'rain': d['precipitation_probability_max'][i], 'mm': d['precipitation_sum'][i], 'code': d['weather_code'][i]}
+            if day in DATES and d['temperature_2m_max'][i] is not None:
+                v = {'tmax': round(d['temperature_2m_max'][i]), 'tmin': round(d['temperature_2m_min'][i]), 'rain': d['precipitation_probability_max'][i], 'mm': d['precipitation_sum'][i], 'code': d['weather_code'][i]}
+                if (d.get('snowfall_sum') or [None] * (i + 1))[i] is not None: v['snow'] = round(d['snowfall_sum'][i])
+                if (d.get('wind_speed_10m_max') or [None] * (i + 1))[i] is not None: v['wind'] = round(d['wind_speed_10m_max'][i])
+                fc['days'].setdefault(day, {})[k] = v
         fc['checked'] = d['time'][0]
+        fc['at'] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')  # the page says how old it is
     print(f"forecast reaches {d['time'][-1]}; trip days covered: {sorted(fc['days']) or 'none yet (forecasts cover 16 days)'}")
     if WRITE and SPOTS: json.dump(fc, open(S + 'forecast.json', 'w'), ensure_ascii=False, indent=1)
 if '--no-links' not in args:

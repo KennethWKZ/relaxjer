@@ -128,10 +128,10 @@ function dayWx(d) {
 	if (!fc) return '';
 	const w = Sky.wordFor(fc.code, false);
 	const say = Z(
-		`${dateLabel(d.date, d.dow)} 预报${L(w.name)}，最高 ${fc.tmax}°`,
-		`${dateLabel(d.date, d.dow)} forecast: ${L(w.name)}, high ${fc.tmax}°`,
+		`${dateLabel(d.date, d.dow)} 预报${L(w.name)}，最高 ${Sky.deg(fc.tmax)}°`,
+		`${dateLabel(d.date, d.dow)} forecast: ${L(w.name)}, high ${Sky.deg(fc.tmax)}°`,
 	);
-	return `<span class="day-wx" role="img" aria-label="${esc(say)}">${icon(w.icon)}<span aria-hidden="true">${fc.tmax}°</span></span>`;
+	return `<span class="day-wx" role="img" aria-label="${esc(say)}">${icon(w.icon)}<span aria-hidden="true">${Sky.deg(fc.tmax)}°</span></span>`;
 }
 function dayRow(d, today, key, date, attrs = '') {
 	return railRow(
