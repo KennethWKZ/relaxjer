@@ -423,7 +423,8 @@ test.describe("the Sapporo demo's notices, warnings and links", { tag: '@demo' }
 			return li && li.id;
 		});
 		await openStop(page, curry);
-		await expect(page.locator(NOTICE.mealLines(curry))).toContainText(/Demo Soup Curry\s*Closed\s*Staff holiday/);
+		// its name carries the Japanese one after it (the native layer)
+		await expect(page.locator(NOTICE.mealLines(curry))).toContainText(/Demo Soup Curry \(示範スープカレー\)\s*Closed\s*Staff holiday/);
 	});
 
 	test("the drive's roads page, the ski hill's own weather and the day's forecast page", async ({ page }) => {

@@ -13,7 +13,7 @@ const WISH_ICON = {
 	nature: 'sun',
 	hotspring: 'sun',
 };
-const wName = (w) => (lang === 'en' ? w.name_en || w.name_trad : w.name_zh || w.name_trad);
+const wName = (w) => withNative(lang === 'en' ? w.name_en || w.name_trad : w.name_zh || w.name_trad, w.name_trad);
 const wBest = (w) => w.branches[Math.min(Math.max(+w.best || 0, 0), w.branches.length - 1)];
 const wQuery = (br, w) => br.maps_query || br.address_trad || w.name_trad;
 const fitLabel = (f) =>

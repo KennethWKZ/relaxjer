@@ -351,6 +351,16 @@ function placeActs(pid, opts = {}) {
    them, so the group can match a sign, a menu or a map search to what the page says. On only when the pack names the
    language (Pack.native); a pack without it (Taiwan, whose names the group already reads) shows nothing new. */
 const nativeLang = () => (Pack.native && Pack.native.lang) || '';
+/** a place's name in the page's language with its native name after it, in both languages (the planner, 2026-11-30:
+ *  "Chinese with Japanese, English with Japanese"), so a row or a card matches the shop's sign. Only on the native
+ *  layer, and not when the name already holds the native one or a word of it (纯连（すみれ）薄野店 stays as it is) */
+function withNative(name, trad) {
+	const n = String(name || '');
+	const t = String(trad || '').trim();
+	if (!nativeLang() || !t || !n || n === t) return n;
+	if (n.includes(t) || t.split(/[\s\u3000（）()・,，]+/).some((w) => w.length >= 2 && n.includes(w))) return n;
+	return lang === 'en' ? `${n} (${t})` : `${n}（${t}）`;
+}
 function nativeChip(text, roma) {
 	const lg = nativeLang();
 	if (!lg || !text) return '';

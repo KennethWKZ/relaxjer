@@ -151,7 +151,7 @@ function mealGroup(d, it, meal, slots) {
 				? placeLL(it.place)
 				: null;
 	const where = spec.some(([sl]) => HOTEL_AREA.has(sl)) ? Z('（酒店附近）', ' (near the hotel)') : '';
-	const fName = (f) => (lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad);
+	const fName = (f) => withNative(lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad, f.name_trad);
 	// what the autopilot learned about an option that day (06-notices.js): a mark on its chip and one line under the row,
 	// which opens its card (the whole notice is there); a closed one's reason too, though its chip is gone
 	const ntc = (f) => ntcAt(f.name_trad, d.date);
@@ -729,7 +729,7 @@ const mrtText = (m) =>
 			: Z(`最近${METRO[0]}${m.zh}（约${m.km}公里，要转车）`, `Nearest ${METRO[1]} ${m.en || m.zh} (~${m.km} km; take a bus or taxi)`);
 const mrtLine = (m) => (m ? `<p class="xsmall">${icon('train')} ${escText(mrtText(m))}</p>` : '');
 function foodRow(f, date = null) {
-	const name = lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad;
+	const name = withNative(lang === 'en' ? f.name_en || f.name_trad : f.name_zh || f.name_trad, f.name_trad);
 	const dish = lang === 'en' ? f.dish_en : f.dish_zh;
 	const shut = (f.closed_dates || []).filter((d) => TRIP_DATES.includes(d));
 	const tag = f.paused ? Z('暂停营业', 'paused') : shut.length ? `${shut.map(md).join(' ')} ${Z('休', 'closed')}` : '';

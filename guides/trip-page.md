@@ -542,7 +542,8 @@ itself is the planner's: it's in the trip's data, and nobody makes one on the pa
   stop, place, restaurant and wishlist entry also shows its name in that language, with its romanization, under the Chinese or English one. Tap
   it to copy the local words, then paste them into a map search, a taxi app or a translator, or hold the phone next to
   a sign to check it's the same place. "Copy for chat" adds them to each stop too, and the driver card shows them in
-  the local script.
+  the local script. In the lists, where only a name fits (a meal's options, the day's food list, the wishlist), the
+  local name follows the Chinese or English one in brackets, unless the name already carries it.
 
 ## Money
 
