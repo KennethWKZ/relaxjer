@@ -25,10 +25,13 @@ export const WEB_TOOLS = [
 	'WebFetch',
 ];
 
+/** the agent's one shell command: a screenshot saved as text, decoded into a picture it can Read (shot.mjs) */
+export const SHOT_CMD = 'Bash(node scripts/autopilot/shot.mjs:*)';
+
 /** the tools the agent may use without asking; everything else is denied (--permission-mode dontAsk) */
 export function allowedTools(slug) {
 	const notices = `trips/${slug}/notices.json`;
-	return ['Read', 'Glob', 'Grep', `Edit(${notices})`, `Write(${notices})`, ...WEB_TOOLS, ...BROWSER_TOOLS];
+	return ['Read', 'Glob', 'Grep', `Edit(${notices})`, `Write(${notices})`, SHOT_CMD, ...WEB_TOOLS, ...BROWSER_TOOLS];
 }
 
 /**
