@@ -2,7 +2,8 @@
 // way rather than on a countdown. Global setup builds trip-demo.html the way the workflow does, with the workflow's
 // clock, and in each visitor's own year. And a page with no Google key, like the demo, never offers a Google search it could only fail.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { show } from '../support/page.mjs';
+import { fillAll, show } from '../support/page.mjs';
+/* global EXTRA */
 
 test.describe('the live demo', { tag: '@demo' }, () => {
 	test.skip(!!(process.env.TRIP_DIR || process.env.LEGACY_ENGINE_DIR), 'the live demo is the demo trip, on this engine');
@@ -111,6 +112,17 @@ test.describe('the Sapporo live demo', { tag: '@demo' }, () => {
 		await expect(page.locator('.now-num'), 'no countdown on a day under way').toHaveCount(0);
 		await expect(page.locator('#d3 [data-native] .nat-t').first()).toHaveAttribute('lang', 'ja');
 		await expect(await show(page, '#d3 .l-motif'), "the day's mark, in its view").toBeVisible();
+	});
+
+	// names read with their Japanese beside them, in either language, so a row matches the shop's sign
+	test('a meal row shows its name with the Japanese after it', async ({ page }) => {
+		await page.goto('/trip-demo-sapporo.html');
+		await expect(page.locator('#app [data-sec]').first()).toBeAttached();
+		const f = await page.evaluate(() => (EXTRA.food || []).find((x) => x.name_en && x.name_trad && !x.name_en.includes(x.name_trad)));
+		test.skip(!f, 'no meal whose English name lacks its Japanese one');
+		await fillAll(page); // the day's food list waits in its sheet until opened
+		const row = page.locator('.food-row .fr-name', { hasText: f.name_en }).first();
+		await expect(row).toHaveText(`${f.name_en} (${f.name_trad})`);
 	});
 
 	test("a flying day's plane climbs into its picture once, then rests where it's drawn and rides the air", async ({ page }) => {
