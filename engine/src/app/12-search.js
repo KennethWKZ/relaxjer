@@ -363,6 +363,33 @@ function openSearch() {
 	fabSync();
 	if (searchState.q) runSearch(searchState.q);
 }
+/* while the results show, the page under them holds still, also with the keyboard up (Kenneth, 2026-11-29): an
+   iPhone pans the screen under an open keyboard however the page is held (html overflow hidden, style.css), so a swipe
+   outside the results, or one that would carry past their top or bottom, is stopped here. Inside them they scroll as
+   ever; a pinch (two fingers) is left alone */
+let resTouchY = 0;
+document.addEventListener(
+	'touchstart',
+	(e) => {
+		if (e.touches.length === 1) resTouchY = e.touches[0].clientY;
+	},
+	{ passive: true },
+);
+document.addEventListener(
+	'touchmove',
+	(e) => {
+		const res = $('#results');
+		if (!res || res.dataset.state !== 'open' || e.touches.length !== 1) return;
+		if (res.contains(e.target)) {
+			const dy = e.touches[0].clientY - resTouchY;
+			const atTop = res.scrollTop <= 0;
+			const atEnd = res.scrollTop + res.clientHeight >= res.scrollHeight - 1;
+			if (!((dy > 0 && atTop) || (dy < 0 && atEnd))) return;
+		}
+		e.preventDefault();
+	},
+	{ passive: false },
+);
 /** the field's ✕: the words, the count, the results and every highlight go, and the field keeps the focus for a new word */
 function clearSearch() {
 	const q = $('#q');

@@ -46,6 +46,36 @@ test('the ✕ clears the words, the count and the highlights, and keeps the fiel
 	if (can) expect(await hits(page)).toBe(false);
 });
 
+// With the keyboard up an iPhone pans the screen however the page is held, so while results show a swipe outside them
+// is stopped (Kenneth, 2026-11-29); once Done closes them, a swipe moves the page again. Where the browser can build a
+// touch (Touch), the test sends one; Playwright's WebKit can't build one, and the held page is checked in the next test
+test('a swipe outside the results is stopped while they show, and not after Done', async ({ page }) => {
+	await openTrip(page);
+	await page.locator('#searchBtn').click();
+	await page.locator('#q').fill('Day');
+	await expect(page.locator('#results')).toHaveAttribute('data-state', 'open');
+	const swipe = () =>
+		page.evaluate(() => {
+			const el = document.querySelector('#app');
+			const t = (y) => new Touch({ identifier: 1, target: el, clientX: 100, clientY: y });
+			try {
+				t(0);
+			} catch {
+				return null; // no Touch, or WebKit's "Illegal constructor"
+			}
+			el.dispatchEvent(new TouchEvent('touchstart', { touches: [t(500)], bubbles: true, cancelable: true }));
+			const mv = new TouchEvent('touchmove', { touches: [t(400)], bubbles: true, cancelable: true });
+			el.dispatchEvent(mv);
+			return mv.defaultPrevented;
+		});
+	const held = await swipe();
+	test.skip(held === null, 'this browser can’t build a touch');
+	expect(held, 'a swipe on the page under the results is stopped').toBe(true);
+	await page.locator('#searchClose').click();
+	await expect(page.locator('#search-row')).toBeHidden();
+	expect(await swipe(), 'after Done a swipe moves the page').toBe(false);
+});
+
 // While results show, the page under them holds still (Kenneth, 2026-11-29): a wheel or a swipe over the results or the
 // page below them never scrolls the page; once Done closes them, the page scrolls again
 test('the page under the results holds still while they show, and scrolls again after Done', async ({ page, browserName, isMobile }) => {
