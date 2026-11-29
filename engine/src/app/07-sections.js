@@ -7,7 +7,7 @@ function secOverview() {
 	// with a live sky the trip's name, its dates and today's weather sit in the sky's band at the top
 	const head = skyOn()
 		? bandHTML(
-				`<p class="band-meta"><span>${icon('calendar')}${esc(Time.rangeLabel(TRIP.start, TRIP.end, lang))}</span>${td ? `<span class="flag">Day ${td.n}</span>` : ''}</p><h1 class="band-h">${esc(L(TRIP.name))}</h1>${td ? wxLine(td) : ''}`,
+				`<p class="band-meta"><span>${icon('calendar')}${esc(Time.rangeLabel(TRIP.start, TRIP.end, lang))}</span></p><h1 class="band-h">${esc(L(TRIP.name))}</h1>${td ? wxLine(td) : ''}`,
 			)
 		: `<h1 class="sr-only">${esc(L(TRIP.name))}</h1>`;
 	return `<section class="sec" id="top" data-sec="top">
@@ -16,8 +16,8 @@ function secOverview() {
       <div class="now-card" id="now" aria-live="polite"></div>
       ${syncAwayHTML()}
       ${hotelCard(hotelNow())}
-      <h2 class="sub">${icon('calendar')}${Z('这一周', 'The week')}</h2>
-      <ol class="week">${DAYS.map((d) => `<li><a class="wk" href="#${d.id}" style="${colorVars(d.c)}">${dayMark(d)}<span class="wk-date">${+d.date.slice(8)}${daySeal(d)}<small>${esc(Z('周' + d.dow[0], d.dow[1]))}</small></span><span class="wk-title">${esc(dayShort(d))}</span>${dayWx(d)}${icon('arrow', 'wk-arrow')}</a></li>`).join('')}</ol>
+      <h2 class="sub week-h">${icon('calendar')}${Z('每天', 'Each day')}</h2>
+      <ol class="week">${DAYS.map((d) => weekRow(d, now.date)).join('')}</ol>
       ${partsHTML('top', topParts(), ['预订和资料', 'Bookings and info'])}
       ${foldHTML(
 				'facts',
@@ -37,11 +37,37 @@ function secOverview() {
 			)}
     </section>`;
 }
+/** a day in Today's list (audit batch 8): today marked in words and lit, the days gone by quieter */
+function weekRow(d, today) {
+	const cls = d.date === today ? ' class="is-today"' : d.date < today ? ' class="is-past"' : '';
+	// today says so where its weekday goes (a flag beside a long name would be cut), and its row is ringed: two cues
+	const dow = d.date === today ? `<b>${Z('今天', 'Today')}</b>` : esc(Z('周' + d.dow[0], d.dow[1]));
+	return `<li${cls}><a class="wk" href="#${d.id}" style="${colorVars(d.c)}">${dayMark(d)}<span class="wk-date">${+d.date.slice(8)}${daySeal(d)}<small>${dow}</small></span><span class="wk-title">${esc(dayShort(d))}</span>${dayWx(d)}${icon('arrow', 'wk-arrow')}</a></li>`;
+}
 /** a collapsed section: a big heading with its count and a chevron that turns, shut until tapped; a native details, so
- *  search finds what's inside and opens it, and a reload reopens it (spotSave) */
-function foldHTML(id, ic, h, n, body) {
+ *  search finds what's inside and opens it, and a reload reopens it (spotSave). Inside a view that has its own title,
+ *  the heading is an h3 (tag); a fold an address names (a shop list's own id) takes that id (domId) */
+let ideaFolds = 0; // the free-time ideas' folds, each its own id
+/** an opening sentence the page repeats (a view's lede, a sheet's how-it-works line; audit batch 12, the Full Once
+ *  Rule): in full the first time this phone sees it, then one line ending in "…" that opens in place to the whole of it.
+ *  html: the sentence, already safe; cls: the paragraph's classes; gone: a hint learned once (the map's "tap a pin")
+ *  draws nothing after */
+/** the map key's shops: the one pin no kind button shows (audit batch 12: the key repeated every kind), named by the
+ *  trip's shop lists; none when they hold no shop */
+function mapKeyShops() {
+	const lists = SHOPLISTS_.filter((S) => S.shops.length);
+	return lists.length ? `<span>${pinSVG({ type: 'shop', days: [], wish: null })}${esc(lists.map((S) => L(S.kind)).join(' / '))}</span>` : '';
+}
+function onceHTML(id, html, cls = 'sec-lede', gone = false) {
+	if (!html) return '';
+	const key = `once-${id}`;
+	if (hintState(key) === 'new' || HINT_FULL.has(key)) return `<p class="${cls}" data-once="${key}">${html}</p>`;
+	return gone ? '' : `<details class="once ${cls}"><summary><span class="once-t">${html}</span>${icon('chev', 'chev')}</summary></details>`;
+}
+function foldHTML(id, ic, h, n, body, { tag = 'h2', domId = `fold-${id}`, cls = '', lazy = '', attrs = '' } = {}) {
 	if (!n) return '';
-	return `<details class="fold" id="fold-${id}"><summary class="fold-h"><h2>${icon(ic)}<span>${esc(L(h))}</span></h2><span class="fold-n">${n}</span>${icon('chev', 'chev')}</summary><div class="fold-body">${body}</div></details>`;
+	// lazy: what fills it the first time it opens (a lazyKey), into the body's own [data-lazy-body] when it holds one
+	return `<details class="fold${cls ? ` ${cls}` : ''}" id="${esc(domId)}"${lazy ? ` data-lazy="${lazy}"` : ''}${attrs ? ` ${attrs}` : ''}><summary class="fold-h"><${tag}>${icon(ic)}<span>${esc(L(h))}</span></${tag}><span class="fold-n">${n}</span>${icon('chev', 'chev')}</summary><div class="fold-body">${body}</div></details>`;
 }
 /** tonight's hotel as a card (the first night's before the trip): its name, the nights, and its actions as labelled
  *  icons; the address, its note and the phone fold under it (the driver card shows the address too) */
@@ -61,7 +87,7 @@ function hotelCard(pid) {
 			? `<p class="xsmall">${icon('info')} ${Z(`Google 地图仍用旧名「${esc(p.gname)}」（同地址、电话）。搜新名字会出现别家酒店，请用这里的按钮或地址。`, `Google Maps still lists old name 「${esc(p.gname)}」 (same address/phone). New-name search finds other hotels; use buttons/address here.`)}</p>`
 			: '',
 	].join('');
-	return `<article class="hotel-card" id="hotel-card"><div class="hc-head"><span class="hc-ic" aria-hidden="true">${icon('bed')}</span><div class="hc-t"><h2 class="hc-name">${esc(L(p.name))}</h2>${span ? `<p class="hc-sub">${span}</p>` : ''}</div></div>
+	return `<article class="hotel-card" id="hotel-card" data-place="${esc(pid)}"><div class="hc-head"><span class="hc-ic" aria-hidden="true">${icon('bed')}</span><div class="hc-t"><h2 class="hc-name"${altX(L(p.name), p.name, p.trad)}>${esc(L(p.name))}</h2>${span ? `<p class="hc-sub">${span}</p>` : ''}</div></div>
       ${placeActs(pid, { copyName: true, noSite: true })}
       ${more ? `<details class="hc-more"><summary>${icon('info')}<span>${Z('地址和说明', 'Address and notes')}</span>${icon('chev', 'chev')}</summary><div class="hc-more-b">${more}</div></details>` : ''}</article>`;
 }
@@ -91,7 +117,7 @@ function topParts() {
 		hasTax() && {
 			key: 'tax',
 			icon: 'receipt',
-			h: TAX.h || ['退税', 'Tax refund'],
+			h: ['退税', 'Tax refund'], // one name for one place: the tile's word is the sheet's name and the links' (re-audit)
 			t: ['退税', 'Tax refund'],
 			n: taxCoupons().good.length,
 			sum: taxSum(),
@@ -101,7 +127,8 @@ function topParts() {
 		insPolicies().length && {
 			key: 'ins',
 			icon: 'shield',
-			h: ['旅游保险', 'Travel insurance'],
+			// the sheet's name is the tile's: it holds every policy (a charter's passenger cover too), each under its own name
+			h: ['保险', 'Insurance'],
 			t: ['保险', 'Insurance'],
 			n: insPolicies().length > 1 ? insPolicies().length : 0,
 			sum: sumB([...new Set(insPolicies().map((p) => p.insurer))].map(esc).join(Z('、', ', '))),
@@ -116,37 +143,57 @@ function topParts() {
 const insPolicies = () => (typeof INSURANCE !== 'undefined' && INSURANCE && Array.isArray(INSURANCE.policies) ? INSURANCE.policies : []);
 const telHref = (t) => String(t).replace(/[^\d+]/g, '');
 function insuranceHTML() {
+	// the buttons say what they do, not the number (Kenneth, 2026-11-28): the row's label says who answers; the number
+	// stays in the link and in the button's name, so a screen reader and a long-press still give it
+	const wa = (c) =>
+		c.wa
+			? `<a class="ins-wa" href="https://wa.me/${telHref(c.wa).replace('+', '')}" target="_blank" rel="noopener" aria-label="${esc(Z(`WhatsApp ${L(c.label)}：${c.wa}`, `WhatsApp ${L(c.label)}: ${c.wa}`))}">${icon('chat')}<span>WhatsApp</span></a>`
+			: '';
+	const call = (c) =>
+		`<a class="go-btn ins-tel" href="tel:${telHref(c.tel)}" aria-label="${esc(Z(`致电${L(c.label)}：${c.tel}`, `Call ${L(c.label)}: ${c.tel}`))}">${icon('phone')}<span>${Z('致电', 'Call')}</span></a>`;
+	// a number to call: its label and when, then the call and WhatsApp buttons, 44 px each
 	const contact = (c) =>
-		`<div class="ins-c"><span class="ins-c-t"><b>${esc(L(c.label))}</b>${c.when ? `<small>${esc(L(c.when))}</small>` : ''}</span><span class="ins-c-a"><a class="go-btn ins-tel" href="tel:${telHref(c.tel)}">${icon('phone')}<span>${esc(c.tel)}</span></a>${
-			c.wa
-				? `<a class="ins-wa" href="https://wa.me/${telHref(c.wa).replace('+', '')}" target="_blank" rel="noopener">${icon('chat')}<span>WhatsApp</span></a>`
-				: ''
-		}</span></div>`;
+		`<div class="ins-c"><span class="ins-c-t"><b>${esc(L(c.label))}</b>${c.when ? `<small>${esc(L(c.when))}</small>` : ''}</span><span class="ins-c-a">${call(c)}${wa(c)}</span></div>`;
 	const site = (s) => (SITES[s] ? SITES[s].url : s);
-	const policy = (p) => `<article class="ins-card">
+	const policy = (p) => {
+		const cs = p.contacts || [];
+		// one line: who runs it and the plan, the dates, who it covers
+		const line = [
+			esc(p.insurer),
+			p.plan && esc(L(p.plan)),
+			// one date form for a week's cover and a day's (re-audit 2 L7)
+			p.from && keepRanges(esc(Time.rangeLabel(p.from, p.to || p.from, lang))),
+			p.who && esc(L(p.who)),
+		]
+			.filter(Boolean)
+			.join(' · ');
+		const app = [
+			p.app ? `<p class="ins-line">${icon('install')}<span><b>${esc(p.app.name)}</b>${p.app.note ? ` · ${esc(L(p.app.note))}` : ''}</span></p>` : '',
+			p.note ? `<p class="note">${fmt(p.note)}</p>` : '',
+			p.site ? `<div class="links-row">${ext(site(p.site), Z('保险公司网站', "The insurer's site"))}</div>` : '',
+		].join('');
+		return `<article class="ins-card">
       <p class="ins-name">${icon('shield')}<b>${fmt(p.name)}</b></p>
-      <p class="ins-by">${esc(p.insurer)}${p.plan ? ` · ${esc(L(p.plan))}` : ''}</p>
-      ${p.who ? `<p class="ins-line">${icon('users')}<span>${esc(L(p.who))}</span></p>` : ''}
-      ${p.from ? `<p class="ins-line">${icon('calendar')}<span>${esc(p.to && p.to !== p.from ? Time.rangeLabel(p.from, p.to, lang) : dateLabel(p.from))}</span></p>` : ''}
-      ${p.covers && p.covers.length ? `<ul class="ins-covers">${p.covers.map((c) => `<li>${icon('check')}<span>${esc(L(c))}</span></li>`).join('')}</ul>` : ''}
-      ${p.note ? `<p class="note">${fmt(p.note)}</p>` : ''}
-      ${p.contacts && p.contacts.length ? `<div class="ins-contacts">${p.contacts.map(contact).join('')}</div>` : ''}
-      ${p.app ? `<p class="ins-line">${icon('install')}<span><b>${esc(p.app.name)}</b>${p.app.note ? ` · ${esc(L(p.app.note))}` : ''}</span></p>` : ''}
-      ${p.site ? `<div class="links-row">${ext(site(p.site), Z('保险公司网站', "The insurer's site"))}</div>` : ''}
+      <p class="ins-by">${line}</p>
+      ${cs.length ? `<div class="ins-contacts">${contact(cs[0])}</div>` : ''}
+      ${sheetFold('if-covers', 'check', Z('保什么', 'What it covers'), (p.covers || []).length, p.covers && p.covers.length ? `<ul class="ins-covers">${p.covers.map((c) => `<li>${icon('check')}<span>${esc(L(c))}</span></li>`).join('')}</ul>` : '')}
+      ${sheetFold('if-more', 'phone', Z('其他电话', 'Other numbers'), cs.length - 1, cs.length > 1 ? `<div class="ins-contacts">${cs.slice(1).map(contact).join('')}</div>` : '')}
+      ${sheetFold('if-app', 'install', Z('App 和说明', 'The app and notes'), 0, app)}
     </article>`;
+	};
 	const claims = (typeof INSURANCE !== 'undefined' && INSURANCE.claims) || [];
-	return `<div class="stack">${insPolicies().map(policy).join('')}</div>${
-		claims.length
-			? `<h4 class="ins-h">${icon('list')}${Z('理赔要留的文件', 'Keep these for a claim')}</h4>${claims.map((g) => `<div class="ins-claim"><p class="ins-claim-h">${esc(L(g.h))}</p>${list(g.items)}</div>`).join('')}`
-			: ''
-	}`;
+	// what to keep for a claim: an event a line, its list on a tap
+	const claim = (g) =>
+		`<details class="ins-claim" data-keep-shut><summary><span>${esc(L(g.h))}</span><span class="fold-n">${(g.items || []).length}</span>${icon('chev', 'chev')}</summary>${list(g.items || [])}</details>`;
+	return `<div class="stack">${insPolicies().map(policy).join('')}</div>${sheetFold('if-claims', 'list', Z('理赔要留什么', 'Keep these for a claim'), claims.length, claims.length ? claims.map(claim).join('') : '')}`;
 }
-
 // forecast from scripts/resync.py (Open-Meteo), for the part of Taiwan that day is in
 const FC = window.FORECAST || null;
 // which forecast spot a day reads: the day's `forecastSpot`, else the trip's
 const FC_SPOT = Object.fromEntries(DAYS.filter((d) => d.forecastSpot).map((d) => [d.id, d.forecastSpot]));
-const fcIcon = (c) => (c >= 61 || (c >= 51 && c < 60) || c >= 80 ? 'umbrella' : c >= 2 ? 'cloud' : 'sun');
+// a forecast's mark: the same as the days' rows and the band draw (Sky.wordFor), snow as snow (step 3 re-audit M3: the
+// chart drew an umbrella for it)
+const fcIcon = (c) => Sky.wordFor(c, false).icon;
 /** a day's forecast ({ code, tmin, tmax, rain }), or null without one */
 function fcOf(d) {
 	return (d && FC && FC.days && FC.days[d.date] && FC.days[d.date][FC_SPOT[d.id] || TRIP.forecastSpot]) || null;
@@ -327,7 +374,7 @@ function shiftSheet(dayId) {
 	const def = (pick[0] || rows[0] || {}).i;
 	const segs = shiftsOf(d.date);
 	openSheet(`<div class="shift-sheet" data-shift-day="${d.id}"><p class="pop-name">${icon('clock')}${Z(`Day ${d.n} 往后推`, `Day ${d.n}: push back`)}</p>
-      <p class="small muted">${Z('从哪一站开始？固定时间（航班、预约、退房）不会动，推到固定行程前为止。', 'From which stop? Fixed times (flights, bookings, checkout) never move; the push stops at the next fixed one.')}</p>
+      ${onceHTML('shift', Z('从哪一站开始？固定时间（航班、预约、退房）不会动，推到固定行程前为止。', 'From which stop? Fixed times (flights, bookings, checkout) never move; the push stops at the next fixed one.'), 'small muted')}
       <div class="shift-from" role="radiogroup">${(pick.length ? pick : rows).map((r) => `<button type="button" class="shift-opt" role="radio" aria-checked="${r.i === def}" data-shift-from="${r.it._s0}"><span class="t">${esc(L(r.it.t))}</span><span>${esc(stopName(r.it))}</span></button>`).join('')}</div>
       <p class="sub-h">${Z('推多久', 'How long')}</p>
       <div class="seg shift-min" role="radiogroup">${[15, 30, 45, 60, 90].map((m) => `<button type="button" class="seg-btn" role="radio" aria-checked="${m === 30}" data-shift-min="${m}">${m}${Z('分', ' min')}</button>`).join('')}</div>
@@ -404,13 +451,28 @@ function leaveStep(T, x) {
 	const text = L(x.what)
 		.replace(/\{latest\}/g, () => hm(T.leave))
 		.replace(/\{-(\d+)\}/g, (m, n) => hm(T.dep - +n));
-	return `<li><b>${x.by ? `${Z('最晚', 'By')} ` : ''}${at}</b> ${esc(text)}</li>`;
+	return `<li><b>${x.by ? `${Z('最晚', 'By')} ` : ''}${at}</b> ${keepRanges(esc(text))}</li>`; // "30–45 分钟" stays whole
 }
 const toHotelMin = (ll) => {
 	const H = placeLL(hotelOf(ROLE.leave)); // back to where the bags are, on the airport evening
 	const w = walkMin(ll, H);
 	return w <= 15 ? Math.round(w) : Math.round(taxiMin(km(ll, H)));
 }; // walk, or a taxi incl. hailing
+/** the leaving day's line: the time to leave the hotel, and how it sits against the plan */
+function leaveSum() {
+	const T = leaveTimes();
+	return T.dep == null
+		? Z(`按计划 ${hm(T.plan.leave)} 出发`, `Leave at ${hm(T.plan.leave)}, as planned`)
+		: Z(`最晚 ${hm(T.leave)} 离开酒店`, `Leave the hotel by ${hm(T.leave)}`);
+}
+/** a plan that leaves the hotel later than the flight allows (both count back from take-off, so it's the plan's own
+ *  offsets, not a changed flight): the group must act, so it stays on the day, never in a sheet */
+function leaveWarn() {
+	const T = leaveTimes();
+	return T.dep != null && T.leave < T.plan.leave
+		? `<p class="warn leave-warn">${icon('alert')}<span>${esc(Z(`按这个航班要 ${hm(T.leave)} 就离开酒店，比计划 ${hm(T.plan.leave)} 早：晚餐和回酒店都要提早。`, `This flight means leaving the hotel by ${hm(T.leave)}, earlier than the planned ${hm(T.plan.leave)}: move dinner and the hotel stop earlier.`))}</span><button type="button" class="mlink" data-part="${ROLE.leave}-p-leave">${Z('看时间', 'See the times')}</button></p>`
+		: '';
+}
 function leaveBudgetHTML() {
 	const T = leaveTimes();
 	const note =
@@ -430,7 +492,8 @@ function leaveBudgetHTML() {
 							`按航班：最晚 ${hm(T.airport)} 到机场、${hm(T.leave)} 离开酒店；计划 ${hm(T.plan.leave)} 出发，多出约 ${T.leave - T.plan.leave} 分钟缓冲（塞车、下雨也够）。`,
 							`By the flight: at the airport by ${hm(T.airport)}, leave the hotel by ${hm(T.leave)}; the planned ${hm(T.plan.leave)} leaves ~${T.leave - T.plan.leave} min of buffer (traffic, rain).`,
 						);
-	return `<div class="block leave-budget" id="leave-budget">${blockH('clock', ['今天的时间（从航班回推）', "Today's time, worked back from the flight"])}
+	// in its tile's sheet, whose head names it (audit batch 12)
+	return `<div class="block leave-budget" id="leave-budget">
       ${fltEditHTML('dep')}${!SYNC && store.get('fltDep', '') ? resetBtn() : ''}
       ${LEAVE_PLAN.route ? `<p class="xsmall muted">${esc(L(LEAVE_PLAN.route))}</p>` : ''}
       <ol class="leave-line">
@@ -482,7 +545,7 @@ function shopBoxHTML() {
 	const N = 4;
 	return `<div class="stop-eat stop-shops" id="free-shops"><p class="eat-h">${icon('bag')}${Z('买东西 · 点＋加入行程', 'Shopping · tap ＋ to add')}</p>
       <ul class="ideas">${rows.slice(0, N).join('')}</ul>
-      ${rows.length > N ? `<details class="more idea-g" data-lazy="${lazyKey(() => rows.slice(N).join(''))}"><summary>${icon('bag')}<span>${Z(`再看 ${rows.length - N} 间`, `${rows.length - N} more`)}</span>${icon('chev', 'chev')}</summary><ul class="ideas" data-lazy-body></ul></details>` : ''}
+      ${rows.length > N ? foldHTML('free-shops-more', 'bag', ['更多商店', 'More shops'], rows.length - N, '<ul class="ideas" data-lazy-body></ul>', { tag: 'h4', cls: 'sfold idea-g', lazy: lazyKey(() => rows.slice(N).join('')) }) : ''}
       ${taxHTML()}</div>`;
 }
 function freeIdeasHTML() {
@@ -529,9 +592,14 @@ function freeIdeasHTML() {
 			})
 			.join(''),
 	}));
-	const grp = (ic, h, n, body, open) =>
+	// each group a fold in the sheet with its count (audit batch 10), built the first time it opens
+	const grp = (ic, h, n, body) =>
 		body
-			? `<details class="more idea-g"${open ? ' open' : ` data-lazy="${lazyKey(() => body)}"`}><summary>${icon(ic)}<span>${esc(h)}</span><span class="wg-n">${n}</span>${icon('chev', 'chev')}</summary><ul class="ideas"${open ? `>${body}` : ' data-lazy-body>'}</ul></details>`
+			? foldHTML(`ideas-${++ideaFolds}`, ic, h, n, '<ul class="ideas" data-lazy-body></ul>', {
+					tag: 'h4',
+					cls: 'sfold idea-g',
+					lazy: lazyKey(() => body),
+				})
 			: '';
 	const cnt = (h) => (h.match(/class="idea"/g) || []).length;
 	return `<div class="block" id="free-ideas">${blockH('star', ['自由时间去哪（点＋加入行程）', 'Free-time ideas (tap ＋ to add)'])}
@@ -543,7 +611,7 @@ function freeIdeasHTML() {
 // tourist tax refund, under the shopping ideas: one row into its sheet in Today's bookings, where all of it lives
 const taxHTML = () =>
 	hasTax()
-		? `<a class="mlink tax-go" href="#top-p-tax">${icon('receipt')}<span>${esc(L(TAX.h || ['退税', 'Tax refund']))}</span>${trsMin() ? `<span class="wg-n">${trsMin()}+</span>` : ''}${icon('chev-r')}</a>`
+		? `<a class="mlink tax-go" href="#top-p-tax">${icon('receipt')}<span>${Z('退税', 'Tax refund')}</span>${trsMin() ? `<span class="wg-n">${trsMin()}+</span>` : ''}${icon('chev-r')}</a>`
 		: '';
 /* the tourist tax refund (TAX; ADR-20261128-tax-refund): a tile in Today's bookings opens it. The rules in short with the
    pack's minimum spend and the deadline; the shop coupons, each with its barcode full width (a tap opens it full screen
@@ -566,13 +634,13 @@ function taxSum() {
 		.filter(Boolean)
 		.join(' · ');
 }
-function couponHTML(c, gone) {
+function couponHTML(c, gone, noImg) {
 	const shop = esc(lbl(c.shop));
 	// a coupon that prints no end date never runs out, and says so rather than show a made-up one
-	const until = `<span class="coupon-until">${esc(c.until ? Z(`${dateLabel(c.until)} 前有效`, `until ${dateLabel(c.until)}`) : Z('没写有效期', 'No end date shown'))}</span>`;
+	const until = `<span class="coupon-until">${esc(couponUntil(c))}</span>`;
 	const rules = !c.rules ? '' : Array.isArray(c.rules[0]) ? list(c.rules) : `<p class="note">${fmt(c.rules)}</p>`;
 	const img =
-		c.img && COUPON_FILES[c.img]
+		c.img && COUPON_FILES[c.img] && !noImg
 			? `<button type="button" class="coupon-img" data-coupon="${esc(c.img)}" aria-label="${esc(Z(`${lbl(c.shop)}的优惠券：全屏给店员扫`, `${lbl(c.shop)} coupon: full screen for the cashier`))}"><img src="${couponSrc(c.img)}" data-img="${esc(c.img)}" alt="${esc(Z(`${lbl(c.shop)}优惠券和条码`, `${lbl(c.shop)} coupon and its barcode`))}" decoding="async"></button><p class="xsmall muted coupon-tip">${icon('expand')}<span>${Z('点图片全屏，给店员扫条码', 'Tap it for full screen, for the cashier to scan')}</span></p>`
 			: '';
 	const where = c.place && PLACES[c.place] ? `<div class="links-row">${placeLinks(c.place, { noDriver: true })}</div>` : '';
@@ -581,54 +649,84 @@ function couponHTML(c, gone) {
 		? `<details class="coupon is-gone" data-coupon-id="${esc(c.id)}" data-keep-shut><summary><span class="coupon-shop">${icon('ticket')}<b>${shop}</b></span><span class="coupon-badge">${Z('已过期', 'Expired')}</span>${icon('chev', 'chev')}</summary><div class="coupon-b">${body}</div></details>`
 		: `<article class="coupon" data-coupon-id="${esc(c.id)}"><p class="coupon-shop">${icon('ticket')}<b>${shop}</b>${until}</p>${body}</article>`;
 }
+const couponUntil = (c) => (c.until ? Z(`${dateLabel(c.until)} 前有效`, `until ${dateLabel(c.until)}`) : Z('没写有效期', 'No end date shown'));
+/** a good coupon as a card at the top of the sheet: its barcode small, the shop, its best discount (only when it prints
+ *  a percent: Tax.couponBest) and its last day. With a barcode it's a button that opens the full-screen viewer for the
+ *  cashier, as the big image did; its tiers and rules wait in the Coupon terms fold */
+function couponCard(c) {
+	const best = Tax.couponBest(c);
+	const inner = `<span class="cc-t"><b>${esc(lbl(c.shop))}</b>${best ? `<span class="cc-best">${Z(`最多 ${best}%`, `up to ${best}% off`)}</span>` : ''}<small>${esc(couponUntil(c))}</small></span>`;
+	return c.img && COUPON_FILES[c.img]
+		? `<button type="button" class="coupon-card" data-coupon="${esc(c.img)}" aria-label="${esc(Z(`${lbl(c.shop)}的优惠券：全屏给店员扫`, `${lbl(c.shop)} coupon: full screen for the cashier`))}"><span class="cc-img"><img src="${couponSrc(c.img)}" data-img="${esc(c.img)}" alt="" decoding="async"></span>${inner}${icon('expand', 'cc-x')}</button>`
+		: `<div class="coupon-card">${inner}</div>`;
+}
+/** a part of a sheet that waits behind a tap (ADR-20261128-progressive-disclosure, amended): a fold, one line with its
+ *  icon, its words, a count when it holds a list, and a chevron; shut every time the sheet opens (data-keep-shut keeps
+ *  partOpen from opening a lone one) */
+const sheetFold = (cls, ic, h, n, body) =>
+	body
+		? `<details class="fold sfold ${cls}" data-keep-shut><summary class="fold-h"><h4>${icon(ic)}<span>${h}</span></h4>${n ? `<span class="fold-n">${n}</span>` : ''}${icon('chev', 'chev')}</summary><div class="fold-body">${body}</div></details>`
+		: '';
+/* the tourist tax refund's sheet, glance first (ADR-20261128-tax-refund, amended): on top, one box with the minimum spend
+   and the deadline, and the coupons still good as cards that open full screen for the cashier. The rest waits in folds,
+   shut until tapped: how it works (the rules in short, the steps, which shops), to a card or in cash, at the airport (a
+   line a place, its note on a tap, and the customs Wi-Fi), the coupons' terms, and where it comes from. Nothing is
+   dropped, only folded */
 function taxSheetHTML() {
 	const T = TAX;
 	const { good, gone } = taxCoupons();
-	const sec = (ic, h, body) => (body ? `<h4 class="tax-h">${icon(ic)}<span>${esc(h)}</span></h4>${body}` : '');
 	const ar = T.airport && typeof T.airport === 'object' ? T.airport : null;
 	const wifi = ar && ar.wifi && ar.wifi.ssid ? ar.wifi : null;
 	const copyBtn = (text, what) =>
 		`<button type="button" class="mlink tax-copy" data-copy-text="${esc(text)}" aria-label="${esc(Z(`复制${what}`, `Copy the ${what}`))}">${icon('copy')}<span>${Z('复制', 'Copy')}</span></button>`;
-	const places =
-		ar && Array.isArray(ar.rows) && ar.rows.length
-			? `<div class="tax-places">${ar.rows
-					.map(
-						(r) =>
-							`<div class="tax-place"><p class="tax-what"><b>${fmt(r.what)}</b></p>${r.where ? `<p class="tax-line">${icon('pin')}<span>${fmt(r.where)}</span></p>` : ''}${r.when ? `<p class="tax-line">${icon('clock')}<span>${fmt(r.when)}</span></p>` : ''}${r.note ? `<p class="note">${fmt(r.note)}</p>` : ''}</div>`,
-					)
-					.join('')}</div>`
-			: '';
+	const rows = ar && Array.isArray(ar.rows) ? ar.rows : [];
+	// a place at the airport, a row: what · where · when, its note under it. No fold inside the fold: every row the same,
+	// none with a chevron (re-audit: some had one, some didn't)
+	const place = (r) =>
+		`<div class="tax-place"><div class="tax-ps"><span class="tax-pl"><b>${fmt(r.what)}</b>${r.where ? `<span>${fmt(r.where)}</span>` : ''}${r.when ? `<span>${icon('clock')}${fmt(r.when)}</span>` : ''}</span></div>${r.note ? `<p class="note">${fmt(r.note)}</p>` : ''}</div>`;
 	const wf = wifi
 		? `<div class="tax-wifi"><p class="tax-what">${icon('wifi')}<b>${Z('海关 Wi-Fi', 'Customs Wi-Fi')}</b></p><p class="tax-wf"><span>${Z('名称', 'Network')}</span><code>${esc(wifi.ssid)}</code>${copyBtn(wifi.ssid, Z('名称', 'network name'))}</p>${wifi.pass ? `<p class="tax-wf"><span>${Z('密码', 'Password')}</span><code>${esc(wifi.pass)}</code>${copyBtn(wifi.pass, Z('密码', 'password'))}</p>` : ''}${wifi.note ? `<p class="note">${fmt(wifi.note)}</p>` : ''}</div>`
 		: '';
+	const steps = Array.isArray(T.steps) && T.steps.length ? T.steps : [];
+	const how = [
+		Array.isArray(T.list) && T.list.length ? list(T.list) : '',
+		steps.length ? `<ol class="tax-steps">${steps.map((x) => `<li>${fmt(x)}</li>`).join('')}</ol>` : '',
+		T.shops ? `<p class="small">${fmt(T.shops)}</p>` : '',
+	].join('');
+	const methods = Array.isArray(T.methods) && T.methods.length ? T.methods : [];
+	const src = [T.note ? `<p class="small">${fmt(T.note)}</p>` : '', T.src ? `<p class="small">${icon('info')} ${fmt(T.src)}</p>` : ''].join('');
 	return [
 		trsMin() || T.deadline
 			? `<div class="tax-lead">${trsMin() ? `<p class="tax-key">${icon('money')}<span>${Z(`同一天、同一家店满 <b>${trsMin()}</b>`, `<b>${trsMin()}</b> or more in one shop, on one day`)}</span></p>` : ''}${T.deadline ? `<p class="tax-key">${icon('calendar')}<span>${fmt(T.deadline)}</span></p>` : ''}</div>`
 			: '',
-		Array.isArray(T.list) && T.list.length ? list(T.list) : '',
-		sec(
-			'ticket',
-			Z('优惠券', 'Coupons'),
-			good.length || gone.length
-				? `<div class="coupons">${good.map((c) => couponHTML(c, false)).join('')}${gone.map((c) => couponHTML(c, true)).join('')}</div>`
-				: '',
-		),
-		sec(
-			'list',
-			Z('怎么退', 'How it works'),
-			Array.isArray(T.steps) && T.steps.length ? `<ol class="tax-steps">${T.steps.map((x) => `<li>${fmt(x)}</li>`).join('')}</ol>` : '',
-		),
-		sec(
+		good.length ? `<div class="coupon-cards">${good.map(couponCard).join('')}</div>` : '',
+		sheetFold('tax-how', 'list', Z('怎么退', 'How it works'), steps.length, how),
+		sheetFold(
+			'tax-ways',
 			'card',
 			Z('退到卡，还是领现金', 'To a card, or in cash'),
-			Array.isArray(T.methods) && T.methods.length
-				? `<div class="tiers">${T.methods.map((m) => `<div class="tier"><p class="tier-h">${fmt(m.h)}</p>${list(m.items || [])}${m.note ? `<p class="note">${fmt(m.note)}</p>` : ''}</div>`).join('')}</div>`
+			methods.length,
+			methods.length
+				? `<div class="tiers two">${methods.map((m) => `<div class="tier"><p class="tier-h">${fmt(m.h)}</p>${list(m.items || [])}${m.note ? `<p class="note">${fmt(m.note)}</p>` : ''}</div>`).join('')}</div>`
 				: '',
 		),
-		sec('plane', ar && ar.h ? lbl(ar.h) : Z('在机场', 'At the airport'), places + wf),
-		T.shops ? `<p class="small">${fmt(T.shops)}</p>` : '',
-		T.note ? `<p class="xsmall muted">${fmt(T.note)}</p>` : '',
-		T.src ? `<p class="xsmall muted">${icon('info')} ${fmt(T.src)}</p>` : '',
+		sheetFold(
+			'tax-air',
+			'plane',
+			esc(ar && ar.h ? lbl(ar.h) : Z('在机场', 'At the airport')),
+			rows.length,
+			rows.length || wf ? `<div class="tax-places">${rows.map(place).join('')}</div>${wf}` : '',
+		),
+		sheetFold(
+			'tax-terms',
+			'ticket',
+			Z('优惠券细则', 'Coupon terms'),
+			good.length + gone.length,
+			good.length || gone.length
+				? `<div class="coupons">${good.map((c) => couponHTML(c, false, true)).join('')}${gone.map((c) => couponHTML(c, true)).join('')}</div>`
+				: '',
+		),
+		sheetFold('tax-src', 'info', Z('来源', 'Sources'), 0, src),
 	].join('');
 }
 // which days suit coming back with bags of shopping
@@ -657,26 +755,60 @@ function leaveDeadline(x) {
 	return { by: Math.floor((back - t) / 5) * 5, t, back };
 } // rounded down to 5 min
 
+/* an added stop (audit batch 3): one line, as a planned stop is: its time, the dashed knot, its name with who added it,
+   and a chevron. Opened in place, it says where it is, its hours that day when the page knows them, how far it is from
+   the stop before, the time to leave on the leaving day, its actions as labelled icons (Map, Directions, Add after,
+   Change time, Remove) and the drinks and toilets near it, all in the text column. A clash with a fixed time, or a
+   leaving time it already runs past, stays in sight under the line */
+function mineInfo(x) {
+	// the page's own place it came from (its ref; an older stop: the page's place of the same name where it is), then the
+	// group's wishlist, so its hours show (step 3 re-audit M5: a drink added from the page lost them)
+	const near = !x.ref && findPool().find((p) => !p.mine && p.name === x.name && p.lat != null && km(p, x) < 0.05 && pinRef(p));
+	const ref = x.ref || (near ? pinRef(near) : '');
+	const own = ref && /^[pfwds]:/.test(ref) ? placeInfo(ref) : null;
+	if (own) return own;
+	const w = gwishAll().find((y) => (x.gpid && y.gpid === x.gpid) || y.name === x.name);
+	return w ? gwishInfo(w) : { ref: '', n: x.name, hours: '', week: null, closed: [], gpid: x.gpid || null };
+}
 function mineStopHTML(d, x, prevLL) {
 	const cl = mineClash(d.id, x.t);
 	const k = prevLL ? km(prevLL, x) : null;
 	const wk = prevLL ? Math.max(1, Math.round(walkMin(prevLL, x))) : 0;
-	return `<li class="stop mine" id="${esc(x.id)}" data-s="${tMin(x.t)}"><div class="stop-t">${esc(x.t)}</div><div class="stop-knot"></div><div class="stop-b">
-      <p class="stop-name">${esc(x.name)}<span class="mine-tag">${SYNC && x.by ? esc(Z(`${x.by}${/[!-~]$/.test(x.by) ? ' ' : ''}加的`, `Added by ${x.by}`)) : Z('我加的', 'Added')}</span></p>
-      ${x.addr ? `<p class="stop-note">${esc(x.addr)}</p>` : ''}
+	const who = SYNC && x.by ? esc(Z(`${x.by}${/[!-~]$/.test(x.by) ? ' ' : ''}加的`, `Added by ${x.by}`)) : Z('我加的', 'Added');
+	let leave = '';
+	let late = false;
+	if (d.id === ROLE.leave) {
+		const D = leaveDeadline(x);
+		late = tMin(x.t) + 30 > D.by;
+		leave = `<p class="${late ? 'warn' : 'stop-note'}">${icon(late ? 'alert' : 'clock')} ${esc(Z(`最晚 ${hm(D.by)} 离开这里（回酒店约${D.t}分钟，${hm(D.back)}拿行李）`, `Leave here by ${hm(D.by)} (~${D.t} min back to the hotel, bags at ${hm(D.back)})`))}</p>`;
+	}
+	const go = (href, ic, label) => `<a class="ibtn" href="${esc(href)}" target="_blank" rel="noopener">${ibtn(ic, label)}</a>`;
+	const acts = [
+		go(gmSearch(x.q, x.gpid), 'pin', Z('地图', 'Map')),
+		go(gmDir(x.q, 'transit', undefined, x.gpid), 'route', Z('路线', 'Directions')),
+		addAfter(d, x.id),
+		canEditStop(x)
+			? `<button type="button" class="ibtn" data-mine-edit="${esc(x.id)}">${ibtn('clock', Z('改时间', 'Change time'))}</button><button type="button" class="ibtn" data-mine-del="${esc(x.id)}">${ibtn('x', Z('删除', 'Remove'))}</button>`
+			: '',
+	].join('');
+	const info = mineInfo(x);
+	const addr = x.addr || info.addr || '';
+	const inner = [
+		addr ? `<p class="stop-note">${icon('pin')} ${esc(addr)}</p>` : '',
+		hoursLine(info, d.date),
+		prevLL
+			? `<p class="stop-note">${icon(wk > 20 ? 'car' : 'walk')} ${esc(wk > 20 ? Z(`从上一站 ${distLabel(k)}：计程车约${Math.round(taxiMin(k))}分钟，或搭${METRO[0]}`, `${distLabel(k)} from the stop before: taxi ~${Math.round(taxiMin(k))} min, or the ${METRO[1]}`) : Z(`从上一站 ${distLabel(k)} · 走路约${wk}分钟`, `${distLabel(k)} from the stop before · ~${wk} min walk`))}</p>`
+			: '',
+		late ? '' : leave,
+		`<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}"><div class="ibtns">${acts}</div></div>`,
+		nearDrinks(d, { place: x.id, t: x.t }),
+	].join('');
+	const sid = esc(x.id);
+	const name = `<span class="stop-name"><span class="mine-tag">${who}</span>${esc(x.name)}</span>`;
+	return `<li class="stop mine" id="${sid}" data-s="${tMin(x.t)}"><div class="stop-t">${esc(x.t)}</div><div class="stop-knot"></div><div class="stop-b">
+      <details class="stop-x" data-stop="${sid}"${stopIsOpen(x.id) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>
       ${cl ? `<p class="warn">${icon('alert')}${esc(Z(`接近固定行程：${L(cl.t)} ${L(cl.what).replace(/\*\*/g, '')}`, `Close to a fixed time: ${L(cl.t)} ${L(cl.what).replace(/\*\*/g, '')}`))}</p>` : ''}
-      ${
-				d.id === ROLE.leave
-					? (() => {
-							const D = leaveDeadline(x);
-							const late = tMin(x.t) + 30 > D.by;
-							return `<p class="${late ? 'warn' : 'stop-note'}">${icon(late ? 'alert' : 'clock')} ${esc(Z(`最晚 ${hm(D.by)} 离开这里（回酒店约${D.t}分钟，${hm(D.back)}拿行李）`, `Leave here by ${hm(D.by)} (~${D.t} min back to the hotel, bags at ${hm(D.back)})`))}</p>`;
-						})()
-					: ''
-			}
-      ${prevLL ? `<p class="stop-note">${icon(wk > 20 ? 'car' : 'walk')} ${esc(wk > 20 ? Z(`从上一站 ${distLabel(k)}：计程车约${Math.round(taxiMin(k))}分钟，或搭${METRO[0]}`, `${distLabel(k)} from the stop before: taxi ~${Math.round(taxiMin(k))} min, or the ${METRO[1]}`) : Z(`从上一站 ${distLabel(k)} · 走路约${wk}分钟`, `${distLabel(k)} from the stop before · ~${wk} min walk`))}</p>` : ''}
-      <div class="stop-links">${extI(gmSearch(x.q, x.gpid), Z('地图', 'Map'), 'pin')}${extI(gmDir(x.q, 'transit', undefined, x.gpid), Z('路线', 'Directions'), 'route')}${addAfter(d, x.id, true)}${canEditStop(x) ? `<button type="button" class="mlink" data-mine-edit="${esc(x.id)}">${icon('clock')}<span>${Z('改时间', 'Change')}</span></button><button type="button" class="mlink" data-mine-del="${esc(x.id)}" aria-label="${Z('删除', 'Remove')}">${icon('x')}<span class="dlbl">${Z('删除', 'Remove')}</span></button>` : ''}</div>
-      ${nearDrinks(d, { place: x.id, t: x.t })}
+      ${late ? leave : ''}
     </div></li>`;
 }
 /* a day that splits (DAYS[].split, trip-format.md): part of the group takes its own plan for a few hours. It hangs,
@@ -727,6 +859,12 @@ function splitPanel(d, o, on) {
       ${links.length ? `<div class="links-row">${links.join('')}</div>` : ''}
     </div>`;
 }
+/** a plan's name on the split's switch: what's before its brackets, and what they hold under it, smaller ("Bus (demo
+ *  timetable)" is "Bus" over "demo timetable"; step 3 re-audit M4: two names wrapped to three lines each) */
+function segName(n) {
+	const m = /^(.+?)\s*[（(](.+)[）)]\s*$/.exec(n);
+	return m ? `<span class="seg-n">${esc(m[1])}</span><small class="seg-s">${esc(m[2])}</small>` : esc(n);
+}
 function splitHTML(d) {
 	const sp = d.split;
 	const cur = splitPick(d);
@@ -735,10 +873,10 @@ function splitHTML(d) {
 	return `<li class="stop split${sh ? ' shifted' : ''}" id="${d.id}-split" data-s="${tMin(sp.at) + sh}"><div class="stop-t">${esc(sh ? hm(tMin(sp.at) + sh) : sp.at)}${sh ? `<span class="t-was">${esc(Z(`原 ${sp.at}`, `was ${sp.at}`))}</span>` : ''}</div><div class="stop-knot"></div><div class="stop-b">
       <p class="stop-name">${esc(L(sp.h))}<span class="split-who">${esc(L(sp.who))}</span></p>
       ${sp.sub ? `<p class="stop-note">${fmt(sp.sub)}</p>` : ''}
-      <details class="more split-card"><summary>${icon(sp.icon || 'bike')}<span class="split-h"><span class="split-name">${Z('路线与规则', 'Plans and rules')}</span><span class="split-sum" data-split-sum>${esc(splitLine(cur))}</span></span>${icon('chev', 'chev')}</summary>
-        <div class="more-body stack">
+      <details class="fold sfold split-card"><summary class="fold-h"><span class="split-h"><h4>${icon(sp.icon || 'bike')}<span class="split-name">${Z('路线与规则', 'Plans and rules')}</span></h4><span class="split-sum" data-split-sum>${esc(splitLine(cur))}</span></span><span class="fold-n">${opts.length}</span>${icon('chev', 'chev')}</summary>
+        <div class="fold-body stack">
           ${sp.go ? `<div class="decide">${sp.go.map(optRow).join('')}</div>` : ''}
-          ${opts.length > 1 ? `<div class="seg split-seg" role="group" aria-label="${Z('选一个', 'Pick one')}">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" data-split-pick="${d.id}|${esc(o.id)}">${esc(L(o.name))}</button>`).join('')}</div>` : ''}
+          ${opts.length > 1 ? `<div class="seg split-seg" role="group" aria-label="${Z('选一个', 'Pick one')}">${opts.map((o) => `<button type="button" aria-pressed="${o === cur}" data-split-pick="${d.id}|${esc(o.id)}">${segName(L(o.name))}</button>`).join('')}</div>` : ''}
           ${opts.map((o) => splitPanel(d, o, o === cur)).join('')}
           ${(sp.lists || []).map((g) => `<p class="tail-sub">${fmt(g.h)}</p>${list(g.list)}`).join('')}
           ${sp.note ? `<p class="note">${fmt(sp.note)}</p>` : ''}
@@ -793,7 +931,17 @@ function addSheet(item) {
       <p class="add-clash" data-add-clash></p>
       <div class="add-leg" data-add-leg aria-live="polite"></div>
       ${SYNC ? syncAddNote() : `<p class="xsmall muted">${esc(L(TRIP.addStopNote || ['只存在这台设备；用「分享」把链接发给大家。', 'Saved on this device; use Share to send it to the others.']))}</p>`}
-      <div class="links-row add-act"><button type="button" class="go-btn" data-add-save>${icon('check')}${item.id ? Z('保存', 'Save') : Z('加入', 'Add')}</button>${item.id ? `<button type="button" class="go-btn ghost" data-mine-del="${esc(item.id)}">${icon('x')}${Z('删除', 'Remove')}</button>` : ''}</div>`;
+      <div class="links-row add-act"><button type="button" class="go-btn" data-add-save>${icon('check')}${item.id ? Z('保存', 'Save') : Z('加入', 'Add')}</button>${item.id ? `<button type="button" class="go-btn ghost" data-mine-del="${esc(item.id)}">${icon('x')}${Z('删除', 'Remove')}</button>` : gwishOffer(item)}</div>`;
+}
+/* not sure which day yet: the same ＋ puts the place on the wishlist instead (ADR-20261128-group-wishlist), with where
+   it is and its hours, so its nearby chips and pin work. Not for a place already on the trip's wishlist or the group's */
+const gwishKindOf = (ref) => ({ f: 'food', d: 'drink', s: 'shop', p: 'sight' })[String(ref || '').charAt(0)] || '';
+const gwishHas = (item) => gwishAll().some((w) => (item.gpid && w.gpid === item.gpid) || w.name === item.n);
+function gwishOffer(item) {
+	if (String(item.ref || '').startsWith('w:')) return '';
+	return gwishHas(item)
+		? `<p class="xsmall muted gwish-on">${icon('star')}${Z('已在想去清单', 'On the wishlist')}</p>`
+		: `<button type="button" class="go-btn ghost" data-gwish-add>${icon('star')}${Z('加到想去清单', 'Add to wishlist')}</button>`;
 }
 // with group sync the stop goes on everyone's page, under this phone's name; no name yet: ask for it right here
 function syncAddNote() {
@@ -804,12 +952,10 @@ function syncAddNote() {
 }
 // add a stop right after this one: a labelled button in the opened stop (an added stop: in its row of links), never a
 // "+" on the string between every stop (ADR-20261128-progressive-disclosure); the day's own Add a stop sits at its end
-const addAfter = (d, key, mine) =>
+const addAfter = (d, key) =>
 	d.id === ROLE.flight
 		? ''
-		: mine
-			? `<button type="button" class="mlink" data-add-gap="${d.id}|${esc(key)}">${icon('plus')}<span>${Z('之后加一站', 'Add after')}</span></button>`
-			: `<button type="button" class="ibtn" data-add-gap="${d.id}|${esc(key)}">${ibtn('plus', Z('之后加一站', 'Add after'))}</button>`;
+		: `<button type="button" class="ibtn" data-add-gap="${d.id}|${esc(key)}">${ibtn('plus', Z('之后加一站', 'Add after'))}</button>`;
 function gapContext(dayId, key) {
 	// suggested time + the stop before, for the add sheet: a time that lands the new stop right after this knot
 	const d = dayById[dayId];
@@ -849,7 +995,7 @@ const ADD_CATS = [
 	['all', ['全部', 'All']],
 	['food', ['美食', 'Food']],
 	['drink', ['饮料', 'Drinks']],
-	['rest', ['歇脚', 'Rest']],
+	['rest', ['歇脚', 'Sit down']],
 	['wish', ['想去', 'Wishlist']],
 	['place', ['景点', 'Sights']],
 	['buy', ['购物', 'Shopping']],
@@ -906,7 +1052,7 @@ function addPool() {
 const ADD_KIND = {
 	food: ['美食', 'Food'],
 	drink: ['饮料', 'Drinks'],
-	rest: ['歇脚', 'Rest'],
+	rest: ['歇脚', 'Sit down'],
 	wish: ['想去', 'Wishlist'],
 	place: ['景点', 'Sight'],
 	buy: ['购物', 'Shopping'],
@@ -1118,6 +1264,41 @@ function removeStops(list, ask) {
 	if (SYNC) syncSheetRefresh();
 }
 const noEditMsg = () => Z('只有加的人或规划人能改这个行程', 'Only the person who added it, or a planner, can change this stop');
+const noWishMsg = () => Z('只有加的人或规划人能移除这个地方', 'Only the person who added it, or a planner, can remove this place');
+/** put a place on the group's wishlist and say so: its id and its time read once (re-audit 2 H1: two reads of the
+ *  clock a millisecond apart gave the record an id it didn't carry, so it didn't fit and a null went in), and nothing
+ *  goes in when it still doesn't fit. Returns the place as kept, or null */
+function gwishAdd(v) {
+	const now = Date.now();
+	const id = `gw-${now.toString(36)}`;
+	const w = Sync.cleanWish(id, { ...v, id, at: now, ...addedBy() });
+	if (!w) {
+		toast(Z('没加上，再试一次', 'Not added: try again'));
+		return null;
+	}
+	gwishSet([...gwishAll(), w]);
+	closeDialog($('#placeSheet'));
+	gwishDone(w);
+	return w;
+}
+/** after a place went on the group's wishlist: the page drawn again, and a way to its row (its fold opens) */
+function gwishDone(w) {
+	const msg = Z(`已加到想去清单「${w.name}」`, `Added ${w.name} to the wishlist`) + (SYNC ? Z('（大家的页面都有）', ' · on everyone’s page') : '');
+	const see = {
+		label: Z('看看', 'See'),
+		run: () => {
+			const el = document.getElementById(`gwish-${w.id}`);
+			if (el) goTo(el);
+		},
+	};
+	whenSettled(() => mineRerender(msg, see));
+}
+/** a place back on the group's wishlist (Undo, or Put back from Recently removed) */
+function gwishBack(w) {
+	gwishSet([...gwishAll().filter((x) => x.id !== w.id), w]);
+	whenSettled(() => mineRerender(Z(`已放回「${w.name}」`, `Put back ${w.name}`)));
+	if (SYNC) syncSheetRefresh();
+}
 function resetAll() {
 	if (SYNC && !syncIsPlanner()) return toast(Z('只有规划人能恢复全组的原计划', 'Only a planner can put the whole group’s plan back'));
 	const n = mineAll().length;
@@ -1282,7 +1463,9 @@ let flightT = 0;
 const bandHTML = (inner) =>
 	`<div class="band" data-band><div class="band-col">${inner}<button type="button" class="shake-btn" data-shake>${icon('globe')}<span>${Z('摇一摇', 'Shake the snow')}</span></button></div></div>`;
 // what the forecast says, in words (the sky itself draws it, 24-sky.js), and what to wear beside it
-function wxLine(d, wear) {
+/** the band's line of weather; its wear, when the day has a card for it, opens that card (audit batch 8: the wear tile
+ *  said what the band already said) */
+function wxLine(d, wear, wearPart) {
 	const f = fcOf(d);
 	const now = tpNow();
 	const parts = [];
@@ -1292,33 +1475,33 @@ function wxLine(d, wear) {
 			`<span class="wx-now">${icon(w.icon)}<b>${esc(L(w.name))}</b></span><span>${f.tmin}–${f.tmax}°</span><span class="wx-note">${Z('降水', 'precip.')} ${f.rain}%</span>`,
 		);
 	}
-	if (wear) parts.push(`<span class="wx-wear">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span></span>`);
+	if (wear)
+		parts.push(
+			wearPart
+				? `<button type="button" class="wx-wear wx-wear-b" data-part="${wearPart}" aria-haspopup="dialog" aria-expanded="false" aria-controls="${wearPart}">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span>${icon('chev-r', 'wx-ch')}</button>`
+				: `<span class="wx-wear">${icon('shirt')}<span>${Z('穿', 'Wear')}: ${esc(L(wear))}</span></span>`,
+		);
 	return parts.length ? `<p class="wx-line">${parts.join('')}</p>` : '';
 }
 /* ── the glance layer of a day (ADR-20261128-progressive-disclosure): its card says three things in one line of icon
    facts, its stops are one line each, and everything else waits behind a tile or an opened stop ── */
-// a stop's kind, drawn as the mark on its string: the data's own `icon`, else read from the stop (a meal, the hotel, a
-// ride to its place, a walk, shopping), else a sight. Words of the page's own two languages only, never a place's name
+// a stop's kind, drawn as the mark on its string: the data's own `icon`, else read from its words (Plan.stopKind: a
+// named vehicle or a ride first, then a meal, the hotel, a walk, a move, shopping), else a sight
 const STOP_ICONS = new Set(Plan.stopKinds);
-const MEAL_RE = /餐|饭|吃|夜市|breakfast|lunch|dinner|supper|meal|\beat\b|food|market/i;
-const GO_RE = /去|到|回|往|搭|坐|乘|\bto\b|\bride\b|\btake\b/i;
 function stopIcon(d, it) {
 	if (STOP_ICONS.has(it.icon)) return it.icon;
 	const zh = Array.isArray(it.what) ? it.what[0] : String(it.what || '');
 	const en = Array.isArray(it.what) ? it.what[1] : '';
-	const terminal = (AIRPORT.terminals || []).some((t) => t.place === it.place);
-	if (terminal && (it.fixed || it.rel)) return 'plane';
-	if (MEAL_RE.test(zh) || MEAL_RE.test(en)) return 'food';
-	if (it.place && isHotel(it.place)) return 'bed';
-	if ((MEAL_AT[d.id] || []).some(([re]) => re.test(zh))) return 'food';
-	if (GO_RE.test(zh) || GO_RE.test(en)) {
-		// a ride: the mode of the day's leg that reaches or leaves its place, else simply "on the way"
-		const leg = (LEGS[d.id] || []).find((l) => (l[1] === it.place || l[0] === it.place) && l[2] !== 'walking');
-		return leg ? MODES[leg[2]][2] : 'route';
-	}
-	if (/散步|走走|步行|walk|stroll/i.test(zh + en)) return 'walk';
-	if (/购物|买|逛街|shop/i.test(zh + en)) return 'bag';
-	return 'sight';
+	// the mode of the day's leg (not on foot) that reaches or leaves its place
+	const leg = it.place && (LEGS[d.id] || []).find((l) => (l[1] === it.place || l[0] === it.place) && l[2] !== 'walking');
+	return Plan.stopKind(zh, en, {
+		terminal: (AIRPORT.terminals || []).some((t) => t.place === it.place),
+		booked: !!(it.fixed || it.rel),
+		hotel: !!(it.place && isHotel(it.place)),
+		mealHere: (MEAL_AT[d.id] || []).some(([re]) => re.test(zh)),
+		rideMode: leg && MODES[leg[2]] ? MODES[leg[2]][2] : null,
+		metro: METRO,
+	});
 }
 // a time range's start ("10:30–12:00" → "10:30"); the whole range shows when the stop opens
 const tStart = (t) => String(t).replace(/^(\D*\d{1,2}:\d{2})\s*[–-]\s*\d{1,2}:\d{2}$/, '$1');
@@ -1357,8 +1540,11 @@ function dayFacts(d, sky) {
 			);
 	}
 	const b = d.blocks.find((x) => x.type === 'budget');
+	// a day with rows for part of the group: a share for each part (dayParts); else one number each
+	const parts = dayParts(b);
 	const span = b ? [b.min, b.max] : d.budgetChip ? numsIn(L(d.budgetChip)) : null;
-	if (span) out.push(`<span class="lf">${icon('money')}<span>${eachOne(span[0], span[1], b && b.est)}</span></span>`);
+	if (parts) out.push(`<span class="lf lf-parts">${icon('money')}${partShares(parts, b.est)}</span>`);
+	else if (span) out.push(`<span class="lf">${icon('money')}<span>${eachOne(span[0], span[1], b && b.est)}</span></span>`);
 	const f = !sky && fcOf(d);
 	if (f) out.push(`<span class="lf">${icon(fcIcon(f.code))}<span>${f.tmin}–${f.tmax}°</span></span>`);
 	const rain = d.blocks.find((x) => x.type === 'rain');
@@ -1379,7 +1565,9 @@ function secDay(d, today) {
 	// the date leads, big; the day's number and its mark beside it, small
 	const meta = `<div class="l-meta">${dateTag(d.date, d.dow)}<span class="l-n">Day ${d.n}</span>${motifTag(d)}${isToday ? `<span class="flag inv">${Z('今天', 'Today')}</span>` : ''}</div>`;
 	// with a live sky the day's date, wish, weather and what to wear sit in the sky's band; the card keeps the rest
-	const band = sky ? bandHTML(`${meta}${wishOnly}${wxLine(d, d.wear)}`) : '';
+	// the day's wear card, when the band says what to wear: the band's line opens it, and it takes no tile of its own
+	const wearI = sky && d.wear ? d.blocks.findIndex((b) => b.type === 'wear') : -1;
+	const band = sky ? bandHTML(`${meta}${wishOnly}${wxLine(d, d.wear, wearI >= 0 ? `${d.id}-p-b${wearI}` : '')}`) : '';
 	const photos = (d.photos || []).filter((p) => credit[p]); // optional: a day may have none
 	const stopsTitle = d.stepsTitle ? L(d.stepsTitle) : Z('行程', 'Schedule');
 	// no Add after where nothing can come right after: the row that closes the day (back to the hotel), a moment the next
@@ -1396,12 +1584,12 @@ function secDay(d, today) {
 		const cls = ['stop', it.fixed && 'fixed', it.key && 'key', it.todo && 'todo'].filter(Boolean).join(' ');
 		const sid = `${d.id}-s${i}`;
 		// the stop's sheet: what's near it (food, the wishlist, drinks and rest spots), its shop box, its local words, a
-		// photo, and its map and directions again; the opened row has the few actions used on the way
+		// photo, Google's details and its website; the opened row has the few actions used on the way (Map, Directions,
+		// Show driver), so the sheet doesn't repeat them (audit batch 9)
+		const links = `${it.place ? placeExtras(it.place) : ''}${it.link ? `<a class="mlink" href="${SITES[it.link] ? SITES[it.link].url : it.link}">${icon('arrow')}${Z('看详情', 'Details')}</a>` : ''}`;
 		const more = [
 			stopNative(it),
-			it.place || it.link
-				? `<div class="stop-links">${it.place ? placeLinks(it.place, { noSite: false, noNative: true }) : ''}${it.link ? `<a class="mlink" href="${SITES[it.link] ? SITES[it.link].url : it.link}">${icon('arrow')}${Z('看详情', 'Details')}</a>` : ''}</div>`
-				: '',
+			links ? `<div class="stop-links">${links}</div>` : '',
 			it.shops ? shopBoxHTML() : '',
 			mealEats(d, it),
 			nearWish(d, it),
@@ -1434,7 +1622,9 @@ function secDay(d, today) {
 			it.note && !it.todo ? `<p class="stop-note">${fmt(it.note)}</p>` : '',
 			it.detail ? `<p class="stop-note stop-detail">${fmt(it.detail)}</p>` : '',
 			splitBack(d, it),
-			acts ? `<div class="stop-acts">${acts}</div>` : '',
+			acts
+				? `<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}">${acts.replace(/<div class="ibtns" style="--cols:\d+">/, '<div class="ibtns">')}</div>`
+				: '',
 			nearOpts(d, it, sid),
 			driveStopsFold(d, sid, drives.get(i)),
 		]
@@ -1451,7 +1641,7 @@ function secDay(d, today) {
 			? `<details class="stop-x" data-stop="${sid}"${stopIsOpen(sid) ? ' open' : ''}><summary class="stop-sum">${name}${icon('chev', 'chev')}</summary><div class="stop-open">${inner}</div></details>`
 			: `<div class="stop-sum">${name}</div>`;
 		const knot = it.fixed ? '' : `<span class="knot-ic" aria-hidden="true">${icon(stopIcon(d, it))}</span>`;
-		return `<li class="${cls}${it._sh ? ' shifted' : ''}${more ? ' has-more' : ''}" id="${sid}" ${pt.s != null ? `data-s="${pt.s}"` : ''}><div class="stop-t">${tStart(t) === t ? esc(t) : `<span aria-hidden="true">${esc(tStart(t))}</span><span class="sr-only">${esc(t)}</span>`}${it._sh ? `<span class="t-was">${esc(Z(`原 ${tStart(L(it._base))}`, `was ${tStart(L(it._base))}`))}</span>` : ''}</div><div class="stop-knot">${knot}</div><div class="stop-b">
+		return `<li class="${cls}${it._sh ? ' shifted' : ''}${more ? ' has-more' : ''}" id="${sid}" ${pt.s != null ? `data-s="${pt.s}"` : ''}${it.place && PLACES[it.place] ? ` data-place="${esc(it.place)}"` : ''}><div class="stop-t${/^[~≈约]/.test(tStart(t)) ? ' is-approx' : ''}">${tStart(t) === t ? esc(t) : `<span aria-hidden="true">${esc(tStart(t))}</span><span class="sr-only">${esc(t)}</span>`}${it._sh ? `<span class="t-was">${esc(Z(`原 ${tStart(L(it._base))}`, `was ${tStart(L(it._base))}`))}</span>` : ''}</div><div class="stop-knot">${knot}</div><div class="stop-b">
         ${head}
         ${it._clash ? `<p class="warn stop-clash">${icon('alert')}<span>${esc(Z(`推迟后会撞到 ${L(it._clash.t)}「${stopName(it._clash)}」：这一项缩短或跳过`, `Now runs into the fixed ${L(it._clash.t)} ${stopName(it._clash)}: shorten or skip this`))}</span>${canSkip(d, it) ? `<button type="button" class="mlink" data-skip="${d.id}|${i}">${icon('skip')}<span>${Z('跳过', 'Skip')}</span></button>` : ''}</p>` : ''}
         ${skipShutHTML(d, it, i, isToday)}
@@ -1468,7 +1658,7 @@ function secDay(d, today) {
 	const foodSlots = d.foodSlots || []; // the day's researched food slots (extra.json food[].slot)
 	const tickets = d.tickets || []; // the day's ticket/booking cards (ids in extra.json tickets)
 	const tixOk = tickets.map((t) => (EXTRA.tickets || []).find((x) => x.id === t)).filter(Boolean);
-	const tix = tixOk.map((t) => ticketBlock(t.id)).join('');
+	const tix = tixOk.map((t) => ticketBlock(t.id, tixOk.length > 1 && d.id)).join('');
 	const food = foodBlock(foodSlots);
 	const foodN = (EXTRA.food || []).filter((f) => foodSlots.includes(f.slot)).length;
 	const wishD = wishForDay(d);
@@ -1486,7 +1676,6 @@ function secDay(d, today) {
 			h: ['今天的路线', "The day's route"],
 			t: ['路线', 'Route'],
 			sum: esc(L(d.title)),
-			noSum: true,
 			body: `${focus}${route}${GEO ? `<div class="gl route-acts">${actRow('', `data-map-day="${d.id}"`, 'map', Z('在地图上看这天', 'This day on the map'))}</div>` : ''}`,
 		},
 		ideas && {
@@ -1494,9 +1683,17 @@ function secDay(d, today) {
 			icon: 'star',
 			h: ['自由时间去哪', 'Free-time ideas'],
 			t: ['去哪玩', 'Ideas'],
-			sum: `${sumB(Z('点＋加入行程', 'Tap ＋ to add a stop'))} · ${nItems((ideas.match(/class="more idea-g/g) || []).length, '组', 'group', 'groups')}`,
-			n: (ideas.match(/class="more idea-g/g) || []).length,
+			sum: `${sumB(Z('点＋加入行程', 'Tap ＋ to add a stop'))} · ${nItems((ideas.match(/class="fold sfold idea-g/g) || []).length, '组', 'group', 'groups')}`,
+			n: (ideas.match(/class="fold sfold idea-g/g) || []).length,
 			body: ideas,
+		},
+		d.id === ROLE.leave && {
+			key: 'leave',
+			icon: 'clock',
+			h: ['今天的时间（从航班回推）', "Today's time, worked back from the flight"],
+			t: ['几点走', 'Leave by'],
+			sum: esc(leaveSum()),
+			body: leaveBudgetHTML(),
 		},
 		tix && {
 			key: 'tickets',
@@ -1505,7 +1702,7 @@ function secDay(d, today) {
 			t: ['门票', 'Tickets'],
 			sum: `${sumB(nItems(tixOk.length, '张', 'ticket', 'tickets'))} · ${escText(lang === 'en' ? tixOk[0].title_en : tixOk[0].title_zh)}`,
 			n: tixOk.length > 1 ? tixOk.length : 0,
-			body: `<div class="block">${blockH('ticket', ['门票与怎么订', 'Tickets & how to book'])}<div class="stack">${tix}</div></div>`,
+			body: `<div class="block"><div class="stack">${tix}</div></div>`,
 		},
 		...d.blocks.map((b, i) => ({
 			key: `b${i}`,
@@ -1515,8 +1712,11 @@ function secDay(d, today) {
 			n: tileCount(b),
 			pick: b.type === 'decide' && !!b.pick,
 			sum: blockSum(b),
-			body: renderBlock(b, d),
-			fill: () => renderBlock(b, d),
+			// the sheet repeats a line only where it adds: the option the group chose, how many ticks are done
+			sheetSum: (b.type === 'decide' && !!b.pick) || b.type === 'checklist',
+			noTile: i === wearI, // the band's wear line opens it
+			body: renderBlock(b, d, { inSheet: true }),
+			fill: () => renderBlock(b, d, { inSheet: true }),
 		})),
 		food && {
 			key: 'food',
@@ -1561,7 +1761,7 @@ function secDay(d, today) {
       ${menu}
       ${partsHTML(d.id, parts)}
       ${d.lede ? `<p class="day-lede">${fmt(d.lede)}</p>` : ''}
-      ${d.id === ROLE.leave ? leaveBudgetHTML() : ''}${d.id === ROLE.arrive ? `<div class="block arrive-flight">${fltEditHTML('arr')}</div>` : ''}
+      ${d.id === ROLE.leave ? leaveWarn() : ''}${d.id === ROLE.arrive ? `<div class="block arrive-flight">${fltEditHTML('arr')}</div>` : ''}
       <div class="block">${blockH(d.stepsTitle ? 'list' : 'clock', [stopsTitle, stopsTitle])}${shiftBanner(d)}<ol class="sched">${sched}</ol>${d.id !== ROLE.flight ? `<button type="button" class="go-btn ghost add-stop" data-add-open="${d.id}">${icon('plus')}${Z(`加一站到 Day ${d.n}`, `Add a stop to Day ${d.n}`)}</button>` : ''}</div>
       ${photos.length ? `<div class="photos" role="list">${photos.map((p) => figure(p)).join('')}</div>` : ''}
       ${pagerHTML(d)}
@@ -1598,7 +1798,7 @@ function secMap() {
 					)
 						.map(
 							(d) =>
-								`<button type="button" class="seg-btn dayf" data-filter="${d.id}" style="${colorVars(d.c)}" aria-pressed="${d === fd}">Day ${d.n} · ${+d.date.slice(8)} ${esc(L(d.dow))}</button>`,
+								`<button type="button" class="seg-btn dayf" data-filter="${d.id}" style="${colorVars(d.c)}" aria-pressed="${d === fd}">Day ${d.n} · ${+d.date.slice(8)} ${esc(Z(`周${d.dow[0]}`, d.dow[1]))}</button>`,
 						)
 						.join('')}</div>
           <p class="sub-h" id="mapfilt-c">${Z('看哪一类', 'Show')}</p>
@@ -1612,26 +1812,22 @@ function secMap() {
 						.join('')}</div>
           <p class="sub-h" id="mapfilt-v">${Z('移到哪一区', 'Move the map to')}</p>
           <div class="map-pick" role="group" aria-labelledby="mapfilt-v">${views.map(([k, l]) => `<button type="button" class="seg-btn" data-view="${k}" aria-pressed="false">${esc(L(l))}</button>`).join('')}</div>
-          <p class="sub-h" id="mapfilt-k">${Z('图例：颜色是日期，形状是类型', 'What the pins mean: colour is the day, shape the type')}</p>
+          <p class="sub-h" id="mapfilt-k">${Z('图例：颜色是日期，形状是类型（上面每一类都有它的形状）', 'What the pins mean: colour is the day, shape the type (each kind above shows its shape)')}</p>
           <div class="map-legend">
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="var(--ink-2)"/></svg>${Z('景点', 'Sight')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="11" rx="3" fill="var(--ink-2)"/></svg>${Z('美食', 'Food')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="var(--ink-2)"/></svg>${esc(SHOPLISTS_.map((l) => L(l.kind)).join(' / ') || Z('商店', 'Shop'))}</span>
-          ${WISH.length ? `<span><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -9.5L2.8 -3.2L9.4 -2.6L4.4 1.8L5.9 8.4L0 5L-5.9 8.4L-4.4 1.8L-9.4 -2.6L-2.8 -3.2Z" fill="var(--ink-2)"/></svg>${Z('想去', 'Wishlist')}</span>` : ''}
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#0f8a7e"/><path d="M5.4 4.8h5.2l-.8 6.4H6.2z" fill="#fff"/></svg>${Z('饮料', 'Drinks')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="#a0527e"/><path d="M4.4 6h5.4v2.2a2.7 2.7 0 0 1-5.4 0z" fill="#fff"/><path d="M9.8 6.8h.8a1.2 1.2 0 0 1 0 2.4h-.8" fill="none" stroke="#fff" stroke-width="1"/></svg>${Z('歇脚·甜品', 'Rest & dessert')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#4a6fa5"/><text x="8" y="10.6" text-anchor="middle" font-size="6.5" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">WC</text></svg>${Z('公厕', 'Public toilet')}</span>
-          ${REFILL.spots.length ? `<span><svg viewBox="-9.5 -10 19 19" aria-hidden="true">${REFILL_PIN}</svg>${Z('装水', 'Refill')}</span>` : ''}
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="#0f5fa8"/><path d="M4.5 11.5V4.5L8 9l3.5-4.5v7" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>${Z('捷运站', 'MRT')}</span>
-          <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="4" fill="var(--ink)"/><path d="M4.5 9l3.5-3.5 3.5 3.5v3h-7z" fill="var(--paper)"/></svg>${Z('酒店', 'Hotel')}</span>
+          ${mapKeyShops()}<span>${pinSVG({ type: 'hotel', days: [], wish: null })}${Z('酒店', 'Hotel')}</span>
       </div>
         </div></dialog>
       </div>
-      <div class="map-card" id="mapcard"><p class="muted small">${Z('点一个点看详情。', 'Tap a pin to see details.')}</p></div>
-      <details class="more" style="margin-top:12px" data-lazy="${lazyKey(mapListHTML)}"><summary>${icon('list')}${Z('所有地点列表', 'All places as a list')}${icon('chev', 'chev')}</summary><div class="more-body" id="maplist" data-lazy-body></div></details>
-      ${
-				window.KML_B64
-					? `<details class="more" style="margin-top:10px" id="mymaps"><summary>${icon('map')}${Z('导入到 Google 地图 App（My Maps）', 'All pins in Google Maps app (My Maps)')}${icon('chev', 'chev')}</summary><div class="more-body stack">
+      <div class="map-card" id="mapcard">${onceHTML('map', Z('点一个点看详情。', 'Tap a pin to see details.'), 'muted small', true)}</div>
+      ${foldHTML('maplist', 'list', ['所有地点列表', 'All places as a list'], mapListCount(), '<div id="maplist" data-lazy-body></div>', { tag: 'h3', lazy: lazyKey(mapListHTML) })}
+      <p class="xsmall" style="margin-top:8px">${Z('地图资料', 'Map data')}: OpenFreeMap · © OpenStreetMap contributors · ${Z(`导航以${mapsName(mapsApp)}为准`, `Use ${mapsName(mapsApp)} for turn-by-turn directions`)}</p>
+    </section>`;
+}
+
+/* all the pins in the phone's Google Maps app (My Maps): its steps in a sheet, from a row in More's settings (audit
+   batch 10: a grey box on the map view held them) */
+const myMapsSheet = () =>
+	`<div data-mymaps-sheet><h3 class="spots-h">${icon('map')}${Z('全部地点放进 Google 地图 App', 'All pins in the Google Maps app')}</h3>
         <p class="small">${Z('App 不能直接导入文件，先在 Google My Maps 建一张图（一次，约1分钟），之后大家在 App 里看到全部点。', "App can't import files. Build one map in Google My Maps (once, ~1 min); then all see every pin in the app.")}</p>
         <ol class="list steps">
           <li>${Z('点下面「下载 KML」（iPhone会存进「文件」App）', 'Tap "Download KML" below (iPhone: Files app)')}</li>
@@ -1641,40 +1837,50 @@ function secMap() {
           <li>${Z(`地图改名「${BRAND}」→「分享」→ 知道链接者可查看，链接发群组`, `Rename "${BRAND}" → Share → anyone with link can view; post link in group chat`)}</li>
           <li>${Z('Google Maps App：「已储存 Saved」→「地图 Maps」，打开看全部点', 'Google Maps app: "Saved" → "Maps" → open to see all pins')}</li>
         </ol>
-        <div class="links-row"><a class="go-btn" href="data:application/vnd.google-earth.kml+xml;base64,${window.KML_B64}" download="${FILE_BASE}-mymaps.kml">${icon('map')}${Z('下载 KML', 'Download KML')}</a>${ext('https://www.google.com/maps/d/', 'Google My Maps', 'ext')}</div>
-      </div></details>`
-					: ''
-			}
-      <p class="xsmall" style="margin-top:8px">${Z('地图资料', 'Map data')}: OpenFreeMap · © OpenStreetMap contributors · ${Z(`导航以${mapsName(mapsApp)}为准`, `Use ${mapsName(mapsApp)} for turn-by-turn directions`)}</p>
-    </section>`;
-}
-
+        <div class="links-row"><a class="go-btn" href="data:application/vnd.google-earth.kml+xml;base64,${window.KML_B64}" download="${FILE_BASE}-mymaps.kml">${icon('map')}${Z('下载 KML', 'Download KML')}</a>${ext('https://www.google.com/maps/d/', 'Google My Maps', 'ext')}</div></div>`;
 // the airport options' chart: each one's total for the group, in the trip's currency or the home currency (its scale
 // too) as the phone reads amounts. Redrawn on its own when the rate changes
+/* the ways from the airport as range bars (audit batch 5): cheapest first; each bar the whole group's cost, each
+   person's share under its name; the recommended way says so in words beside its darker bar, two cues */
 function airportBars() {
 	const A = AIRPORT;
 	const hv = (v) => (homeFirst ? v / rate : v);
 	const ax = Chart.axis(Math.max(0, ...A.methods.map((m) => hv(m.max))));
 	const maxv = ax.top;
-	return `<div class="bars" role="img" aria-label="${esc(A.methods.map((m) => `${L(m.name)} ${cvPlain(m.cost)}`).join('; '))}">${A.methods
+	const ms = [...A.methods].sort((a, b) => a.min - b.min || a.max - b.max);
+	return `<div class="bars air-bars" role="img" aria-label="${esc(
+		ms
+			.map((m) => `${L(m.name)}${m.pick ? Z('（建议）', ' (recommended)') : ''} ${cvPlain(tripText(m.min, m.max))} ${Z(GROUP[0], GROUP[1])}`)
+			.join('; '),
+	)}">${ms
 		.map((m) => {
 			const l = (hv(m.min) / maxv) * 100,
 				w = Math.max(((hv(m.max) - hv(m.min)) / maxv) * 100, 1.2);
-			return `<div class="bar-row2"><span class="bar-lab">${esc(L(m.short))}</span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${l}%;width:${w}%;--c:${m.pick ? 'var(--ink)' : 'var(--ink-3)'}"></div><span class="bar-val" style="${l + w > 70 ? `right:calc(${100 - l}% + 6px)` : `left:calc(${l + w}% + 6px)`}">${cvHtml(esc(m.cost), false)}</span></div></div>`;
+			const pick = m.pick ? `<small class="bar-pick">${icon('check')}${Z('建议', 'Pick')}</small>` : '';
+			// a converted share is rough, and says so (step 3 re-audit L5)
+			return `<div class="bar-row2${m.pick ? ' is-pick' : ''}"><span class="bar-lab">${esc(L(m.short))}${pick}<small>${Z('每人', 'each')} ${homeFirst ? '≈\u00a0' : ''}${eachText(m.min, m.max)}</small></span><div class="bar-track"><div class="bar-grid"></div><div class="bar-range" style="left:${l}%;width:${w}%;--c:${m.pick ? 'var(--ink)' : 'var(--ink-3)'}"></div><span class="bar-val" style="${l + w > 70 ? `right:calc(${100 - l}% + 6px)` : `left:calc(${l + w}% + 6px)`}">${money(m.min, m.max)}</span></div></div>`;
 		})
 		.join('')}</div>
       ${axisHTML(ax)}`;
 }
 
+/** a fact that only says one way's share each, which the chart under it says too (the fare: step 3 re-audit L5) */
+function airChartSays(A, f) {
+	const n = numsIn(L(f.v));
+	return !!n && A.methods.some((m) => Math.abs(each(m.min) - n[0]) < 1 && Math.abs(each(m.max) - n[1]) < 1);
+}
 function secAirport() {
 	const A = AIRPORT;
 	// the airport's terminals (place ids + codes, the first is where we land and leave) and the hotel
 	const TERM = A.terminals || [];
 	return `<section class="sec" id="airport" data-sec="airport">
       <h2 class="sec-title">${icon('train')}${Z('机场交通', 'Airport transfer')}</h2>
-      <p class="sec-lede">${fmt(A.lede)}</p>
-      <dl class="facts">${A.facts.map((f) => `<div class="fact"><dt>${esc(L(f.k))}</dt><dd>${fmt(f.v)}</dd></div>`).join('')}</dl>
-      <h3 class="sub">${icon('money')}${Z(`Day 1 到酒店：${GROUP[0]}总价`, `Day 1 to the hotel: total ${GROUP[1]}`)}</h3>
+      ${onceHTML('airport', fmt(A.lede))}
+      <dl class="facts">${A.facts
+				.filter((f) => !airChartSays(A, f))
+				.map((f) => `<div class="fact"><dt>${esc(L(f.k))}</dt><dd>${fmt(f.v)}</dd></div>`)
+				.join('')}</dl>
+      <h3 class="sub">${icon('money')}${Z(`Day 1 到酒店：${GROUP[0]}总价，便宜的在前`, `Day 1 to the hotel: total ${GROUP[1]}, cheapest first`)}</h3>
       <div id="airport-bars">${airportBars()}</div>
       ${airportParts(A, TERM)}
     </section>`;
@@ -1683,16 +1889,18 @@ function secAirport() {
 // the train route, deciding on the day, the transit card and going home
 function airportParts(A, TERM) {
 	const pick = A.methods.find((m) => m.pick);
+	// one row a way (audit batch 11: four open cards ran to 1,300 px, the pick said twice): its name and kind, what it
+	// costs the group and each; on the recommended one "Pick" takes the kind's place (its kind said "Recommended" too).
+	// Opened in place: door to door, changes, bags, best when
 	const methods = `<div class="methods">${A.methods
 		.map(
-			(m) => `<article class="method ${m.pick ? 'pick' : ''}" id="m-${m.id}">
-        <div class="method-h"><span class="ic">${icon(m.icon)}</span><div><p class="method-name">${fmt(m.name)}</p><p class="method-sub">${fmt(m.sub)}</p></div><p class="method-cost">${cvHtml(esc(m.cost), false)}<small>${fmt(m.per, false)}</small><small data-rm="${m.min},${m.max}">${rmText(m.min, m.max)}</small></p></div>
-        <dl class="method-grid"><div class="mg"><dt>${Z('门到门', 'Door to door')}</dt><dd>${fmt(m.time)}</dd></div><div class="mg"><dt>${Z('换乘', 'Changes')}</dt><dd>${fmt(m.xfer)}</dd></div><div class="mg"><dt>${Z('拖行李', 'With bags')}</dt><dd>${fmt(m.bags)}</dd></div></dl>
+			(m) => `<details class="method${m.pick ? ' pick' : ''}" id="m-${m.id}">
+        <summary class="method-h"><span class="ic" aria-hidden="true">${icon(m.icon)}</span><span class="method-t"><span class="method-name">${fmt(m.name)}</span><span class="method-sub">${m.pick ? `<b class="part-pick">${icon('check')}${Z('建议', 'Pick')}</b>` : fmt(m.sub)}</span></span><span class="method-cost">${cvHtml(esc(m.cost), false)}<small>${fmt(m.per, false)}</small><small data-rm="${m.min},${m.max}">${rmText(m.min, m.max)}</small></span>${icon('chev', 'chev')}</summary>
+        <div class="method-b"><dl class="method-grid"><div class="mg"><dt>${Z('门到门', 'Door to door')}</dt><dd>${fmt(m.time)}</dd></div><div class="mg"><dt>${Z('换乘', 'Changes')}</dt><dd>${fmt(m.xfer)}</dd></div><div class="mg"><dt>${Z('拖行李', 'With bags')}</dt><dd>${fmt(m.bags)}</dd></div></dl>
         ${list(m.list)}
         <p class="note"><strong>${Z('适合', 'Best when')}:</strong> ${fmt(m.when)}</p>
-        ${m.pick ? `<p class="pick-badge">${icon('check')}${Z(`建议：大家要搭${METRO[0]}的话，这样最省力`, 'Recommended if we take the train')}</p>` : ''}
-        ${m.ticket ? ticketBlock(m.ticket) : ''}
-      </article>`,
+        ${m.ticket ? ticketBlock(m.ticket) : ''}</div>
+      </details>`,
 		)
 		.join('')}</div>`;
 	const routeTitle = A.routeTitle || ['怎么搭车到酒店', 'To the hotel by train'];
@@ -1726,7 +1934,14 @@ function airportParts(A, TERM) {
 			sum: esc(A.rule.map((o) => plainText(o.name)).join(' · ')),
 			body: `<div class="decide">${A.rule.map(optRow).join('')}</div>`,
 		},
-		card && { key: 'card', icon: 'card', t: Pack.transitCard, h: Pack.transitCard, sum: escText(plainText(A.transitCard[0])), body: card },
+		card && {
+			key: 'card',
+			icon: 'card',
+			t: tileFit(Pack.transitCard, ['交通卡', 'Transit card']),
+			h: Pack.transitCard,
+			sum: escText(plainText(A.transitCard[0])),
+			body: card,
+		},
 		{
 			key: 'depart',
 			icon: 'plane',
@@ -1746,10 +1961,7 @@ function secEntry() {
 	return `<section class="sec" id="entry" data-sec="entry">
       <h2 class="sec-title">${icon('passport')}${lk ? Z('入境与抽奖', 'Entry & lucky draw') : Z('入境', 'Entry')}</h2>
       ${entryParts(E, lk)}
-      <div class="links-row">${lk ? (lk.sites || []).map((k) => siteLink(k)).join('') : ''}${(E.sites || [])
-				.filter((k) => lk || !E.rules.some((r) => r.site === k))
-				.map((k) => siteLink(k))
-				.join('')}</div>
+      ${entryLinks(E)}
       <p class="xsmall" style="margin-top:10px">${Z(`资料来源：${L0(E.sources, '官方网站')}（${checkedOn('ymd')}查）。`, `Sources: ${L1(E.sources, 'official sites')} (checked ${checkedOn('long')}).`)}</p>
     </section>`;
 }
@@ -1762,7 +1974,7 @@ function entryParts(E, lk) {
 		key: `r${i}`,
 		icon: r.warn ? 'alert' : 'passport',
 		h: r.h,
-		t: [bare(r.h[0]), bare(r.h[1])],
+		t: tileFit(r.h, ['入境须知', 'Entry rule']),
 		sum: escText(plainText(r.p)),
 		body: `<div class="tier"><p>${fmt(r.p)}</p>${r.warn ? `<p class="warn">${icon('alert')}${fmt(r.warn)}</p>` : ''}${SITES[r.site] ? `<div class="links-row">${siteLink(r.site)}</div>` : ''}</div>`,
 	}));
@@ -1770,14 +1982,26 @@ function entryParts(E, lk) {
 		key: 'lucky',
 		icon: 'star',
 		h: lk.name,
-		t: [bare(lk.name[0]), bare(lk.name[1])],
+		t: tileFit(lk.name, ['抽奖', 'Lucky draw']),
 		sum: escText(plainText(lk.period)),
 		body: `<div id="lucky">${luckyHTML(lk)}</div>`,
 	};
 	return `<div class="parts lead-part">${ticks}</div>${partsHTML('entry', [...rules, lucky], ['入境要知道的', 'What to know at entry'])}`;
 }
+// the entry's own sites, less any a rule's sheet already links (audit batch 11: a button under the tiles said what a tile
+// opened); none, no row
+function entryLinks(E) {
+	const links = (E.sites || [])
+		.filter((k) => !E.rules.some((r) => r.site === k))
+		.map((k) => siteLink(k))
+		.join('');
+	return links ? `<div class="links-row">${links}</div>` : '';
+}
 function luckyHTML(lk) {
-	return `<p>${fmt(lk.period)}</p>
+	// a site named as the draw is its registration (step 4 re-audit L4: the sheet's first link said the sheet's name again)
+	const same = (k) => !!SITES[k] && plainText(SITES[k].name).toLowerCase() === plainText(lk.name).toLowerCase();
+	const sites = (lk.sites || []).map((k) => (same(k) ? siteLink(k, 'ext', ['登记', 'Register']) : siteLink(k))).join('');
+	return `<p>${fmt(lk.period)}</p>${sites ? `<div class="links-row">${sites}</div>` : ''}
       <p class="callout">${icon('alert')}<span>${fmt(lk.deadline)}</span></p>
       <div class="block">${blockH('list', ['谁可以参加', 'Who can join'])}${list(lk.who)}</div>
       <div class="block">${blockH('users', [`我们${PAX}人可以拿多少？`, `How much could the ${PAX} of us get?`])}
@@ -1815,7 +2039,7 @@ function calcLucky() {
 			: `<dl class="kv"><div><dt>${Z(`${LK.repeat[0]}（各${packMoney(Pack.luckyDraw.repeat)}）`, `${LK.repeat[1]} (${packMoney(Pack.luckyDraw.repeat)} each)`)}</dt><dd>${r}</dd></div><div><dt>${Z(`${LK.companion[0]}（各${packMoney(Pack.luckyDraw.companion)}）`, `${LK.companion[1]} (${packMoney(Pack.luckyDraw.companion)} each)`)}</dt><dd>${comp}</dd></div>${left ? `<div><dt>${Z('不能参加', "Can't join")}</dt><dd>${left}</dd></div>` : ''}<div class="sum"><dt>${esc(L(LK.all))}</dt><dd>${packMoney(total)}</dd></div></dl><p class="note"><span data-rm="${total},${total}">${rmText(total, total)}</span> · ${Z('要中奖才有，不保证。', 'Only if drawn; not guaranteed.')}</p>`;
 }
 
-// one optional plan's card: in the Optional section, and in a sheet over the day from a stop's "Nearby options"
+// one optional plan's card, in the place sheet: from its row in Optional, and from a stop's "Nearby options"
 function optCard(o) {
 	const a = addrFor(o.place);
 	const g = (GEO && GEO.places && GEO.places[o.place]) || {};
@@ -1826,30 +2050,80 @@ function optCard(o) {
         ${a.zh ? `<p class="addr">${icon('pin')}<span>${escText(a.zh)}${lang === 'en' && a.en ? `<br><span class="xsmall">${escText(a.en)}</span>` : ''}</span></p>` : ''}${hours ? `<p class="xsmall">${icon('clock')} ${esc(hours)}</p>` : ''}${mrtLine(g.mrt)}
         <div class="links-row">${placeLinks(o.place)}</div>${o.ticket ? ticketBlock(o.ticket) : ''}</article>`;
 }
-
-function secOptional() {
-	const shop = (s) => {
-		const p = PLACES[s.place];
-		const a = addrFor(s.place);
-		return `<article class="hang" id="shop-${s.place}"><div class="hang-h"><div><p class="hang-name"${alt(other(s.name))}>${esc(L(s.name))}</p><p class="hang-meta">${escText(L(s.area))} · ${escText(L(s.rank))}</p></div></div>
+/* a list as one line a thing (audit batch 2, ADR-20261128-progressive-disclosure, amended): its mark (a picture or a
+   kind's icon), its name, one figure or tag on the right, and ›; a tap opens its card in the place sheet over the page
+   (placeCardHTML), so the reader keeps their place. The row carries the card's id: an address lands on it (its fold
+   opens), and the sheet's "Show in the list" comes back to it */
+const lineRow = (id, lead, name, end = '', attrs = '') =>
+	`<li><a class="food-row ln-row" id="${esc(id)}" href="#${esc(id)}"${attrs}>${lead}<span class="fr-main"><span class="fr-name">${name}</span></span>${end}${icon('chev', 'fr-chev')}</a></li>`;
+const lnIcon = (n) => `<span class="ln-ic" aria-hidden="true">${icon(n)}</span>`;
+/** each person's share of an optional plan's group figure ("NT$3,000 / 五人" → "每人约 NT$600"), or '' without one */
+function optEach(o) {
+	const m = Money.groupFigureRe(CUR.sym, PAX).exec(L(o.cost || ''));
+	if (!m) return '';
+	const lo = +m[2].replace(/,/g, '');
+	const hi = m[3] ? +m[3].replace(/,/g, '') : lo;
+	return `<span class="ln-v">${Z(`每人约 ${eachText(lo, hi)}`, `≈${eachText(lo, hi)} each`)}</span>`;
+}
+const optPlanRow = (o) =>
+	lineRow(
+		o.id,
+		credit[o.photo]
+			? `<img class="ln-th" src="${imgSrc(o.photo, true)}" data-img="${imgKey(o.photo, true)}" alt="" width="40" height="40" loading="lazy">`
+			: lnIcon('flag'),
+		`<span${alt(other(o.name))}>${esc(L(o.name))}</span>`,
+		optEach(o),
+	);
+/** a shop from a shop list, as a card in the place sheet */
+function shopCard(s) {
+	const p = PLACES[s.place];
+	const a = addrFor(s.place);
+	return `<article class="hang" id="shop-${s.place}"><div class="hang-h"><div><p class="hang-name"${alt(other(s.name))}>${esc(L(s.name))}</p><p class="hang-meta">${escText(L(s.area))} · ${escText(L(s.rank))}</p></div></div>
         <p class="note"><strong>${Z('什么时候', 'When')}:</strong> ${fmt(s.when)}</p>${list(s.list)}
         ${a.zh ? `<p class="addr">${icon('pin')}<span>${escText(a.zh)}${lang === 'en' && a.en ? `<br><span class="xsmall">${escText(a.en)}</span>` : ''}</span></p>` : ''}
         ${p.mrt ? `<p class="xsmall">${icon('train')} ${fmt(p.mrt)}</p>` : ''}${p.hours ? `<p class="xsmall">${icon('clock')} ${fmt(p.hours)}${p.tel ? ` · ${Z('电话', 'Tel')} <span class="sel">${escText(p.tel)}</span>` : ''}</p>` : ''}
-        <div class="links-row">${placeLinks(s.place, { noDriver: true })}${dayById[s.day] ? `<a class="mlink" href="#${s.day}">${icon('calendar')}Day ${dayById[s.day].n}</a>` : ''}</div></article>`;
-	};
+        <div class="links-row">${placeLinks(s.place, { noDriver: true })}${dayById[s.day] ? `<a class="mlink" href="#${s.day}" data-go>${icon('calendar')}Day ${dayById[s.day].n}</a>` : ''}</div></article>`;
+}
+// a shop's row: its list's icon, its name, the day it fits on the right
+const shopRow = (S, s) =>
+	lineRow(
+		`shop-${s.place}`,
+		lnIcon(S.icon || 'bag'),
+		`<span${alt(other(s.name))}>${esc(L(s.name))}</span>`,
+		dayById[s.day] ? `<span class="ln-v ln-day" style="${colorVars(dayById[s.day].c)}">Day ${dayById[s.day].n}</span>` : '',
+	);
+/* Optional (audit batch 2): the plans as a fold of one-line rows, each opening its card in the place sheet; then each
+   shop list as its own fold, its shops one line each and its "before going in" ticks inside it, so a list's rule sits
+   with its shops. Nothing is open until asked for; what the planner wrote about the view is one quiet line at its foot */
+function secOptional() {
+	const shopFold = (S) =>
+		foldHTML(
+			S.id,
+			S.icon || 'bag',
+			S.h,
+			S.shops.length,
+			`<ul class="food-rows ln-rows">${S.shops.map((s) => shopRow(S, s)).join('')}</ul>
+      ${S.rule || S.checks.length ? `<div class="block">${blockH('check', ['去之前对一下', 'Before going in, check'])}${S.rule ? `<p class="callout">${icon('info')}<span>${fmt(S.rule)}</span></p>` : ''}${checkList(S.checks.map((t, i) => ({ id: `${S.id}-${i}`, t })))}</div>` : ''}
+      ${
+				[S.lede, S.lede2, S.close].filter(Boolean).length
+					? `<p class="xsmall muted ln-foot">${[S.lede, S.lede2, S.close]
+							.filter(Boolean)
+							.map((x) => fmt(x))
+							.join(Z('', ' '))}</p>`
+					: ''
+			}
+      ${credit[S.photo] ? `<div class="photos">${figure(S.photo)}</div>` : ''}`,
+			{ tag: 'h3', domId: S.id },
+		);
 	return `<section class="sec" id="optional" data-sec="optional">
       <h2 class="sec-title">${icon('list')}${Z('备选：看当天情况', 'Optional: decide on the day')}</h2>
-      <p class="sec-lede">${Z('都不锁日期，挂在主行程下，体力、天气、心情合适才加。', 'No dates. Add below main plan only if energy, weather, mood allow.')}</p>
-      <div class="hung">${OPTIONAL.map(optCard).join('')}</div>
+      ${foldHTML('opt-plans', 'flag', ['景点和活动', 'Sights and outings'], OPTIONAL.length, `<ul class="food-rows ln-rows">${OPTIONAL.map(optPlanRow).join('')}</ul>`, { tag: 'h3' })}
       ${OPTIONAL.filter((o) => o.food)
 				.map((o) => foodBlock(o.food.slots, o.food.h))
 				.join('')}
-      ${SHOPLISTS_.map(
-				(S) => `<h3 class="sub" id="${esc(S.id)}">${icon(S.icon)}${esc(L(S.h))}</h3>
-      ${S.lede ? `<p>${fmt(S.lede)}</p>` : ''}${S.lede2 ? `<p class="note">${fmt(S.lede2)}</p>` : ''}
-      ${credit[S.photo] ? `<div class="photos">${figure(S.photo)}</div>` : ''}
-      <div class="hung">${S.shops.map(shop).join('')}</div>
-      ${S.rule || S.checks.length ? `<div class="block">${blockH('check', ['去之前对一下', 'Before going in, check'])}${S.rule ? `<p class="callout">${icon('info')}<span>${fmt(S.rule)}</span></p>` : ''}${checkList(S.checks.map((t, i) => ({ id: `${S.id}-${i}`, t })))}${S.close ? `<p class="note">${fmt(S.close)}</p>` : ''}</div>` : ''}`,
-			).join('\n      ')}
+      ${SHOPLISTS_.filter((S) => S.shops.length)
+				.map(shopFold)
+				.join('\n      ')}
+      ${onceHTML('optional', `${icon('info')}<span>${Z('都不锁日期，挂在主行程下，体力、天气、心情合适才加。', 'No dates. Add below main plan only if energy, weather, mood allow.')}</span>`, 'xsmall muted sec-foot')}
     </section>`;
 }

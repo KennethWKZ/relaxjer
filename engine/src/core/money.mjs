@@ -83,12 +83,15 @@ export function homeAmount(min, max, rate, home) {
  * ref, est, anchor } for one payment, { label, parts: [{ amt, cur, paid, via, label }] } for one paid in parts (a deposit
  * now, the balance on the day), or { label, tbd: true } for one whose price isn't known yet. `cur` 'home' (or the home
  * code) is the group's home currency, else the trip's. Sums come back in the home currency (`rate`: the trip's units for
- * one home unit; without a home currency pass rate 1 and home null), approx when any figure in them was converted. A
- * paid amount is exact; a row with no price is listed but never counted, so the page never invents a number.
+ * one home unit; without a home currency pass rate 1 and home null), or with `inTrip` in the trip's (the currency the
+ * phone reads, so the whole budget view is one currency), approx when any figure in them was converted. A paid amount
+ * is exact; a row with no price is listed but never counted, so the page never invents a number.
  */
-export function budgetTally(rows, { rate = 1, home = null } = {}) {
+export function budgetTally(rows, { rate = 1, home = null, inTrip = false } = {}) {
 	const isHome = (c) => c === 'home' || (home != null && c === home);
-	const toHome = (v, c) => (isHome(c) || !(rate > 0) ? v : v / rate);
+	// a figure in the view's currency: the home currency's figures times the rate in the trip's, the trip's over it in the home's
+	const toHome = inTrip ? (v, c) => (isHome(c) && rate > 0 ? v * rate : v) : (v, c) => (isHome(c) || !(rate > 0) ? v : v / rate);
+	const converts = inTrip ? (c) => isHome(c) && rate > 0 && rate !== 1 : (c) => home != null && !isHome(c);
 	const out = { paid: 0, paidApprox: false, todo: [0, 0], todoApprox: false, paidItems: [], todoItems: [], tbdItems: [] };
 	for (const raw of rows || []) {
 		// an estimate row as an object; a kind name after its figures is its cat, anything else there its anchor
@@ -104,7 +107,7 @@ export function budgetTally(rows, { rate = 1, home = null } = {}) {
 			? row.parts.map((part) => ({ part, min: part.amt, max: part.amt, cur: part.cur ?? row.cur, paid: part.paid }))
 			: [{ part: null, min: row.min, max: row.max, cur: row.cur, paid: row.paid }];
 		for (const p of pieces) {
-			const conv = home != null && !isHome(p.cur);
+			const conv = converts(p.cur);
 			// each item keeps what it added to the sums (`h`, in the home currency) and whether it was converted, so a
 			// breakdown (budgetByKind) adds up to exactly these totals
 			if (p.paid) {
@@ -194,6 +197,37 @@ export function budgetByKind(rows, opts = {}) {
 /** "≈ RM 100" / "≈ RM 100–140": the home-currency line under a figure */
 export function homeText(min, max, rate, home) {
 	return `≈ ${homeAmount(min, max, rate, home)}`;
+}
+
+/**
+ * Is a budget row for part of the group only, by its label ("滑雪课（四人）", "Ski lesson (four of us)", "… for 4")? Its
+ * cost split by everyone is then an average, not each person's share. The label is the only sign until rows carry who
+ * they're for.
+ */
+const EN_N = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+// "for 2" counts people, not "for 2 hours" or "for 3 days" (step 3 re-audit M2: a parking row read as two of the group)
+// (step 4 re-audit L1: also "for 2-hour parking", "for 3 rooms", "for 2 tickets")
+const EN_SPAN = String.raw`\s*-?\s*(?:hours?|hrs?|h\b|minutes?|mins?|days?|nights?|weeks?|months?|times?|stops?|km|kg|bags?|cars?|seats?|rooms?|tickets?|beds?|portions?)`;
+export function forPart(label, pax) {
+	const t = (Array.isArray(label) ? label.join(' ') : String(label || '')).toLowerCase();
+	for (let n = 1; n < pax; n++) {
+		// 四人, 两人, 4人; not the 2 in 12人, 十二人 or 二十人, and not what a thing holds: a car's seats (12人座), a room (2人房,
+		// 三人间), a portion (4人份, 一人一份) or a ride's load (5人乘车)
+		const zh = [CN[n], n === 2 ? '两' : null, String(n)].filter(Boolean).join('|');
+		if (new RegExp(`(?<![\\d零一二两三四五六七八九十百])(?:${zh})人(?!座|房|间|份|乘|用|一份)`).test(t)) return n;
+		if (new RegExp(`\\b(?:for ${n}(?!${EN_SPAN})|${EN_N[n]} of us|${n} of us)\\b`).test(t)) return n;
+	}
+	return 0;
+}
+
+/** what a figure in a text is counted per: 'group' (the trip's group figure, "NT$3,000 / 五人"), 'each' (每人, each, per
+ *  person), 'home' (written in another currency than the trip's) or 'plain'; '' when it holds no figure */
+export function figureKind(text, sym, pax) {
+	const t = String(text || '');
+	if (!amountsIn(t, sym)) return /(?:\b[A-Z]{2,3}\$?|[$¥€£₩])\s?\d/.test(t) ? 'home' : '';
+	if (groupFigureRe(sym, pax).test(t)) return 'group';
+	if (/每人|每位|人均|\beach\b|per person|\bpp\b|\/\s*人(?![数次])/i.test(t)) return 'each';
+	return 'plain';
 }
 
 /** can the page show its figures in the home currency? Only with a home currency that isn't the trip's own, and a rate */

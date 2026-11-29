@@ -21,6 +21,7 @@ function meGot(pos) {
 	geoFix(meAcc);
 	meHd = pos.coords.speed > 0.6 && pos.coords.heading != null && !Number.isNaN(pos.coords.heading) ? pos.coords.heading : null;
 	if (map && map.me) map.me(meLL, meAcc, meHd);
+	mapFarSync();
 	mapListSync();
 	if (mapSel && (!meCardAt || km(meCardAt, meLL) > 0.03)) {
 		meCardAt = meLL;
@@ -313,7 +314,7 @@ const MAP_CATS = [
 	['food', ['美食', 'Food']],
 	['wish', ['想去', 'Wishlist']],
 	['drink', ['饮料', 'Drinks']],
-	['rest', ['歇脚', 'Rest']],
+	['rest', ['歇脚', 'Sit down']],
 	['wc', ['厕所', 'Toilets']],
 	['refill', ['装水', 'Refill']],
 	['mrt', [METRO[0], Cap(METRO[1])]],
@@ -328,7 +329,7 @@ const PIN_KIND = {
 	shop: ['商店', 'Shop'], // a shop pin names its own list's kind (p.kind)
 	wish: ['想去', 'Wishlist'],
 	drink: ['饮料', 'Drinks'],
-	rest: ['歇脚', 'Rest'],
+	rest: ['歇脚', 'Sit down'],
 	wc: ['厕所', 'Toilet'],
 	refill: ['装水点', 'Refill'],
 	mrt: [`${METRO[0]}站`, Cap(METRO[1])],
@@ -391,11 +392,18 @@ const hayOf = (p) =>
 		.filter(Boolean)
 		.join(' ')
 		.toLowerCase());
-const farAway = () =>
-	!!meLL &&
-	HOTELS.map(placeLL)
-		.filter(Boolean)
-		.every((h) => km(meLL, h) > 60); // still at home: distances in the thousands of km help no one
+/** a point outside the trip's area (core/fit.mjs: the box around every place and a margin; ADR-20261128-map-trip-area),
+ *  still at home, say: distances in the thousands of km help no one. A trip with no box keeps the older rule, more
+ *  than 60 km from every hotel */
+const farFrom = (ll) => {
+	const f = GEO ? Fit.outsideArea(ll, GEO.bbox) : null;
+	return f != null
+		? f
+		: HOTELS.map(placeLL)
+				.filter(Boolean)
+				.every((h) => km(ll, h) > 60);
+};
+const farAway = () => !!meLL && farFrom(meLL);
 // the phone's location is on and near the trip: a tapped pin is then framed with it (pick, 18-map-google.js too)
 const meNear = () => !!meLL && !farAway();
 // every place the map's search knows: the map's pins, built from the trip's data even while the live map can't load
@@ -552,6 +560,8 @@ function mapListOpen(on) {
 }
 
 function mapReadyNow() {
+	mapFarSync();
+	mapZoomSync(); // the page zoomed in already (pinched before the map was up): the map lets go of two fingers
 	const td = DAYS.find((d) => d.date === tpNow().date);
 	if (!mapWait.length && td && td.id !== ROLE.flight) map.filter(td.id);
 	else map.filter(mapDay); // 'all' keeps the drink pins out of the overview
@@ -747,7 +757,7 @@ function mountLive(url) {
 					[Math.min(...lngs), Math.min(...lats)],
 					[Math.max(...lngs), Math.max(...lats)],
 				],
-				{ padding: panePad(56), maxZoom: 15.5, duration: reduce ? 0 : 700 },
+				{ padding: panePad(DAY_FIT.pad), maxZoom: DAY_FIT.maxZoom, duration: reduce ? 0 : 700 },
 			);
 		};
 		map = {
@@ -780,8 +790,11 @@ function mountLive(url) {
 				$$('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filter === mapDay)));
 				$$('[data-cat]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cat === mapCat)));
 				mapFiltSync();
-				if (mapDay !== 'all' || mapCat !== 'all') {
-					fitTo(markers.filter((x) => show(x) && x.p.type !== 'hotel').map((x) => x.p));
+				// the camera: a day's own area, a kind's pins, or with nothing picked the trip's first area (mapAim, 16-map.js)
+				const aimAt = mapAim(markers.filter((x) => show(x) && x.p.type !== 'hotel').map((x) => x.p));
+				if (aimAt.view) map.view(aimAt.view);
+				else {
+					fitTo(aimAt.pts);
 					$$('[data-view]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
 				}
 			},
@@ -829,6 +842,7 @@ function mountLive(url) {
 				meHead(meMk.getElement(), hd);
 			},
 			center() {
+				if (meLL && farAway()) return mapFarSay(); // far from the trip: the map stays on it and says why
 				if (meLL) m.easeTo({ center: [meLL.lng, meLL.lat], zoom: Math.max(m.getZoom(), 15.5), duration: reduce ? 0 : 500 });
 			},
 			// a split day's route (07-sections.js splitHTML), dashed in the day's colour

@@ -88,7 +88,7 @@
     <button type="button" class="icon-btn lang-btn" id="langBtn" data-lang="en" lang="en">EN</button>
   </div>
   <div class="search-row" id="search-row" hidden>
-    <label class="search-field" for="q"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="results"><span class="search-count" id="search-count" aria-live="polite"></span></label>
+    <div class="search-field"><label class="search-ic" for="q"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></label><input id="q" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="results" aria-label="搜索"><span class="search-count" id="search-count" aria-live="polite"></span><button type="button" class="search-x" id="searchClear" aria-label="清除" hidden><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <button type="button" class="icon-btn" id="search-prev" aria-label="Previous / 上一个"><svg class="i" aria-hidden="true" style="transform:rotate(180deg)"><use href="#i-chev"/></svg></button>
     <button type="button" class="icon-btn" id="search-next" aria-label="Next / 下一个"><svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>
     <button type="button" class="text-btn" id="searchClose">完成</button>

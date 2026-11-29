@@ -9,6 +9,8 @@ import { couponsOn } from '../../engine/src/core/tax.mjs';
 
 const TILE = '#top [data-part="top-p-tax"]';
 const SHEET = '#top-p-tax';
+// a coupon's shop as the English page names it: a [zh, en] pair, or one name for both
+const shopEn = (c) => (Array.isArray(c.shop) ? c.shop[1] : String(c.shop));
 
 /** the trip's TAX and its coupons split on the page's own day (the pinned trip clock) */
 async function tripTax(page) {
@@ -34,16 +36,46 @@ test("a Tax refund tile in Today's bookings opens its sheet: the rules, the step
 	await expect(tile).toContainText('Tax refund');
 	if (good.length) await expect(tile.locator('.tile-n')).toHaveText(String(good.length));
 	const sh = await openTax(page);
-	if (t.steps) await expect(sh.locator('.tax-steps > li')).toHaveCount(t.steps.length);
-	if (t.methods) await expect(sh.locator('.tier')).toHaveCount(t.methods.length);
-	if (t.airport && t.airport.rows) await expect(sh.locator('.tax-place')).toHaveCount(t.airport.rows.length);
+	// glance first (ADR-20261128-tax-refund, amended): the minimum spend and the deadline, and a card a coupon still good;
+	// the rest in folds, every one shut as the sheet opens, the sheet's title said once
 	if (t.deadline) await expect(sh.locator('.tax-lead')).toContainText(t.deadline[1]);
-	// a coupon that prints no end date says so, and one that does shows its last day
+	await expect(sh.locator('.coupon-card')).toHaveCount(good.length);
 	for (const c of good)
-		await expect(sh.locator(`.coupon[data-coupon-id="${c.id}"] .coupon-until`)).toContainText(c.until ? 'until' : 'No end date shown');
-	if (t.airport && t.airport.wifi) {
-		await expect(sh.locator('.tax-wifi code').first()).toHaveText(t.airport.wifi.ssid);
-		expect((await sh.locator('.tax-copy').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+		await expect(sh.locator('.coupon-card').filter({ hasText: shopEn(c) })).toContainText(c.until ? 'until' : 'No end date shown');
+	await expect(sh.locator('.bsheet-sum'), 'no summary line repeating the box under it').toHaveCount(0);
+	// one name for one place: the sheet is named as its tile (re-audit)
+	await expect(sh.locator('.bsheet-h')).toHaveText('Tax refund');
+	const folds = sh.locator('details.sfold');
+	expect(await folds.count()).toBeGreaterThan(0);
+	expect(await folds.evaluateAll((ds) => ds.filter((d) => d.open).length), 'every fold shut').toBe(0);
+	await expect(sh.locator('.tax-steps')).toBeHidden();
+	const open = async (cls) => {
+		const f = sh.locator(`details.sfold.${cls}`);
+		await f.locator('> summary').click();
+		await expect(f).toHaveJSProperty('open', true);
+		return f;
+	};
+	if (t.steps) await expect((await open('tax-how')).locator('.tax-steps > li')).toHaveCount(t.steps.length);
+	if (t.methods) await expect((await open('tax-ways')).locator('.tier')).toHaveCount(t.methods.length);
+	if (t.airport && (t.airport.rows || t.airport.wifi)) {
+		const air = await open('tax-air');
+		// a place is a row (what, where, when) with its note under it; no fold inside the fold, so no row has a chevron
+		// and every row reads the same (re-audit)
+		if (t.airport.rows) await expect(air.locator('.tax-place')).toHaveCount(t.airport.rows.length);
+		await expect(air.locator('.tax-place svg.chev, details.tax-place')).toHaveCount(0);
+		const notes = (t.airport.rows || []).filter((r) => r.note).length;
+		await expect(air.locator('.tax-place > .note')).toHaveCount(notes);
+		if (notes) await expect(air.locator('.tax-place > .note').first()).toBeVisible();
+		if (t.airport.wifi) {
+			await expect(air.locator('.tax-wifi code').first()).toHaveText(t.airport.wifi.ssid);
+			expect((await air.locator('.tax-copy').first().boundingBox()).height).toBeGreaterThanOrEqual(44);
+		}
+	}
+	// the coupons' terms: each coupon whole, still good first, with its last day
+	if (good.length) {
+		const terms = await open('tax-terms');
+		for (const c of good)
+			await expect(terms.locator(`.coupon[data-coupon-id="${c.id}"] .coupon-until`)).toContainText(c.until ? 'until' : 'No end date shown');
 	}
 });
 
@@ -55,7 +87,8 @@ test('a coupon opens full screen on white: a landscape one turned to fill an upr
 	const withImg = good.find((c) => c.img);
 	test.skip(!withImg, 'this trip has no coupon with an image that is still good');
 	const sh = await openTax(page);
-	const btn = sh.locator(`.coupon[data-coupon-id="${withImg.id}"] .coupon-img`);
+	// the coupon's card at the top of the sheet opens the viewer, as its big barcode did
+	const btn = sh.locator('button.coupon-card').filter({ hasText: shopEn(withImg) });
 	await btn.scrollIntoViewIfNeeded();
 	// the coupon's own image, not the 1 px stand-in a photo shows before the page's images arrive
 	await expect.poll(() => btn.locator('img').evaluate((i) => i.naturalWidth), { message: 'the coupon image is drawn' }).toBeGreaterThan(50);
@@ -156,12 +189,15 @@ test('a coupon past its last day is greyed and folded to one row, Expired', asyn
 	const { gone } = await tripTax(page);
 	test.skip(!gone.length, 'no coupon of this trip is past its last day on the test clock');
 	const sh = await openTax(page);
+	// in the Coupon terms fold, never as a card at the top
+	await expect(sh.locator('.coupon-card').filter({ hasText: shopEn(gone[0]) })).toHaveCount(0);
+	await sh.locator('details.sfold.tax-terms > summary').click();
 	const row = sh.locator(`details.coupon.is-gone[data-coupon-id="${gone[0].id}"]`);
 	await row.scrollIntoViewIfNeeded();
 	await expect(row).toHaveJSProperty('open', false);
 	await expect(row.locator('.coupon-badge')).toHaveText('Expired');
 	await expect(row.locator('.coupon-img')).toBeHidden();
-	await row.locator('summary').click();
+	await row.locator('> summary').click();
 	await expect(row).toHaveJSProperty('open', true);
 	expect(Number(await row.locator('.coupon-b').evaluate((e) => getComputedStyle(e).opacity))).toBeLessThan(1);
 	// the good ones come first

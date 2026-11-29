@@ -34,6 +34,9 @@ change lands).
   gone for good, remove it from the data; when they only changed their mind on the day, leave the data alone. Flights
   and the lodging can't be skipped on the page: a stop about the hotel or a flight with no `place` gets `icon: 'bed'` or
   `'plane'` so it can't be either.
+- **A stop's kind is read from its words** (a named vehicle or a ride first, then a meal, the hotel, a walk, a move on
+  the day's route, shopping, else a sight). When a new or changed stop's words can't tell (a line named only by its
+  company, a gondola that is the sight, a meal at the hotel with no meal word), give it `icon`.
 - Never invent a booking, a price or a budget. An estimate is marked "≈" and says where it came from.
 - Never describe people by family relationship, in either language: "the group", "seniors", "adults", "one of us".
 

@@ -81,9 +81,98 @@ const fmt = (x, orig = true) =>
 	);
 const eachLine = (min, max) =>
 	`<span class="each">${Z('每人约', 'Each ≈')} <b>${eachText(min, max)}</b> <span class="rm-i" data-rm="${each(min)},${each(max)}">${rmText(each(min), each(max))}</span></span>`;
-const ddEach = (v) => {
+/* a day's spend when some of its rows are for part of the group (Kenneth, step 3 re-audit M1): one share per part,
+   "4 skiing ≈ ¥8.5–11.4k each · 2 at the onsen ≈ ¥4.9–6.2k each". Each part pays the rows everyone shares, split by the
+   whole group, and its own rows, split by its people; the rest of the group, when the parts don't add up to it, the
+   shared rows only. A part is named by its row's `part` word ([zh, en], the day budget row's fourth item), else by its
+   label without its "(four of us)" and a cost word (滑雪课 → 滑雪). null for a day whose rows are all for everyone */
+function dayParts(b) {
+	if (!b || !Array.isArray(b.rows)) return null;
+	let lo = 0;
+	let hi = 0;
+	const parts = new Map();
+	for (const r of b.rows) {
+		const n = numsIn(r[2] === 'airportMrt' && AIRPORT.mrtFare ? AIRPORT.mrtFare : L(r[1]));
+		const k = Money.forPart(r[0], PAX);
+		if (!k) {
+			if (n) {
+				lo += n[0];
+				hi += n[1];
+			}
+			continue;
+		}
+		const p = parts.get(k) || { n: k, lo: 0, hi: 0, word: null, label: r[0] };
+		if (n) {
+			p.lo += n[0];
+			p.hi += n[1];
+		}
+		if (!p.word && Array.isArray(r[3])) p.word = r[3];
+		parts.set(k, p);
+	}
+	if (!parts.size) return null;
+	const out = [...parts.values()]
+		.sort((x, y) => y.n - x.n)
+		.map((p) => ({ n: p.n, word: p.word, label: p.label, lo: lo / PAX + p.lo / p.n, hi: hi / PAX + p.hi / p.n }));
+	const left = PAX - out.reduce((t, p) => t + p.n, 0);
+	if (left > 0) out.push({ n: left, rest: true, lo: lo / PAX, hi: hi / PAX });
+	return out;
+}
+// a part's word from its row's label: without who it's for and without a cost word (lesson, ticket, fee, bus to the)
+function partWord(label) {
+	const z = plainText(L0(label, String(label || '')))
+		.replace(/[（(][^）)]*[）)]/g, '')
+		.trim();
+	const e = plainText(L1(label, String(label || '')))
+		.replace(/[（(][^）)]*[）)]/g, '')
+		.trim();
+	return [z.replace(/(课程|课|门票|票|费用|费|车费|巴士|大巴|租金)$/, '') || z, `for the ${e.charAt(0).toLowerCase()}${e.slice(1)}`];
+}
+/** each part's share as the page reads amounts: the trip's currency, in thousands ("¥8.5–11.4k") when the day's figures
+ *  run to 10,000 and up, or the home currency (converted, so the figure follows the rate). plain: as text in the trip's
+ *  currency (Copy for chat) */
+function partShareTexts(parts, plain = false) {
+	const home = homeFirst && !plain;
+	const k = !home && Math.max(...parts.map((p) => p.hi)) >= 1e4;
+	const kf = (v) => String(+(v / 1000).toFixed(1));
+	const fig = (lo, hi) => {
+		if (home) return cvSpan(Money.share(lo, 1), Money.share(hi, 1));
+		const a = k ? kf(lo) : num(Money.share(lo, 1));
+		const b = k ? kf(hi) : num(Money.share(hi, 1));
+		return `${plain ? CUR.sym : esc(CUR.sym)}${a === b ? a : `${a}–${b}`}${k ? 'k' : ''}`;
+	};
+	const e = (t) => (plain ? t : esc(t));
+	return parts.map((p) => {
+		const w = p.word || partWord(p.label);
+		const f = fig(p.lo, p.hi);
+		return p.rest
+			? Z(`其余 ${p.n} 人 每人约 ${f}`, `the other ${p.n} ≈ ${f} each`)
+			: Z(`${p.n} 人${e(L0(w))} 每人约 ${f}`, `${p.n} ${e(L1(w))} ≈ ${f} each`);
+	});
+}
+// a phone's line may wrap between parts, at the " · ", never inside one. home (the day's total box): each part a line of
+// its own with its share in the other currency after it, as a day's single figure has (step 4 re-audit M3: the box
+// dropped it), the estimate said on the last
+function partShares(parts, est = false, home = false) {
+	const e = est ? Z('（估）', ' (est.)') : '';
+	const texts = partShareTexts(parts);
+	if (!home)
+		return `<span class="part-shares">${texts.map((t) => `<span class="pshare">${t}</span>`).join('<span class="pshare-sep"> · </span>')}${e}</span>`;
+	return `<span class="part-shares is-rows">${texts
+		.map(
+			(t, i) =>
+				`<span class="pshare-row"><span class="pshare">${t}</span><span class="rm-i" data-rm="${parts[i].lo},${parts[i].hi}">${rmText(parts[i].lo, parts[i].hi)}</span>${i === texts.length - 1 && e ? `<span class="pshare-est">${e.trim()}</span>` : ''}</span>`,
+		)
+		.join('<span class="pshare-sep"> · </span>')}</span>`;
+}
+const ddEach = (v, label) => {
 	const n = numsIn(v);
-	return n && n[1] >= 100 ? `<small class="dd-each">${Z('每人', 'each')} ${eachText(n[0], n[1])}</small>` : '';
+	if (!n || n[1] < 100) return '';
+	// a row for part of the group ("Ski lesson (four of us)") is shared by those it's for (audit batch 5)
+	const part = Money.forPart(label, PAX);
+	if (!part) return `<small class="dd-each">${Z('每人', 'each')} ${eachText(n[0], n[1])}</small>`;
+	const share = (x) => Money.share(x, part);
+	const fig = homeFirst ? cvSpan(share(n[0]), share(n[1])) : tripText(share(n[0]), share(n[1]));
+	return `<small class="dd-each">${Z(`${part}人每人`, `each of ${part}`)} ${fig}</small>`;
 };
 const icon = (n, cls = '') => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const num = (n) => Math.round(n).toLocaleString('en-US');
@@ -203,10 +292,24 @@ function placeLinks(pid, opts = {}) {
 	if (!opts.noDriver) out.push(`<button type="button" class="mlink" data-driver="${pid}">${icon('car')}${Z('给司机看', 'Show driver')}</button>`);
 	return out.join('');
 }
+/** what a stop's sheet adds to the opened stop's buttons (Map, Directions and Show driver are there already): Google's
+ *  details and the place's website, each with its word (audit batch 9: the sheet repeated the three as bare icons) */
+function placeExtras(pid) {
+	const p = PLACES[pid];
+	if (!p) return '';
+	const s = siteFor(pid);
+	return [GEO && GEO.places && GEO.places[pid] ? gBtn(GEO.places[pid].gpid || p.gpid, `p:${pid}`) : '', s ? ext(s, Z('官网', 'Website')) : ''].join(
+		'',
+	);
+}
 /* labelled icon buttons (ADR-20261128-progressive-disclosure): a place's few actions on the way, each an icon over its
    word at the Label size, 56 px tall: map, directions, show the driver, call, copy the local name, website. On the hotel
    card and an opened stop; the words stay at every width (seniors read them; affordances rule 9) */
 const ibtn = (ic, label) => `${icon(ic)}<span class="ibtn-l">${esc(label)}</span>`;
+/** how many columns n labelled icon buttons take so none is alone on its last row (audit batch 8): up to four in one row,
+ *  five and six as rows of three, seven and eight as rows of four */
+const actCols = (n) => (n <= 4 ? n : n === 5 || n === 6 || n === 9 ? 3 : 4);
+const nBtns = (h) => (h.match(/class="ibtn[ "]/g) || []).length;
 function placeActs(pid, opts = {}) {
 	const p = PLACES[pid];
 	if (!p) return '';
@@ -228,7 +331,8 @@ function placeActs(pid, opts = {}) {
 	];
 	const s = siteFor(pid);
 	if (s && !opts.noSite) out.push(a(s, 'ext', Z('官网', 'Website')));
-	return `<div class="ibtns">${out.join('')}</div>`;
+	const n = out.filter(Boolean).length;
+	return `<div class="ibtns" style="--cols:${actCols(n)}">${out.join('')}</div>`;
 }
 /* the native layer: the destination's own words (Japanese in Japan) beside the page's two languages, one tap to copy
    them, so the group can match a sign, a menu or a map search to what the page says. On only when the pack names the

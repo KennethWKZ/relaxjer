@@ -171,10 +171,16 @@ function placeInfo(ref) {
 	return g ? { ...base, ...g, kind: PLAN_KIND.google } : null;
 }
 
-// Google's opening hours for a place already fetched (placeMemo): the weekdays it never opens, Monday first, or null
+/** Google's opening hours for a place this page view has asked about (a details fetch or a text search), or null */
+function gHoursOf(gpid) {
+	if (!gpid) return null;
+	const pl = placeMemo.get(gpid);
+	return (pl && pl.regularOpeningHours) || gHoursMemo.get(gpid) || null;
+}
+// Google's opening hours for a place already asked about: the weekdays it never opens, Monday first, or null
 function gClosedDays(gpid) {
-	const pl = gpid && placeMemo.get(gpid);
-	const per = pl && pl.regularOpeningHours && pl.regularOpeningHours.periods;
+	const gh = gHoursOf(gpid);
+	const per = gh && gh.periods;
 	if (!per || !per.length) return null;
 	if (per.length === 1 && !per[0].close) return []; // Google's way of saying always open
 	const open = new Set(per.map((x) => x.open && (x.open.day + 6) % 7));
@@ -188,16 +194,34 @@ function infoHours(info, date) {
 	if ((info.closed || []).includes(date) || (g && g.includes(wd)) || (info.week && info.week[wd] === 'closed'))
 		return { closed: true, text: Z('当天休息', 'closed that day') };
 	if (info.week && info.week[wd]) return { closed: false, text: info.week[wd] === '24h' ? Z('24小时', '24 h') : info.week[wd].replace(/,/g, ', ') };
-	const pl = info.gpid && placeMemo.get(info.gpid);
-	const desc = pl && pl.regularOpeningHours && pl.regularOpeningHours.weekdayDescriptions;
+	// Google's seven lines, Monday first: from this page view's answer, else as a group place keeps them
+	const gh = gHoursOf(info.gpid);
+	const lines = String(info.hours || '').split('\n');
+	const desc = (gh && gh.weekdayDescriptions) || (lines.length === 7 ? lines : null);
 	if (desc && desc[wd]) return { closed: false, text: desc[wd].replace(/^[^:：]+[:：]\s*/, '') };
 	return { closed: false, text: info.hours || '' };
+}
+/** Google's seven lines of hours (Monday first) behind one fold, today's marked while the trip runs */
+function weekFold(lines) {
+	const todayI = TRIP_DATES.includes(tpNow().date) ? Time.weekdayIndex(tpNow().date) : -1;
+	return `<details class="ghours"><summary>${icon('clock')}${Z('营业时间', 'Opening hours')}${icon('chev', 'chev')}</summary><ul>${lines.map((x, i) => `<li${i === todayI ? ' class="today"' : ''}>${esc(x)}</li>`).join('')}</ul></details>`;
 }
 // the trip date to show hours for: today while the trip runs, else none (the whole week)
 const infoDate = () => (TRIP_DATES.includes(tpNow().date) ? tpNow().date : null);
 function hoursLine(info, date) {
 	const h = infoHours(info, date);
 	if (h.closed) return `<p class="warn">${icon('alert')}<span>${esc(date ? `${dateLabel(date)} ${Z('休息', 'closed')}` : h.text)}</span></p>`;
+	if (!h.text && !info.week) return '';
+	if (!date) {
+		// the whole week: one line when every day keeps the same hours, Google's seven lines behind a fold (Kenneth,
+		// 2026-11-28: outside the trip's dates a lone fold read as no hours)
+		const w0 = info.week && info.week.every((x) => x === info.week[0]) && info.week[0] !== 'closed' ? info.week[0] : null;
+		const lines = h.text.includes('\n') ? h.text.split('\n') : null;
+		const daily = w0
+			? `<p class="xsmall">${icon('clock')} <b>${Z('每天', 'Daily')}</b> ${keepRanges(esc(w0 === '24h' ? Z('24小时', '24 h') : w0.replace(/,/g, ', ')))}</p>`
+			: '';
+		if (daily || lines) return `${daily}${lines ? weekFold(lines) : ''}`;
+	}
 	if (!h.text) return '';
 	const when = date ? (date === tpNow().date ? Z('今天', 'Today') : dateLabel(date)) : '';
 	return `<p class="xsmall">${icon('clock')} ${when ? `<b>${esc(when)}</b> ` : ''}${keepRanges(esc(h.text))}</p>`;
@@ -219,6 +243,26 @@ const addrLine = (info) =>
 // Google's live part of a place can come only with the key, for a place with a Google id or a position to look one up
 const gCan = (info) => !!(GM && info && (info.gpid || info.lat != null));
 
+/** the page's own card for a place the finder shows (a meal, a wishlist place, a drink, a shop on a list, an optional
+ *  plan), whose Details opens it: it says more than the pane (audit batch 9). '' for none (a shop box shop, an added
+ *  stop, a Google result) */
+function finderCardId(info) {
+	const m = /^([pfwdsmg]):(.+)$/.exec(String((info && info.ref) || ''));
+	if (!m) return '';
+	const [, k, id] = m;
+	const f = k === 'f' && (EXTRA.food || [])[+id];
+	const ids =
+		k === 'f'
+			? [f && foodId(f)]
+			: k === 'w'
+				? [`wish-${id.split(':')[0]}`]
+				: k === 'd'
+					? [id]
+					: k === 'p'
+						? [`shop-${id}`, ...OPTIONAL.filter((o) => o.place === id).map((o) => o.id)]
+						: [];
+	return ids.find((x) => x && placeCardHTML(x)) || '';
+}
 /** one place, in full: the shared details view (a sheet over the page) */
 function placeDetailsHTML(info) {
 	const date = infoDate();
@@ -275,12 +319,13 @@ async function gPlaces() {
 	if (!(window.google && google.maps && google.maps.importLibrary)) await loadGoogle();
 	return google.maps.importLibrary('places');
 }
-/** Google's text search near where the group is (or the hotel): up to 8 places, each remembered in gSeen */
+/** Google's text search near where the group is (or the hotel): up to 8 places, each remembered in gSeen with its hours
+ *  (Google's seven lines in the page's language, and the week they say) */
 async function gTextSearch(q) {
 	const { Place } = await gPlaces();
 	const { places } = await Place.searchByText({
 		textQuery: q,
-		fields: ['id', 'displayName', 'formattedAddress', 'location'],
+		fields: ['id', 'displayName', 'formattedAddress', 'location', 'regularOpeningHours'],
 		locationBias: { center: meLL && !farAway() ? meLL : placeLL(hotelNow()), radius: 30000 },
 		maxResultCount: 8,
 		language: gLang(),
@@ -290,6 +335,9 @@ async function gTextSearch(q) {
 		.filter((p) => p.location && p.id)
 		.map((p) => {
 			const n = p.displayName || '';
+			// its hours, so "closed that day" and the day's hours work for it at once, and a ＋ can keep them
+			const gh = p.regularOpeningHours || null;
+			if (gh) gHoursMemo.set(p.id, gh);
 			const g = {
 				n,
 				lat: p.location.lat(),
@@ -297,6 +345,8 @@ async function gTextSearch(q) {
 				gpid: p.id,
 				q: n,
 				addr: (p.formattedAddress || '').replace(/^\d{3,6}/, ''),
+				hours: ((gh && gh.weekdayDescriptions) || []).join('\n'),
+				week: (gh && Opening.weekFromPeriods(gh.periods)) || null,
 				ref: `g:${p.id}`,
 			};
 			gSeen.set(p.id, g);
@@ -541,9 +591,16 @@ function finderHTML(info) {
 			: `<li><div class="pf-day is-off">${body}</div></li>`;
 	};
 	// Directions (the real way there: the map draws no line) and the details sit right under the name, in sight at the
-	// sheet's half height on a small phone
+	// sheet's half height on a small phone. Details only when they say more than the pane: the page's own card, or
+	// Google's hours, photos and reviews with the key; without either the pane shows the address and nothing hides
+	const card = finderCardId(info);
+	const det =
+		card || gCan(info)
+			? `<button type="button" class="mlink" data-find-detail>${icon('info')}${Z('详情', 'Details')}${!card && gCan(info) ? `<span class="dlbl">${Z(' · 营业时间、照片、评价', ' · hours, photos, reviews')}</span>` : ''}</button>`
+			: '';
 	return `<div class="pf-body">${placeHead(info, 'h3')}
-      <div class="links-row"><button type="button" class="mlink" data-find-detail>${icon('info')}${Z('详情', 'Details')}${gCan(info) ? `<span class="dlbl">${Z(' · 营业时间、照片、评价', ' · hours, photos, reviews')}</span>` : ''}</button>${extI(gmSearch(info.q || info.n, info.gpid), Z('地图', 'Map'), 'pin')}${extI(gmDir(info.q || info.n, 'transit', undefined, info.gpid), Z('路线', 'Directions'), 'route')}</div>
+      <div class="links-row">${det}${extI(gmSearch(info.q || info.n, info.gpid), Z('地图', 'Map'), 'pin')}${extI(gmDir(info.q || info.n, 'transit', undefined, info.gpid), Z('路线', 'Directions'), 'route')}</div>
+      ${det ? '' : addrLine(info)}
       <p class="pf-way" hidden></p>
       ${hoursLine(info, date)}
       ${inPlan.length ? `<p class="pf-in">${icon('calendar')}<span>${esc(Z('已在行程：', 'In the plan: '))}${inPlan.map((d) => `<a class="mlink" href="#${d.id}">Day ${d.n}</a>`).join(' ')}</span></p>` : ''}

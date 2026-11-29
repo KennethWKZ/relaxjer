@@ -305,7 +305,7 @@ const DAYS = [
 				place: 'music',
 				note: ['室内，有暖气', 'Indoors and warm'],
 			},
-			{ t: '16:00–16:40', what: ['JR 回札幌', 'JR back to Sapporo'], place: 'sapStn', note: ['车上可以休息', 'Rest on the train'] },
+			{ t: '16:00–16:40', what: ['JR 回札幌', 'JR back to Sapporo'], place: 'sapStn', icon: 'train', note: ['车上可以休息', 'Rest on the train'] },
 			{ t: '17:00', what: ['回酒店休息', 'Back to the hotel to rest'], place: 'hotel', note: ['晚上的安排在下面选', 'Pick the evening plan below'] },
 			{
 				t: '18:30',
@@ -535,7 +535,6 @@ const DAYS = [
 				type: 'weather',
 				icon: 'cloud',
 				h: ['下雪还去吗', 'Snow: still go?'],
-				flow: true,
 				opts: [
 					{
 						k: 'go',
@@ -580,8 +579,9 @@ const DAYS = [
 				est: true,
 				rows: [
 					[['两辆计程车', 'Two taxis'], ['¥10,000–14,000 / 六人', '¥10,000–14,000 for 6'], 'car'],
-					[['滑雪课（四人）', 'Ski lesson (four of us)'], ['¥19,500–25,500 / 四人', '¥19,500–25,500 for 4'], 'ticket'],
-					[['温泉巴士（两人）', 'Bus to the onsen (two of us)'], ['≈¥2,400 / 两人', '≈¥2,400 for 2'], 'train'],
+					// the part each is for, named as the day's shares say it: "4 skiing ≈ … each · 2 at the onsen ≈ … each"
+					[['滑雪课（四人）', 'Ski lesson (four of us)'], ['¥19,500–25,500 / 四人', '¥19,500–25,500 for 4'], 'ticket', ['滑雪', 'skiing']],
+					[['温泉巴士（两人）', 'Bus to the onsen (two of us)'], ['≈¥2,400 / 两人', '≈¥2,400 for 2'], 'bus', ['泡汤', 'at the onsen']],
 					[['午餐 + 晚餐', 'Lunch + dinner'], ['¥12,000–16,000 / 六人', '¥12,000–16,000 for 6'], 'food'],
 				],
 				total: ['约 ¥43,900–57,900', '~¥43,900–57,900'],
@@ -776,6 +776,7 @@ const DAYS = [
 				t: '~10:45–13:30',
 				what: ['旭山动物园：企鹅散步（示范时间）', 'Asahiyama Zoo: the penguin walk (demo times)'],
 				place: 'zoo',
+				icon: 'sight', // the penguins walk, not the group: its words alone would draw a walk
 				note: ['企鹅散步只在冬天，时间以园方公告为准', 'The penguin walk runs in winter only; check the zoo’s own times'],
 			},
 			{ t: '13:30–14:15', what: ['午餐：园内餐厅（示范）', 'Lunch at the zoo café (demo)'] },
@@ -993,7 +994,6 @@ const BUDGET = {
 	pool: 150000,
 	poolText: ['公费 ¥150,000', 'Shared pot ¥150,000'],
 	airportNote: ['JR 快速机场 + 车比整段包车接送省约 ¥10,000–14,000', 'JR Rapid Airport plus a taxi saves about ¥10,000–14,000 against a jumbo taxi'],
-	chartNote: ['虚线框 = 估算。不含购物。', 'Dashed = estimate. Excludes shopping.'],
 };
 
 const MONEY = {
@@ -1174,7 +1174,7 @@ const AIRPORT = {
 			min: 7900,
 			max: 8400,
 			cost: '≈¥7,900–8,400',
-			per: ['每人约 ¥1,300–1,400 / 人', 'about ¥1,300–1,400 each'],
+			per: ['每人约 ¥1,300–1,400', 'about ¥1,300–1,400 each'],
 			time: ['约60分钟', '~60 min'],
 			xfer: ['札幌站换计程车', 'Taxi from Sapporo Station'],
 			bags: ['行李坐车', 'Bags go by taxi'],
@@ -1190,7 +1190,7 @@ const AIRPORT = {
 			min: 18500,
 			max: 21500,
 			cost: '≈¥18,500–21,500',
-			per: ['每人约 ¥3,100–3,600 / 人', 'about ¥3,100–3,600 each'],
+			per: ['每人约 ¥3,100–3,600', 'about ¥3,100–3,600 each'],
 			time: ['约60分钟', '~60 min'],
 			xfer: ['门到门', 'Door to door'],
 			bags: ['司机帮搬', 'Driver helps'],
@@ -1210,7 +1210,7 @@ const AIRPORT = {
 			min: 16500,
 			max: 19500,
 			cost: '≈¥16,500–19,500',
-			per: ['每人约 ¥2,750–3,250 / 人', 'about ¥2,750–3,250 each'],
+			per: ['每人约 ¥2,750–3,250', 'about ¥2,750–3,250 each'],
 			time: ['约60分钟', '~60 min'],
 			xfer: ['门到门', 'Door to door'],
 			bags: ['司机帮搬', 'Driver helps'],

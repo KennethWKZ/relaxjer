@@ -71,11 +71,13 @@ function syncBackPill() {
 	const b = $('#backPill');
 	if (b) b.dataset.show = history.state && history.state.tpJump && !overlays.length ? '1' : '0';
 }
-function openDialog(d) {
+function openDialog(d, shown) {
 	if (!d || d.open) return;
 	whenSettled(() => {
 		if (d.open) return;
 		d.showModal();
+		onceSeen(d);
+		if (shown) requestAnimationFrame(shown); // what needs the sheet's own size (a tab scrolled into sight)
 		const o = openOverlay(() => {
 			if (d.open) d.close();
 		});
@@ -206,7 +208,7 @@ function openSheet(html, listId) {
 function openPinSheet(p) {
 	const box = document.createElement('div');
 	showCard(p, box);
-	openSheet(box.innerHTML, p.food ? foodId(p.food) : p.wish ? `wish-${p.wish.id}` : '');
+	openSheet(box.innerHTML, p.food ? foodId(p.food) : p.wish ? `wish-${p.wish.id}` : p.gwish ? `gwish-${p.gwish.id}` : '');
 }
 
 /* the phone keyboard over an open sheet: on an iPhone and on Android (Chrome 108 on, by default) the keyboard covers
@@ -250,8 +252,9 @@ function mapFull(on, after) {
 	mapFullOn = on;
 	st.classList.toggle('is-full', on);
 	document.documentElement.classList.toggle('map-full-on', on);
-	if (gmap) gmap.setOptions({ gestureHandling: on ? 'greedy' : 'cooperative' });
+	if (gmap) gmap.setOptions({ gestureHandling: gmGestures() });
 	if (map && map.refit) map.refit();
+	zoomSync();
 	if (on) {
 		mapFullFrom = document.activeElement;
 		mapFullO = openOverlay(() => mapFull(false));
@@ -269,6 +272,109 @@ function mapFull(on, after) {
 		mapFullFrom = null;
 	});
 }
+/* ───────── the page's own zoom (ADR-20261128-map-trip-area) ─────────
+   The page could be pinch-zoomed anywhere (html is `manipulation`: no double-tap zoom, pinch kept for reading), and
+   getting back was the trap: double-tap zoom is off, an app on the home screen has no browser bar or reload, and what
+   fills the screen takes a pinch for itself (the map zooms the map, a sheet's head drags the sheet). So:
+   - on the home screen (standalone) the page itself doesn't pinch-zoom (style.css, html.is-app and the display-mode
+     query: `pan-x pan-y`); the phone's text size still scales every word, the map keeps its own zoom, and the coupon
+     viewer turns page zoom back on while it's open (zoom-ok), then puts the page back to 1× as it closes;
+   - in a browser tab pinch-zoom stays, except from the map's box and the full-screen map (style.css), whose pinches are
+     the map's; on an iPhone, Safari starts a page zoom from `gesturestart`, which a pinch on the map no longer reaches;
+   - a page that got zoomed anyway always gets back: while the map, a sheet or the coupon viewer is on screen a "Back to
+     normal size" pill stands in the zoomed view (the viewport's maximum scale set to 1 for a moment, then back), and the
+     map lets go of two fingers, so a pinch out zooms the page out instead of the map */
+const pageZoomed = () => !!VV && VV.scale > 1.05;
+// the Google map's gestures: none while the page is zoomed (a pinch is the page's), else one finger scrolls the page
+// over the map in the view and every gesture is the map's in full screen
+const gmGestures = () => (pageZoomed() ? 'none' : mapFullOn ? 'greedy' : 'cooperative');
+if (isStandalone()) document.documentElement.classList.add('is-app');
+// the pill couldn't do it itself (a browser that keeps its zoom when the page's maximum scale drops): it says how instead
+let zoomHow = false;
+function zoomReset() {
+	const m = document.querySelector('meta[name="viewport"]');
+	if (!m) return;
+	const was = m.getAttribute('content');
+	m.setAttribute('content', `${was.replace(/,\s*(?:minimum|maximum)-scale=[^,]*/g, '')}, minimum-scale=1, maximum-scale=1`);
+	setTimeout(() => {
+		m.setAttribute('content', was);
+		zoomHow = pageZoomed();
+		zoomSync();
+	}, 400);
+}
+/** the map lets go of a pinch and a drag while the page is zoomed (they zoom and move the page), and takes them back
+ *  at 1× */
+function mapZoomSync() {
+	const z = pageZoomed();
+	if (gmap) gmap.setOptions({ gestureHandling: gmGestures() });
+	try {
+		if (live && live.dragPan) {
+			[live.touchZoomRotate, live.dragPan].forEach((h) => (z ? h.disable() : h.enable()));
+			if (!z) live.touchZoomRotate.disableRotation();
+		}
+	} catch {
+		/* the map is being rebuilt */
+	}
+}
+function zoomSync(e) {
+	const root = document.documentElement;
+	const z = pageZoomed();
+	if (!z) zoomHow = false;
+	if (root.classList.contains('page-zoomed') !== z) {
+		root.classList.toggle('page-zoomed', z);
+		mapZoomSync();
+	}
+	// the pill: only where a zoomed page can trap the reader (the map, a sheet, the coupon viewer), standing at the top of
+	// the zoomed view at its usual size, above any open sheet (a popover is in the top layer, over a modal dialog)
+	const where = mapFullOn || curView === 'map' || !!document.querySelector('dialog[open]');
+	let b = $('#zoomBack');
+	if (!(z && where)) {
+		if (b) {
+			b.hidden = true;
+			if (b.matches(':popover-open')) b.hidePopover();
+		}
+		return;
+	}
+	if (!b) {
+		b = document.createElement('button');
+		b.type = 'button';
+		b.id = 'zoomBack';
+		b.className = 'zoom-back';
+		if ('popover' in b) b.popover = 'manual';
+		document.body.append(b);
+	}
+	const words = zoomHow ? Z('两指捏合，缩回原来大小', 'Pinch two fingers together to zoom out') : Z('回到原来大小', 'Back to normal size');
+	if (b.dataset.words !== words) {
+		b.dataset.words = words;
+		b.innerHTML = `${icon('minus')}<span>${words}</span>`;
+	}
+	b.hidden = false;
+	// in the top layer, and above a sheet that opened since it was shown (a move of the view only places it again)
+	const moved = e && (e.type === 'scroll' || e.type === 'resize');
+	if (b.showPopover && (!moved || !b.matches(':popover-open'))) {
+		if (b.matches(':popover-open')) b.hidePopover();
+		b.showPopover();
+	}
+	b.style.transform = `translate(${Math.round(VV.offsetLeft + VV.width / 2)}px, ${Math.round(VV.offsetTop + 12)}px) scale(${1 / VV.scale}) translateX(-50%)`;
+}
+if (VV) {
+	VV.addEventListener('resize', zoomSync);
+	VV.addEventListener('scroll', zoomSync);
+	// a sheet or a view that opened or closed while the page was zoomed: the pill follows
+	document.addEventListener('click', () => requestAnimationFrame(zoomSync), true);
+	document.addEventListener('close', () => requestAnimationFrame(zoomSync), true);
+	document.addEventListener('click', (e) => {
+		if (e.target.closest && e.target.closest('#zoomBack')) zoomReset();
+	});
+}
+// an iPhone starts a page zoom from WebKit's own gesture events: one that begins on the map is the map's
+document.addEventListener(
+	'gesturestart',
+	(e) => {
+		if (!pageZoomed() && e.target.closest && e.target.closest('.map-box, .map-stage.is-full')) e.preventDefault();
+	},
+	{ passive: false },
+);
 // run fn once the live map exists; starts loading it now if it was waiting to be scrolled into view
 let mapWait = [];
 let liveIO = null;

@@ -58,11 +58,12 @@ jobs:
       - uses: astral-sh/setup-uv@v10.2.0 # setup-uv has no v10 major tag: its latest release; the data pipeline's offline tests (pipeline/)
       - run: pnpm verify # lint + format check + fast tests + pipeline tests
 
-  # one job per Playwright project and half of its tests, side by side: on one runner the four ran almost one at a
-  # time (40+ min). Inside Playwright's own image, whose browsers and their system packages are already installed:
-  # installing WebKit's packages on the bare runner took under a minute most days and 20 on a slow one
-  # (ADR-20261002-ci-image-and-releases). The image's version must match @playwright/test, and its architecture the
-  # runner's: arm64 runners, with the image's arm64 tag (tests/repo/ci.test.mjs).
+  # one job per Playwright project and a third of its tests, side by side: on one runner the four ran almost one at a
+  # time (40+ min), and in halves the WebKit jobs reached the 20-minute limit (2026-11-29). Inside Playwright's own
+  # image, whose browsers and their system packages are already installed: installing WebKit's packages on the bare
+  # runner took under a minute most days and 20 on a slow one (ADR-20261002-ci-image-and-releases). The image's
+  # version must match @playwright/test, and its architecture the runner's: arm64 runners, with the image's arm64 tag
+  # (tests/repo/ci.test.mjs).
   e2e:
     needs: changes
     if: ${{ needs.changes.outputs.e2e == 'true' }}
@@ -75,7 +76,7 @@ jobs:
       fail-fast: false
       matrix:
         project: [android-390, chromium-1280, webkit-390, webkit-1280]
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -84,9 +85,9 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
+      - run: pnpm exec playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/3
       # the same trip-agnostic suite on a 4-day trip made from the demo
-      - run: node tests/support/short-trip.mjs && TRIP_DIR=.cache/trips/short-trip pnpm exec playwright test --grep-invert @demo --project=${{ matrix.project }} --shard=${{ matrix.shard }}/2
+      - run: node tests/support/short-trip.mjs && TRIP_DIR=.cache/trips/short-trip pnpm exec playwright test --grep-invert @demo --project=${{ matrix.project }} --shard=${{ matrix.shard }}/3
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

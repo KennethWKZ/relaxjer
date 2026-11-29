@@ -2,9 +2,9 @@
 // open sheets (ADR-20261128-progressive-disclosure), a stop's own sheet, the Sections button's rules, jumps that land in the right view, the
 // desktop's week rail and side panel, and nothing wider than a phone in either language. Any trip.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { BAR, goToView, hasBar, openPart, overflow, settle, setStored, switchLang, VIEWS, viewOn } from '../support/page.mjs';
+import { BAR, goToView, hasBar, openPart, overflow, settle, setStored, show, switchLang, VIEWS, viewOn } from '../support/page.mjs';
 
-/* global DAYS -- the trip data, read inside the page */
+/* global DAYS, ENTRY, SITES -- the trip data, read inside the page */
 
 const scrollY = (page) => page.evaluate(() => window.scrollY);
 const desk = (page) => page.viewportSize().width >= 1024;
@@ -248,6 +248,204 @@ for (const lang of ['zh', 'en']) {
 		}
 	});
 }
+
+// audit batch 1: a sheet says its name once. Its head names it, so nothing inside repeats that name as a heading, and a
+// summary line over its body is there only where it adds something the body doesn't lead with: the option the group
+// chose, how many ticks are done. Every view with tiles: Today, each day, the airport, entry and the budget
+test('no part’s sheet repeats its head as a heading, and a summary over it only says a choice or the ticks', async ({ page }) => {
+	test.setTimeout(120_000);
+	await openTrip(page);
+	const views = await page.evaluate(() =>
+		['top', ...DAYS.map((d) => d.id), 'airport', 'entry', 'budget'].filter((id) => document.getElementById(id)),
+	);
+	// words in brackets aside: "Day 3 spend (estimate)" under a head "Day 3 spend" says the name twice too (step 3 re-audit L9)
+	const norm = (t) =>
+		t
+			.replace(/\s*[（(][^）)]*[）)]/g, '')
+			.replace(/\s+/g, ' ')
+			.trim();
+	let opened = 0;
+	for (const v of views) {
+		await goToView(page, v);
+		const parts = page.locator(`#${v} ${VIEWS.part}`).filter({ visible: true });
+		const n = await parts.count();
+		for (let i = 0; i < n; i++) {
+			const btn = parts.nth(i);
+			if ((await btn.getAttribute('data-part')).endsWith('-p-all')) continue;
+			const sheet = await openPart(page, btn);
+			opened++;
+			const head = norm(
+				await sheet.locator('.bsheet-h').evaluate((h) => {
+					const c = h.cloneNode(true);
+					c.querySelectorAll('small').forEach((x) => x.remove());
+					return c.textContent;
+				}),
+			);
+			const heads = await sheet.locator('.bsheet-body').locator('h2, h3, h4, .block-h, .spots-h').filter({ visible: true }).allInnerTexts();
+			expect(heads.map(norm), `${v}: "${head}" said once`).not.toContain(head);
+			const sum = sheet.locator('.bsheet-sum');
+			if (await sum.count())
+				await expect(sum.locator('.part-pick, [data-sum-checks]'), `${v}: "${head}"'s summary says a choice or the ticks`).toHaveCount(1);
+			await page.goBack();
+			await expect(sheet).toBeHidden();
+		}
+	}
+	expect(opened, 'sheets opened').toBeGreaterThan(5);
+});
+
+// step 4 re-audit M1: one disclosure, the fold. No grey "more" box is left: not on the page, not in a part's sheet (built
+// on first open: a day's tickets, the airport's ways and transit card), not in a place's card (a wishlist place's other
+// branches, a plan's ticket)
+test('no grey box is left: the page, every part’s sheet and every place card', async ({ page }) => {
+	test.setTimeout(90_000);
+	await openTrip(page);
+	await page.evaluate(() => window.RJ_FILL && window.RJ_FILL());
+	await expect(page.locator('details.more'), 'on the page and in the part sheets').toHaveCount(0);
+	const sheet = page.locator('#placeSheet');
+	const cards = async (view, links) => {
+		await goToView(page, view);
+		await page.evaluate((v) => document.querySelectorAll(`#${v} details`).forEach((d) => (d.open = true)), view);
+		const n = await page.locator(links).count();
+		for (let i = 0; i < n; i++) {
+			await page.locator(links).nth(i).click();
+			await expect(sheet).toBeVisible();
+			await expect(sheet.locator('details.more'), `${view}: card ${i + 1}`).toHaveCount(0);
+			await page.keyboard.press('Escape');
+			await expect(sheet).toBeHidden();
+		}
+		return n;
+	};
+	const n = (await cards('wish', '#wish a.wl-row')) + (await cards('optional', '#optional a.ln-row'));
+	expect(n, 'place cards opened').toBeGreaterThan(0);
+});
+
+// step 4 re-audit L4: the lucky draw's sheet doesn't say its name again on its first link: the draw's own site is where
+// to register
+test('the lucky draw’s sheet names its site for what it does, not the sheet’s name again', async ({ page }) => {
+	await openTrip(page);
+	await goToView(page, 'entry');
+	const btn = page.locator('#entry [data-part="entry-p-lucky"]');
+	if (!(await btn.count())) return; // a country with no lucky draw: nothing to check
+	const sheet = await openPart(page, btn);
+	const head = (await sheet.locator('.bsheet-h').innerText()).replace(/\s+/g, ' ').trim().toLowerCase();
+	for (const t of await sheet.locator('.bsheet-body a.mlink').allInnerTexts())
+		expect(t.trim().toLowerCase(), 'a link saying the sheet’s name').not.toBe(head);
+});
+
+// audit batch 11: a button under the entry view's tiles never says what a tile's sheet holds (it did for a rule's site
+// and the lucky draw's)
+test('the entry view’s buttons are only the sites no tile’s sheet links', async ({ page }) => {
+	await openTrip(page);
+	await goToView(page, 'entry');
+	await page.evaluate(() => window.RJ_FILL && window.RJ_FILL()); // the sheets are built on first open
+	const own = await page.locator('#entry > .links-row a').evaluateAll((as) => as.map((a) => a.href));
+	const inSheets = await page.locator('dialog.bsheet[id^="entry-p-"] a[href]').evaluateAll((as) => as.map((a) => a.href));
+	const ruleSites = await page.evaluate(() => ENTRY.rules.filter((r) => r.site && SITES[r.site]).length);
+	expect(inSheets.length, 'the rules’ sheets link their sites').toBeGreaterThanOrEqual(ruleSites);
+	for (const h of own) expect(inSheets, `${h} is under the tiles and in a sheet`).not.toContain(h);
+});
+
+// audit batch 12, the Full Once Rule: a view's opening sentence is in full the first time this phone shows the view;
+// drawn but not shown it stays new, and the next visit draws it as one line that opens in place
+test('a view’s opening sentence is in full the first time it’s shown, then one line that opens', async ({ page }) => {
+	await openTrip(page);
+	const view = await page.evaluate(() => {
+		const e = document.querySelector('#app > [data-sec]:not([data-off]) ~ [data-sec] > [data-once]');
+		return e && e.closest('[data-sec]').id;
+	});
+	expect(view, 'a view not on screen with an opening sentence').toBeTruthy();
+	await page.reload(); // drawn at the first load, never shown: still in full
+	await goToView(page, view);
+	await expect(page.locator(`#${view} > p[data-once]`)).toBeVisible();
+	await page.reload();
+	await goToView(page, view);
+	const once = page.locator(`#${view} > details.once`);
+	await expect(once).toBeVisible();
+	const sum = once.locator('> summary');
+	const h = (await sum.boundingBox()).height;
+	expect(h, 'a 44 px line').toBeGreaterThanOrEqual(44);
+	expect(h, 'one line').toBeLessThan(64);
+	// a sentence that fits its line whole has nothing more to open, so no chevron; a longer one opens in place
+	const fits = await once.evaluate((d) => d.hasAttribute('data-fits'));
+	await expect(sum.locator('.chev')).toBeVisible({ visible: !fits });
+	if (fits) return;
+	await sum.click();
+	await expect(once).toHaveAttribute('open', '');
+	expect((await sum.boundingBox()).height, 'opened, the whole sentence').toBeGreaterThan(h);
+});
+
+// audit batch 12: what a list of suggestions is goes before it, where "below" means what it says
+test('a food list’s note comes before its list', async ({ page }) => {
+	await openTrip(page);
+	const note = page.locator('.food-note').first();
+	await show(page, note);
+	const after = await note.evaluate(
+		(n) => !!(n.compareDocumentPosition(n.parentElement.querySelector('.food-rows')) & Node.DOCUMENT_POSITION_FOLLOWING),
+	);
+	expect(after, 'the list follows its note').toBe(true);
+});
+
+// audit batch 8: a row of labelled icon buttons (an opened stop's, the hotel's) never leaves one alone on its last row
+test('an opened stop’s and the hotel’s buttons never leave one alone on the last row', async ({ page }) => {
+	await openTrip(page);
+	const lone = async (box) =>
+		box.evaluate((b) => {
+			const items = [...b.querySelectorAll('.ibtn')].filter((x) => x.getClientRects().length);
+			if (items.length < 2) return false;
+			// rows by where they sit (a few px apart is the same row)
+			const tops = items.map((x) => x.getBoundingClientRect().top).sort((a, b) => a - b);
+			const counts = [];
+			let last = -Infinity;
+			for (const y of tops) {
+				if (y > last + 8) counts.push(0);
+				counts[counts.length - 1]++;
+				last = y;
+			}
+			return counts.length > 1 && counts.at(-1) === 1;
+		});
+	const hotel = page.locator('#hotel-card .ibtns');
+	if (await hotel.count()) {
+		await show(page, hotel);
+		expect(await lone(hotel), 'the hotel').toBe(false);
+	}
+	const days = await page.evaluate(() => DAYS.map((d) => d.id));
+	let seen = 0;
+	for (const d of days.slice(0, 3)) {
+		await goToView(page, d);
+		for (const st of (await page.locator(`#${d} li.stop details.stop-x`).all()).slice(0, 4)) {
+			await st.locator('summary').click();
+			const acts = st.locator('.stop-acts');
+			if (await acts.count()) {
+				await expect(acts).toBeVisible();
+				await settle(page);
+				expect(await lone(acts), `${d}: an opened stop`).toBe(false);
+				seen++;
+			}
+			await st.locator('summary').click();
+		}
+	}
+	expect(seen, 'opened stops checked').toBeGreaterThan(0);
+});
+
+// audit batch 8: in a sky's band, a day's wear line opens the day's wear card, which then takes no tile of its own
+test('a day’s wear says itself once: the band’s line opens its card, or its tile does', async ({ page }) => {
+	await openTrip(page);
+	const days = await page.evaluate(() =>
+		DAYS.filter((d) => d.blocks.some((b) => b.type === 'wear')).map((d) => ({ id: d.id, i: d.blocks.findIndex((b) => b.type === 'wear') })),
+	);
+	for (const d of days) {
+		await goToView(page, d.id);
+		const part = `${d.id}-p-b${d.i}`;
+		const fromBand = page.locator(`#${d.id} button.wx-wear-b[data-part="${part}"]`);
+		const tile = page.locator(`#${d.id} .part.tile[data-part="${part}"]`);
+		if (await fromBand.count()) {
+			await expect(tile, `${d.id}: no tile beside the band's line`).toHaveCount(0);
+			await fromBand.click();
+			await expect(page.locator(`dialog#${part}`)).toBeVisible();
+			await page.goBack();
+		} else await expect(tile, `${d.id}: its tile`).toHaveCount(1);
+	}
+});
 
 test('a decision the planner settled shows a tick on its tile, and its sheet says which option (world page)', async ({ page }) => {
 	await page.goto('/trip-world.html');

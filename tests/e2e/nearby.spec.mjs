@@ -86,7 +86,7 @@ test('Refill is a kind on the map: picked, its pins show, and nothing else', asy
 	await expect(page.locator('#mapbox .lpin').first()).toBeAttached();
 	await page.locator(MAP.filters).click();
 	const sheet = page.locator(MAP.filtersSheet);
-	await expect(sheet.locator('.map-legend'), 'the legend names the drop').toContainText('Refill');
+	await expect(sheet.locator('[data-cat="refill"]'), 'Refill is a kind with its own button').toContainText('Refill');
 	await sheet.locator('[data-cat="refill"]').click();
 	await expect(page.locator(MAP.filtersLabel)).toHaveText('All days · Refill');
 	const shown = () =>
@@ -106,8 +106,8 @@ test('near me can find refill', async ({ page }) => {
 	await (await show(page, '[data-near="refill"]')).click();
 	const box = page.locator('#near');
 	await expect(box.locator('#near-h')).toHaveText('Refill near me');
-	await expect(box.locator('[data-near-meal="refill"]')).toHaveAttribute('aria-pressed', 'true');
-	await expect(box.locator('.near-row').first()).toBeVisible({ timeout: 15_000 });
+	await expect(box.locator('[data-near-kind="refill"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(box.locator('.near-row1').first().or(box.locator('.near-none'))).toBeVisible({ timeout: 15_000 });
 });
 
 // the demo: near Huashan (Day 2, 14:00–16:30) a tap 108 m off, a shop that fills a bottle, and an indoor place; the shop

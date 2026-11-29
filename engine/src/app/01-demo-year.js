@@ -10,6 +10,12 @@ if (window.DEMO_CLOCK) {
 		const from = Time.addDays(TRIP.start, -120);
 		const to = Time.addDays(TRIP.end, 120);
 		const move = (o) => {
+			// a value kept under its date (the forecast's days) moves with it: all its date keys at once, so a key moved
+			// onto another one not moved yet never takes its place
+			const keyed = Array.isArray(o) ? [] : Object.keys(o).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k));
+			const moved = keyed.map((k) => [Time.shiftDates(k, days, from, to), o[k]]);
+			keyed.forEach((k) => delete o[k]);
+			moved.forEach(([k, v]) => (o[k] = v));
 			for (const k of Object.keys(o)) {
 				const v = o[k];
 				if (typeof v === 'string') o[k] = Time.shiftDates(v, days, from, to);

@@ -7,7 +7,7 @@
 import { test, expect, openTrip } from '../support/fixtures.mjs';
 import { FINDER as F, overflow, setStored, show, switchLang } from '../support/page.mjs';
 import { stubGoogle, stubMovingGeo } from '../support/google-stub.mjs';
-/* global DAYS, EXTRA, TRIP */
+/* global DAYS, EXTRA, TRIP, OPTIONAL, GEO */
 
 /** the trip clock three days before its first day: every day still ahead */
 async function beforeTrip(page, url) {
@@ -190,11 +190,27 @@ test('without a key: no Google parts on stops or cards, and details from the tri
 	await show(page, q); // the map view
 	await q.fill(food.name);
 	await page.locator(F.result(food.pid)).click();
+	// Details opens the page's own card for it, which says more than the pane: its dish, its address (audit batch 9)
 	await page.locator(F.detailsBtn).click();
-	const card = page.locator(`${F.sheet} ${F.detailsCard}`);
+	const card = page.locator(`${F.sheet} article.hang`);
 	await expect(card.locator('.hang-name')).toHaveText(food.name);
+	await expect(card.locator('.hang-meta')).not.toBeEmpty();
 	await expect(card.locator(F.googleBox)).toHaveCount(0);
 	await expect(card.locator('[data-add]')).toBeVisible();
+});
+
+// a place the page has no card for, without a key: Details would show less than the pane, so there is none (the pane
+// shows the place's address itself when the trip has one; audit batch 9)
+test('without a key, a place with no card of its own has no Details; Map and Directions stay @demo', async ({ page }) => {
+	await beforeTrip(page);
+	const q = page.locator(F.query);
+	await show(page, q);
+	await q.fill('Thermal Valley');
+	await page.locator(F.result('thermal')).click();
+	const panel = page.locator(F.panel);
+	await expect(panel.locator('.hang-name')).toContainText('Thermal Valley');
+	await expect(page.locator(F.detailsBtn)).toHaveCount(0);
+	await expect(panel.locator('.links-row a.mlink')).toHaveCount(2);
 });
 
 test.describe('with the planner’s key (a stand-in, Google stubbed in the page)', () => {
@@ -225,12 +241,13 @@ test.describe('with the planner’s key (a stand-in, Google stubbed in the page)
 
 	test('an Optional card shows Google’s rating and photos in the card itself', async ({ page }) => {
 		await beforeTrip(page, '/trip-gkey.html');
-		const card = page
-			.locator('#optional article.hang')
-			.filter({ has: page.locator(F.google) })
-			.first();
-		test.skip(!(await card.count()), 'the trip has no optional plan with a mapped place');
-		await show(page, card.locator(F.google)); // the Optional view
+		// a plan is a row in Optional's fold; its card opens in the place sheet (audit batch 2)
+		const mapped = await page.evaluate(() => OPTIONAL.filter((o) => o.place && GEO.places && GEO.places[o.place]).map((o) => o.id));
+		test.skip(!mapped.length, 'the trip has no optional plan with a mapped place');
+		await (await show(page, '#fold-opt-plans > summary')).click();
+		await page.locator(`#optional a.ln-row[href="#${mapped[0]}"]`).click();
+		const card = page.locator(`${F.sheet} article.hang`);
+		test.skip(!(await card.locator(F.google).count()), 'its place has no Google id to look up');
 		await card.locator(F.google).click();
 		await expect(card.locator(`${F.googleBox} .gstars`)).toContainText('4.6');
 		await expect(card.locator(F.google)).toBeHidden();

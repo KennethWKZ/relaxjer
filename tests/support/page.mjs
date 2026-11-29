@@ -180,7 +180,8 @@ export function splitWords(page, sel, skip = null, numbers = false) {
 
 /**
  * Figures in the trip's currency (TRIP.currency.sym and a digit) in the page's text, other than the originals a
- * converted figure keeps beside it (.cv-o) or under it ([data-rm]): [{ where, text }]. With `all`, the originals too.
+ * converted figure keeps beside it (.cv-o) or under it ([data-rm]) and the shared cash (.cash-lines, always the trip's
+ * notes first): [{ where, text }]. With `all`, those too.
  */
 export function tripAmounts(page, all = false) {
 	return page.evaluate((all) => {
@@ -192,7 +193,8 @@ export function tripAmounts(page, all = false) {
 		for (let n = walk.nextNode(); n; n = walk.nextNode()) {
 			const el = n.parentElement;
 			if (!re.test(n.textContent) || el.closest('script, template')) continue;
-			if (!all && el.closest('.cv-o, [data-rm]')) continue;
+			// the shared cash reads in the trip's notes whichever currency the page reads (step 2 re-audit L6)
+			if (!all && el.closest('.cv-o, [data-rm], .cash-lines')) continue;
 			out.push({ where: el.closest('[id]')?.id ?? '?', text: n.textContent.trim().slice(0, 80) });
 		}
 		return out;
@@ -228,11 +230,14 @@ export const LIST = {
 	card: '.gl',
 	head: '.gl-h',
 	row: '.gl > .rl',
-	/** a row that goes somewhere: a link to a view, or Group sync's row that opens its sheet */
-	go: '.gl > a.rl, .gl > .rl.toc-sync',
+	/** a row that goes somewhere: a link to a view, or a row that opens a sheet (Group sync, the shop lists, Recently
+	 *  removed) */
+	go: '.gl > a.rl, .gl > .rl.rl-go',
 	pick: '.gl > .rl.rl-pick',
 	act: '.gl > .rl.rl-act',
 	lit: '.gl > .rl[aria-current]',
+	/** More's bookings tile for the view on screen (a tile, not a row: the airport, entry, the checklist, the budget) */
+	litTile: '.toc-tiles > .tile[aria-current]',
 	tile: '.rl-sq',
 	value: '.rl-v',
 	/** the mark at a row's end: › (chev-r) for one that goes somewhere, ⌃⌄ (updown) for a choice */

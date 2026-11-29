@@ -181,3 +181,125 @@ offering Undo for 8 seconds. With group sync that row clears only this phone's o
 back stays a planner's, in the Group sync sheet. Both act on the whole trip, as before. The "N skipped" fold stays the
 last row under the stops, Put back inside it. The rule: what the group does rarely sits behind ⋯, never as a button on
 the glance layer.
+
+## Amendment 2026-11-28
+
+A checklist item is one line too (Kenneth, the same day): its tick, its words and the date it's due by as a chip (the
+wait tint within a week and not ticked). Its note and its link wait behind a tap on its words: the item is a native
+`details` (`details.ck-x`), so search still finds and opens it, and the tick is its own 44 px target beside it, so
+ticking never opens the note and opening never ticks. An item with nothing more stays one label: a tap anywhere ticks
+it. The ticks keep their keys (`<group>-<item>`), so every phone's ticks still match. Where the ticks are kept is one
+quiet line at the list's foot, beside clearing them, no longer a sentence over it. A part's sheet that holds several
+parts of its own (the tax refund's, the insurance's) folds them the same way: the Fold, one line with its icon, its
+words, a count and a chevron, shut each time the sheet opens (`sheetFold`, `data-keep-shut`).
+
+## Amendment 2026-11-28
+
+Re-audit: a checklist date that has passed, not ticked, read as one coming up. Late is its own state, in words ("已过 N
+天 / N days late") on the bad tone; the wait tint is for 0 to 7 days ahead. An item's chevron keeps its column with or
+without a date chip. The countdown counts every list's dated to-dos, not Entry prep's alone.
+
+## Amendment 2026-11-28
+
+Lists you scan are rows, not cards (audit batch 2: Optional ran to 23,669 px at 390 px on the first trip). Optional's
+plans are a fold of one-line rows (a picture, the name, each person's share of the cost, ›) and each shop list a fold of
+its own, its shops one line each and its "before going in" ticks inside it; the wishlist is Days' folds, a day's group
+headed by its row as in Days (the mark, the short date and Day N, the short name), a place a line inside. A row opens its
+card in the place sheet over the page (`placeCardHTML`: `opt-…`, `shop-…`, `wish-…`), so the reader keeps their place,
+and the sheet's "Show in the list" comes back to the row; the rows carry the cards' ids, so an address lands on the row
+with its fold opened. No card is drawn in these views. What the planner wrote about a view or a list is one quiet line
+at its foot, not a sentence over it, and a plan's cost is written once (`cost`), not again in its list.
+
+## Amendment 2026-11-28
+
+A stop's kind read from its words got rides and meals wrong (audit batch 6): 饭店 (a hotel) read as a meal, a stop at
+the hotel read as the bed before its ride ("Leave for the airport"), and a bare 去 made 去吃饭 a ride. The reading is
+now one pure function, `Plan.stopKind`, with a ride first: a named vehicle (地铁, 巴士, taxi, the city's own metro name
+from the pack) is that vehicle; a ride verb (搭, 坐, 出发, take, leave for) is the mode of the day's leg there, else on
+the way; then a meal (never a bare 饭), the hotel, the day's `mealAt`, a walk, a move (到, 回, to: a ride only by the
+day's route, else on the way; never a bare 去), shopping, and a sight. A stop the words can't tell (a line name such
+as a rail company's, a gondola with tea) gets the data's `icon`: trip-intake and trip-customize write it.
+
+## Amendment 2026-11-28
+
+A weather decision (`type: 'weather'` with `flow: true`) drew a fixed flowchart over its rows: "Should we ride?", cancel
+the ride, check five good bikes. It was one trip's bike-share rule, drawn on any trip's rain or snow decision (audit
+batch 4). It is gone, not redrawn from the options: the go / wait / stop rows already say each branch once, with its
+mark and tone, and a chart of the same names would say them twice. `flow` is ignored; the demos no longer set it.
+
+## Amendment 2026-11-28
+
+A part's sheet said its title twice and its first line twice (audit batch 1): the head named it, the card's own heading
+said it again under the summary line, and the summary repeated what the body led with (the wear, the rain plan, a
+total). A sheet now says its name once, in its head: a day's card in a sheet (`renderBlock(b, day, { inSheet: true })`)
+draws no heading, and a part shows its summary line in the sheet only when it says what the body doesn't lead with
+(`sheetSum`: the option the group chose, how many ticks are done). The line stays where it is the only text, in More's
+list of every part. An e2e opens every tile's sheet on Today, each day, the airport, entry and the budget and checks it.
+
+## Amendment 2026-11-28
+
+An added stop was always open (about 230 px a stop at 390 px), its Remove an icon alone, and the drinks and toilets
+under it, a day's split card, a stop's meal and nearby options and a long drive's rest stops reached under the time
+column on a phone, across the string (audit batch 3). An added stop is now one line in the planned stop's shape, opened
+in place, its actions labelled icons; and nothing opened under a stop leaves its text column, so the string reads
+unbroken from the first stop to the last. A clash or a missed leave-by time stays in sight under the line.
+
+## Amendment 2026-11-29
+
+Today and the desktop (audit batch 8). The list of days on Today is "Each day", not "The week" (a trip can run twelve
+days): today says so where its weekday goes and is ringed, the days gone by are quieter, and from 1024 px, where the
+rail lists the days, the list steps aside. The band says the trip and its dates; the Now card says which day it is, not
+both. A row of labelled buttons takes its columns from how many it holds, so none sits alone on a last row. In a sky's
+band the day's wear line opens the day's wear card, which then has no tile (`noTile`): the tile said what the band said.
+
+## Amendment 2026-11-29
+
+Search and a stop's sheet (audit batch 9). Search listed every element that held the words, grouped under section
+headings: a stop came back three times (its row, its sheet's heading, a note), and a day's full title stood in for
+where. A result is now one thing (a stop, a place, a checklist item, a way to the airport, a budget line, else the
+sheet, fold or view it sits in; a stop's own sheet is the stop's, and a place listed on several days is one, by name),
+saying its name and where it is (Day N · the day's short name, or the view and card), then the sentence the words were
+found in, about 60 letters around them with them marked, none when they are its name, and how many more places hold
+them. A note beats a heading or a route for the sentence; the day's route list and the list of days aren't searched
+(their names are the stops' and days' own). A stop's sheet no longer repeats the opened stop's Map, Directions and Show
+driver as bare icons: it holds what the row doesn't (the website, Google's details). The map finder's Details opens
+the page's own card for the place, or Google's details with the key, and is gone when it would show less than the pane.
+
+## Amendment 2026-11-29
+
+Only two disclosures (audit batch 10). A third kind had crept back: grey `details.more` boxes with no count (the drink
+guide, the map's list of places, My Maps, the free-time ideas' groups, a split's plans and rules, near me's other
+starting points, the photo credits). Each is now a fold with its count (`foldHTML`, which takes a class, a lazy body
+and attributes; `sfold` inside a sheet), or for My Maps, a set-up done once, a row in More's settings that opens its
+steps in a sheet. The Group sync sheet keeps its state, name and Sync now in sight; what syncs moves behind an ⓘ with
+its words, The group and Recently removed are folds with their counts (kept open across the sheet's redraws), and the
+bar that asks for a name is one short line.
+
+## Amendment 2026-11-29
+
+The airport and entry (audit batch 11). The ways to the hotel were four open cards in their sheet (about 1,300 px at
+390), and the pick said twice. Each way is now one row, opened in place, and the pick is said once, on its row. A
+tile's word goes through the same fit as a day's (`tileFit`: a heading too long takes its kind's word), and one English
+word too wide for a phone's tile stays whole at the Label size (tighter, into the tile's padding) instead of breaking. A button under the entry view's tiles that a
+tile's sheet already holds is gone; the lucky draw's sites move into its sheet.
+
+## Amendment 2026-11-29
+
+Small copy (audit batch 12). The Full Once Rule now covers the page's opening sentences too (the airport's lede, Food &
+drinks', the drinks, sit-down and refill sheets', near me's privacy line, the push-back rule, the map's first hint,
+Optional's and the wishlist's notes), counted as seen once on screen (its view shown or its sheet open), not when drawn:
+in full the first time this phone sees one, then one line that opens in place (`onceHTML`, kept with the other hints in
+`store` `hints`). The leaving day's times worked back from the flight are a tile; a plan whose leaving time is later
+than the flight allows says so on the day, since the group must act on it. The map's key shows only what no kind button shows (the
+shops, named by the trip's shop lists, and the hotel), drawn by the map's own pin code, no fixed colours; its Filters
+button names the day and the kind without the date when a kind is picked. A suggestions note goes before its list,
+outfit cards carry a chevron, and the budget's notes say the shared pot once.
+
+## Amendment 2026-11-29
+
+The last grey boxes (step 4 re-audit). A ticket on its own (a way to the hotel's, the transit card's, a plan's, a day's
+only one) is its sheet's content under its name; several in a day's sheet are folds with the count of their steps. The
+shop box's other shops and a place card's other branches are folds with their counts; a wishlist place's note is a
+line. While you were away's earlier changes are a fold. No `details.more` is left, and an e2e opens every sheet and
+place card to keep it so. Search counts a control's words (Show driver, Directions, a link's label) as an action, not as
+what a thing says; the map's list of places folds into the stop or the hotel card that is the same place.

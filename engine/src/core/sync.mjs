@@ -1,14 +1,15 @@
 // Group sync's rules (ADR-20261001-group-sync). Pure; wrapped as `Sync` inside the page script.
 //  - What a phone shares is a set of records: an added stop, a skipped planned stop (ADR-20261128-skip-planned-stops), a
 //    day's moved times, a changed flight time, a tick in a shared checklist group, the name a phone goes by, what kind of
-//    device it is, and who the planners are (ADR-20261002-sync-planners).
+//    device it is, who the planners are (ADR-20261002-sync-planners), and a place the group added to the wishlist
+//    (ADR-20261128-group-wishlist).
 //    Everything else (the language, the packing list, the rate…) stays on the phone.
 //  - A change is one record's new value, or null when it's gone. Every phone keeps the newest version of each record:
 //    the later edit, and on a tie the larger device id, so all phones pick the same one.
 //  - What comes from another phone is checked like a pasted share link: the wrong shape is dropped, long text is cut.
 
 /** the saved-state keys that hold shared records */
-export const KEYS = ['mine', 'skips', 'shift', 'fltArr', 'fltDep', 'checks', 'people', 'roles', 'blocks', 'kits'];
+export const KEYS = ['mine', 'skips', 'shift', 'fltArr', 'fltDep', 'checks', 'people', 'roles', 'blocks', 'kits', 'gwish'];
 
 /**
  * The records a phone's state shares, by record id. state = { mine, shift, fltArr, fltDep, checks, people, roles } as
@@ -29,6 +30,7 @@ export function recordsOf(state, shared) {
 	for (const [dev, role] of Object.entries(state.roles || {})) if (role === 'planner') out[`role:${dev}`] = role;
 	for (const [dev, on] of Object.entries(state.blocks || {})) if (on === true) out[`block:${dev}`] = true;
 	for (const [dev, kit] of Object.entries(state.kits || {})) if (KIT.test(String(kit))) out[`kit:${dev}`] = kit;
+	for (const w of Array.isArray(state.gwish) ? state.gwish : []) if (w && w.id) out[`wish:${w.id}`] = w;
 	return out;
 }
 
@@ -62,6 +64,9 @@ const text = (s, n) => String(s ?? '').slice(0, n);
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 // a skipped planned stop's key (Plan.SKIP_KEY): its day, its fingerprint, the -N of a repeated stop
 const SKIP_ID = /^d\d{1,3}-[a-z0-9]{1,8}(?:-\d{1,2})?$/;
+// the page's own place an added stop came from (a trip place, a meal, a wishlist branch, a drink or rest spot, a shop):
+// every phone reads its hours and address from the trip's data (step 3 re-audit M5)
+const PLACE_REF = /^[pfwds]:[\w:.-]{1,80}$/;
 /**
  * A skip as it travels: who skipped it (by: the name, dev: the phone), when (at), and the move earlier the group took
  * for it (pull: { from: the planned start the move begins at, min }), so putting it back moves those stops back too.
@@ -76,6 +81,48 @@ export function cleanSkip(v) {
 		...(typeof o.dev === 'string' && DEV.test(o.dev) ? { dev: o.dev } : {}),
 		...(num(o.at) > 0 ? { at: o.at } : {}),
 		...(from != null && from >= 0 && from < 2880 && min > 0 && min <= 600 ? { pull: { from, min } } : {}),
+	};
+}
+
+/** the kinds a wishlist place can be, for its icon (the trip's own wishlist uses the same words) */
+export const WISH_KINDS = ['food', 'snack', 'dessert', 'drink', 'shop', 'market', 'souvenir', 'sight', 'temple', 'nature', 'hotspring'];
+// a week of hours in the page's own form (Opening.weekFromPeriods, drinks.json `week`): Mon…Sun, each '24h', 'closed'
+// or up to four 'H:MM–H:MM' ranges
+const WEEK_DAY = /^(?:24h|closed|\d{1,2}:\d{2}–\d{1,2}:\d{2}(?:,\d{1,2}:\d{2}–\d{1,2}:\d{2}){0,3})$/;
+const isWeek = (w) => Array.isArray(w) && w.length === 7 && w.every((x) => typeof x === 'string' && WEEK_DAY.test(x));
+/**
+ * A place the group added to the wishlist (ADR-20261128-group-wishlist), as it travels: its name, what a map search
+ * should look for (q), and, when it came from a place the page or Google knows, where it is (lat, lng, gpid), its
+ * address and its hours (the words, a line or Google's seven, and the week they say, for "closed that day") and its
+ * rating (with its count and source), so nearby chips and map pins work and its card says what the add sheet said;
+ * who added it (by, dev) and when (at). A name typed in has only its name. Undefined when it
+ * doesn't fit.
+ */
+export function cleanWish(id, v) {
+	if (!v || typeof v !== 'object' || v.id !== id || !/^[\w-]{1,40}$/.test(id)) return undefined;
+	const name = text(v.name, 80).trim();
+	if (!name) return undefined;
+	const lat = num(v.lat);
+	const lng = num(v.lng);
+	const at = lat != null && lng != null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
+	const rated = num(v.rating) > 0 && num(v.rating) <= 5;
+	return {
+		id,
+		name,
+		q: text(v.q || name, 120),
+		...(at ? { lat, lng } : {}),
+		...(at && v.gpid ? { gpid: text(v.gpid, 120) } : {}),
+		...(v.addr ? { addr: text(v.addr, 120) } : {}),
+		...(v.hours ? { hours: text(v.hours, 320) } : {}),
+		...(isWeek(v.week) ? { week: [...v.week] } : {}),
+		// the rating the add sheet showed, with its count and where it's from (Google Maps, or the trip's own source)
+		...(rated ? { rating: Math.round(num(v.rating) * 10) / 10 } : {}),
+		...(rated && (num(v.reviews) ?? -1) >= 0 ? { reviews: Math.min(Math.round(num(v.reviews)), 1e8) } : {}),
+		...(rated && typeof v.rsrc === 'string' && v.rsrc.trim() ? { rsrc: text(v.rsrc.trim(), 40) } : {}),
+		...(WISH_KINDS.includes(v.kind) ? { kind: v.kind } : {}),
+		...(typeof v.by === 'string' && v.by.trim() ? { by: text(v.by.trim(), 24) } : {}),
+		...(typeof v.dev === 'string' && DEV.test(v.dev) ? { dev: v.dev } : {}),
+		...(num(v.at) > 0 ? { at: v.at } : {}),
 	};
 }
 
@@ -99,6 +146,7 @@ export function cleanRecord(rid, v) {
 			lng,
 			gpid: v.gpid ? text(v.gpid, 120) : null,
 			addr: text(v.addr, 120),
+			...(typeof v.ref === 'string' && PLACE_REF.test(v.ref) ? { ref: v.ref } : {}), // the page's place it came from
 			...(typeof v.by === 'string' && v.by.trim() ? { by: text(v.by.trim(), 24) } : {}), // who added it
 			...(typeof v.dev === 'string' && DEV.test(v.dev) ? { dev: v.dev } : {}), // the phone that added it
 		};
@@ -117,6 +165,7 @@ export function cleanRecord(rid, v) {
 	if (kind === 'role') return DEV.test(id) && v === 'planner' ? v : undefined;
 	if (kind === 'block') return DEV.test(id) && v === true ? true : undefined;
 	if (kind === 'kit') return DEV.test(id) && typeof v === 'string' && KIT.test(v) ? v : undefined;
+	if (kind === 'wish') return cleanWish(id, v);
 	return undefined;
 }
 
@@ -136,6 +185,7 @@ export function applyRecords(state, recs, shared) {
 		roles: { ...(state.roles || {}) },
 		blocks: { ...(state.blocks || {}) },
 		kits: { ...(state.kits || {}) },
+		gwish: [...(Array.isArray(state.gwish) ? state.gwish : [])],
 	};
 	for (const [rid, v] of recs) {
 		const [kind, ...rest] = String(rid).split(':');
@@ -154,6 +204,9 @@ export function applyRecords(state, recs, shared) {
 		} else if (kind === 'tick' && shared(id)) {
 			if (v) next.checks[id] = true;
 			else delete next.checks[id];
+		} else if (kind === 'wish') {
+			next.gwish = next.gwish.filter((w) => w && w.id !== id);
+			if (v) next.gwish.push(v);
 		} else if (kind === 'who' || kind === 'role' || kind === 'block' || kind === 'kit') {
 			const box = { who: next.people, role: next.roles, block: next.blocks, kit: next.kits }[kind];
 			if (v) box[id] = v;
@@ -162,6 +215,7 @@ export function applyRecords(state, recs, shared) {
 	}
 	// stops in the order they were added (their ids start with the time they were made), whichever phone sent them
 	next.mine.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+	next.gwish.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 	return next;
 }
 
@@ -219,8 +273,22 @@ export const ownerOf = (stop, ver, me) => (stop && stop.dev) || (ver && ver.d) |
 export function goneLog(log, before, after, who, cap = 30) {
 	const now = new Set((after || []).map((s) => s && s.id));
 	const gone = (before || []).filter((s) => s && s.id && !now.has(s.id));
-	const kept = (Array.isArray(log) ? log : []).filter((e) => e && ((e.s && !e.x) || (e.x && !now.has(e.x.id) && !gone.some((s) => s.id === e.x.id))));
+	const kept = (Array.isArray(log) ? log : []).filter(
+		(e) => e && (e.w || (e.s && !e.x) || (e.x && !now.has(e.x.id) && !gone.some((s) => s.id === e.x.id))),
+	);
 	return [...gone.map((x) => ({ x, ...who })), ...kept].slice(0, cap);
+}
+
+/**
+ * The same list for the group's wishlist (ADR-20261128-group-wishlist): each place that left it goes on as
+ * { w: the place, at, by, me }, newest first; a place back on the wishlist leaves the list. Stops' and skips' entries
+ * pass through untouched.
+ */
+export function wishLog(log, before, after, who, cap = 30) {
+	const now = new Set((after || []).map((w) => w && w.id));
+	const gone = (before || []).filter((w) => w && w.id && !now.has(w.id));
+	const kept = (Array.isArray(log) ? log : []).filter((e) => e && (e.x || e.s || (e.w && !now.has(e.w.id) && !gone.some((w) => w.id === e.w.id))));
+	return [...gone.map((w) => ({ w, ...who })), ...kept].slice(0, cap);
 }
 
 /**
@@ -233,7 +301,7 @@ export function skipLog(log, before, after, who, cap = 30) {
 	const b = before || {};
 	const a = after || {};
 	const fresh = Object.keys(a).filter((k) => a[k] && !b[k]);
-	const kept = (Array.isArray(log) ? log : []).filter((e) => e && (e.x || (e.s && a[e.s] && !fresh.includes(e.s))));
+	const kept = (Array.isArray(log) ? log : []).filter((e) => e && (e.x || e.w || (e.s && a[e.s] && !fresh.includes(e.s))));
 	const add = fresh.map((s) => ({ s, ...who, ...(a[s].by ? { by: a[s].by } : {}) }));
 	return [...add, ...kept].slice(0, cap);
 }

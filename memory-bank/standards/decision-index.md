@@ -1,5 +1,5 @@
 ---
-total_decisions: 49
+total_decisions: 51
 last_updated: 2026-11-28
 ---
 
@@ -28,8 +28,9 @@ How a trip becomes the page: the views, the sections, the day logic and the pack
 | [ADR-20261122-place-finder-best-day](decisions/ADR-20261122-place-finder-best-day.md)   | 2026-11-22 | amended  | A place finder ranks each day's stops by straight-line distance to the place, counting only stops a new stop can follow.                              |
 | [ADR-20261124-finder-google-distance](decisions/ADR-20261124-finder-google-distance.md) | 2026-11-24 | accepted | With a key, the finder asks Google once per place for the way from the group: metres by road and the walk at the group pace, or the ride.             |
 | [ADR-20261127-trip-walk-pace](decisions/ADR-20261127-trip-walk-pace.md)                 | 2026-11-27 | accepted | TRIP.walkPace (a number from 1 to 2) scales every walking time the page shows; left out, the seniors' pace; 1 is Google's own time.                   |
-| [ADR-20261128-near-me-all](decisions/ADR-20261128-near-me-all.md)                       | 2026-11-28 | accepted | Near me: an All tab (every food and drink place, open now by its hours), remembered per phone; a wishlist chip past 1.2 km shows metro, drive or far. |
-| [ADR-20261128-skip-planned-stops](decisions/ADR-20261128-skip-planned-stops.md)         | 2026-11-28 | accepted | Anyone may skip a planned stop but a flight or the lodging; it folds away, syncs with who, undoes, and only suggests moving later stops earlier.      |
+| [ADR-20261128-map-trip-area](decisions/ADR-20261128-map-trip-area.md)                   | 2026-11-28 | accepted | A day picked frames its own stops; a phone outside the places box plus a margin is far; on the home screen the page itself does not pinch-zoom.       |
+| [ADR-20261128-near-me-all](decisions/ADR-20261128-near-me-all.md)                       | 2026-11-28 | amended  | Near me: an All tab (every food and drink place, open now by its hours), remembered per phone; a wishlist chip past 1.2 km shows metro, drive or far. |
+| [ADR-20261128-skip-planned-stops](decisions/ADR-20261128-skip-planned-stops.md)         | 2026-11-28 | amended  | Anyone may skip a planned stop but a flight or the lodging; it folds away, syncs with who, undoes, and only suggests moving later stops earlier.      |
 
 ## trip-data
 
@@ -45,7 +46,7 @@ A trip's data and the pipeline that refreshes it: the fields, the contract and t
 | [ADR-20261126-own-leg-minutes](decisions/ADR-20261126-own-leg-minutes.md)             | 2026-11-26 | accepted | A route leg may end with the trip's own minutes, shown only when Google has no time for it; Japan's transit is never asked.                            |
 | [ADR-20261127-decide-option-route](decisions/ADR-20261127-decide-option-route.md)     | 2026-11-27 | accepted | A decide option may carry its own route; its legs are stored as <day>:<k>:<i> in geo.json, apart from the day's, and drawn on its card.                |
 | [ADR-20261128-budget-paid-insurance](decisions/ADR-20261128-budget-paid-insurance.md) | 2026-11-28 | amended  | Budget rows can be paid (date, where, ref), in the home currency, in parts, or price TBD; the glance is the paid total. INSURANCE: a tile, no IDs.     |
-| [ADR-20261128-drive-stops](decisions/ADR-20261128-drive-stops.md)                     | 2026-11-28 | accepted | drive-stops.json: rest stops along each 90+ min drive from Places search along the route; folded under its row, never planned; Next by the clock.      |
+| [ADR-20261128-drive-stops](decisions/ADR-20261128-drive-stops.md)                     | 2026-11-28 | amended  | drive-stops.json: rest stops along each 90+ min drive from Places search along the route; folded under its row, never planned; Next by the clock.      |
 | [ADR-20261128-tax-refund](decisions/ADR-20261128-tax-refund.md)                       | 2026-11-28 | amended  | TAX gains steps, methods, airport (rows, wifi), deadline, coupons (until, img), src; a tile in Today opens them; coupon images go in at full size.     |
 | [ADR-20261128-water-refill](decisions/ADR-20261128-water-refill.md)                   | 2026-11-28 | accepted | refill.json: OSM drinking water plus trip-local refill-*.json, merged by a free step; a pill per stop, a map kind, near me; winter hides outdoor taps. |
 
@@ -53,12 +54,13 @@ A trip's data and the pipeline that refreshes it: the fields, the contract and t
 
 Group sync: the shared database, who may change what, and the roles of each phone. No pattern file: the rules live in these ADRs.
 
-| ADR                                                                   | Date       | Status   | Rule                                                                                                                                         |
-| --------------------------------------------------------------------- | ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ADR-20261001-group-sync](decisions/ADR-20261001-group-sync.md)       | 2026-10-01 | amended  | Group sync runs on each planner's own Firebase Realtime Database, one per planner, in the trip's region, with no shared server of ours.      |
-| [ADR-20261002-sync-planners](decisions/ADR-20261002-sync-planners.md) | 2026-10-02 | amended  | A role belongs to a phone, not a name: planner changes are per device, and the undo toast and busy-day caution ship on every page.           |
-| [ADR-20261127-sync-approval](decisions/ADR-20261127-sync-approval.md) | 2026-11-27 | accepted | The page stays on ht-ml.app; a device reads or writes group sync only after a planner approves it, enforced by anonymous Auth and the rules. |
-| [ADR-20261127-while-away](decisions/ADR-20261127-while-away.md)       | 2026-11-27 | accepted | Changes read on opening the page or coming back to it go into a card on Today, kept on the phone until Got it; no push and no new service.   |
+| ADR                                                                     | Date       | Status   | Rule                                                                                                                                         |
+| ----------------------------------------------------------------------- | ---------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [ADR-20261001-group-sync](decisions/ADR-20261001-group-sync.md)         | 2026-10-01 | amended  | Group sync runs on each planner's own Firebase Realtime Database, one per planner, in the trip's region, with no shared server of ours.      |
+| [ADR-20261002-sync-planners](decisions/ADR-20261002-sync-planners.md)   | 2026-10-02 | amended  | A role belongs to a phone, not a name: planner changes are per device, and the undo toast and busy-day caution ship on every page.           |
+| [ADR-20261127-sync-approval](decisions/ADR-20261127-sync-approval.md)   | 2026-11-27 | accepted | The page stays on ht-ml.app; a device reads or writes group sync only after a planner approves it, enforced by anonymous Auth and the rules. |
+| [ADR-20261127-while-away](decisions/ADR-20261127-while-away.md)         | 2026-11-27 | accepted | Changes read on opening the page or coming back to it go into a card on Today, kept on the phone until Got it; no push and no new service.   |
+| [ADR-20261128-group-wishlist](decisions/ADR-20261128-group-wishlist.md) | 2026-11-28 | amended  | Anyone adds a place to the wishlist (from a ＋ or by name); the phone that added it or a planner takes it off, with Undo and Put back.       |
 
 ## hosting
 

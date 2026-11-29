@@ -52,7 +52,14 @@ const openSyncSheet = async (page) => {
 	await syncRow(page);
 	await page.locator('#toc [data-sync-open]').click();
 	await expect(sheet(page).locator('[data-sync-sheet]')).toBeVisible();
+	await openSyncFolds(page);
 };
+// The group and Recently removed are folds, shut until asked for (audit batch 10): open them as a reader would
+async function openSyncFolds(page) {
+	const shut = sheet(page).locator('[data-sync-sheet] details.sync-part:not([open]) > summary');
+	// one at a time: a fold opened is no longer "not open", and the sheet may redraw in between (it keeps them open)
+	for (let i = 0; i < 4 && (await shut.count()); i++) await shut.first().click();
+}
 // gives the phone a name in Group sync, then closes the sheet
 const setName = async (page, name) => {
 	await openSyncSheet(page);
@@ -385,6 +392,14 @@ test.describe('group sync', { tag: '@demo' }, () => {
 
 		await (await show(page, here.locator('[data-mine-del]'))).click();
 		await expect(there).toHaveCount(0, { timeout: 15_000 });
+		// More has a row into them, with how many, opening the Group sync sheet at that part (ADR-20261124-bottom-app-bar,
+		// amended 2026-11-28)
+		await syncRow(b.page);
+		const into = b.page.locator('#toc [data-sync-gone-open]');
+		await expect(into).toContainText('Recently removed or skipped');
+		await into.click();
+		await expect(sheet(b.page).locator('[data-sync-gone]')).toBeInViewport();
+		await sheet(b.page).locator('[data-close]').click();
 		await openSyncSheet(b.page);
 		const gone = sheet(b.page).locator('.sync-row', { hasText: 'Demo Oops Stop' });
 		await expect(gone, 'the other phone lists it, and who removed it').toContainText('removed by Lee');
@@ -394,6 +409,112 @@ test.describe('group sync', { tag: '@demo' }, () => {
 		await openSyncSheet(page);
 		await sheet(page).locator('.sync-row', { hasText: 'Demo Oops Stop' }).locator('[data-gone-back]').click();
 		await expect(there, 'put back for everyone').toBeAttached({ timeout: 15_000 });
+	});
+
+	// ADR-20261128-group-wishlist: anyone adds to the group's wishlist; the phone that added a place (or a planner) takes
+	// it off, and it waits in Recently removed with Put back for that phone
+	test('the group’s wishlist: a place one phone adds shows on the other with who added it; only its phone takes it off', async ({
+		page,
+		request,
+	}, testInfo) => {
+		const ours = (p) => p.locator('#wish details.wl-ours');
+		const openOurs = async (p) => {
+			await show(p, ours(p).locator('> summary'));
+			if (!(await ours(p).evaluate((d) => d.open))) await ours(p).locator('> summary').click();
+		};
+		await openSync(b.page);
+		await openSync(page);
+		await setName(page, 'Ana');
+		await page.evaluate(() => (location.hash = '#wish'));
+		await page.locator('#wish [data-gwish-new]').click();
+		await sheet(page).locator('[data-gwish-name]').fill('Demo Group Place');
+		await sheet(page).locator('[data-gwish-save]').click();
+		await expect(page.locator('#toast')).toContainText('on everyone’s page');
+
+		// the other phone: told, and on its wishlist with who added it; not its place to take off
+		await expect(b.page.locator('#toast')).toContainText('Ana added Demo Group Place to the wishlist', { timeout: 15_000 });
+		await b.page.evaluate(() => (location.hash = '#wish'));
+		await expect(ours(b.page).locator('> summary .fold-n')).toHaveText('1');
+		await openOurs(b.page);
+		const theirs = ours(b.page).locator('.wl-row', { hasText: 'Demo Group Place' });
+		await expect(theirs.locator('.wl-by')).toHaveText('Ana');
+		await theirs.click();
+		await expect(sheet(b.page).locator('article.gwish .hang-meta')).toContainText('Added by Ana');
+		await expect(sheet(b.page).locator('[data-gwish-del]'), 'only its phone or a planner takes it off').toHaveCount(0);
+		await sheet(b.page).locator('[data-close]').first().click();
+
+		// and asked to anyway (a Remove made by hand, as a stale page could still hold), it says no and keeps the place
+		// on both phones (step 3 re-audit L9)
+		const id = await b.page.evaluate(() => {
+			const btn = document.createElement('button');
+			btn.dataset.gwishDel = [...document.querySelectorAll('#wish details.wl-ours .wl-row')]
+				.map((r) => r.getAttribute('href') || '')
+				.map((h) => h.replace(/^#gwish-/, ''))
+				.find(Boolean);
+			document.querySelector('#app').append(btn);
+			btn.click();
+			btn.remove();
+			return btn.dataset.gwishDel;
+		});
+		expect(id, 'the place to ask about').toBeTruthy();
+		await expect(b.page.locator('#toast')).toContainText('Only the person who added it, or a planner, can remove this place');
+		await expect(ours(b.page).locator('> summary .fold-n'), 'still on the phone that asked').toHaveText('1');
+		await page.waitForTimeout(1500); // nothing on its way to the other phone either
+		await expect(ours(page).locator('> summary .fold-n'), 'still on the phone that added it').toHaveText('1');
+
+		// the database holds only ciphertext
+		const raw = JSON.stringify(await stored(request, testInfo));
+		for (const plain of ['Demo Group Place', 'wish:', 'gw-']) expect(raw, `"${plain}" in the database`).not.toContain(plain);
+
+		// its phone takes it off: gone from both, and in the other phone's Recently removed, with no Put back there
+		await openOurs(page);
+		await ours(page).locator('.wl-row').first().click();
+		await sheet(page).locator('[data-gwish-del]').click();
+		await expect(ours(b.page), 'off the other phone').toHaveCount(0, { timeout: 15_000 });
+		await openSyncSheet(b.page);
+		const gone = sheet(b.page).locator('.sync-row', { hasText: 'Demo Group Place' });
+		await expect(gone).toContainText('removed by Ana');
+		await expect(gone.locator('[data-gwish-back]')).toHaveCount(0);
+		await sheet(b.page).locator('[data-close]').click();
+
+		// and its phone puts it back from there, for everyone
+		await openSyncSheet(page);
+		await sheet(page).locator('.sync-row', { hasText: 'Demo Group Place' }).locator('[data-gwish-back]').click();
+		await expect(ours(b.page).locator('> summary .fold-n'), 'back on every phone').toHaveText('1', { timeout: 15_000 });
+	});
+
+	// ADR-20261128-group-wishlist: a planner takes anyone's place off; the phone that added it sees it go, and why
+	test('a planner takes another phone’s place off the group’s wishlist, for everyone', async ({ page }) => {
+		const ours = (p) => p.locator('#wish details.wl-ours');
+		const openOurs = async (p) => {
+			await show(p, ours(p).locator('> summary'));
+			if (!(await ours(p).evaluate((d) => d.open))) await ours(p).locator('> summary').click();
+		};
+		await openSync(b.page);
+		await openSync(page);
+		await setName(page, 'Ana');
+		await setName(b.page, 'Lee');
+		await page.evaluate(() => (location.hash = '#wish'));
+		await page.locator('#wish [data-gwish-new]').click();
+		await sheet(page).locator('[data-gwish-name]').fill('Demo Ana Place');
+		await sheet(page).locator('[data-gwish-save]').click();
+		await expect(b.page.locator('#toast')).toContainText('Ana added Demo Ana Place to the wishlist', { timeout: 15_000 });
+
+		// Lee becomes a planner; the sheet counts Ana's place beside her stops
+		await claimPlanner(b.page);
+		await expect(sheet(b.page).locator('.sync-role')).toContainText('planner');
+		await expect(sheet(b.page).locator('.sync-row', { hasText: 'Ana' })).toContainText('1 wishlist place');
+		await sheet(b.page).locator('[data-close]').click();
+
+		// a planner may take it off: gone from both phones, and Ana's Recently removed says who
+		await b.page.evaluate(() => (location.hash = '#wish'));
+		await openOurs(b.page);
+		await ours(b.page).locator('.wl-row', { hasText: 'Demo Ana Place' }).click();
+		await sheet(b.page).locator('[data-gwish-del]').click();
+		await expect(ours(b.page)).toHaveCount(0);
+		await expect(ours(page), 'off the phone that added it').toHaveCount(0, { timeout: 15_000 });
+		await openSyncSheet(page);
+		await expect(sheet(page).locator('.sync-row', { hasText: 'Demo Ana Place' })).toContainText('removed by Lee');
 	});
 
 	// ADR-20261128-skip-planned-stops: skipping is open to every phone, not only planners and not only the one that skipped

@@ -3,7 +3,7 @@ id: ADR-20261128-drive-stops
 date: 2026-11-28
 title: 'A Long Drive Lists Its Rest Stops for Reference, Found Along Google’s Route Line and Folded Under the Row It Drives In'
 domain: trip-data
-status: accepted
+status: amended
 decision: 'drive-stops.json: rest stops along each 90+ min drive from Places search along the route; folded under its row, never planned; Next by the clock.'
 tags: [engine, design]
 ---
@@ -91,3 +91,11 @@ lat, lng, h24?, shut?, hours?, dir?, rating?, reviews?, rating_checked? }] } } }
 
 You're changing the rest stops along a drive, the `drive-stops` step, how a stop row folds its extras, or what the page
 marks while a drive is under way.
+
+## Amendment 2026-11-29
+
+Compact rows (step 3 re-audit M4). In a stop's text column on a phone (about 240 px) a rest stop's card ran to five
+lines, ten of them about 1,190 px. A rest stop is now a compact row in place, no card around it: its name on one line,
+its kind, minutes and km in on one, its hours that day under them. The other way, opening a stop's extras in its
+sheet below 600 px, was weighed and not taken: the fold already keeps the glance layer to one line until it's asked
+for, and a sheet would hide the Next mark the page sets on the row ahead while the drive is under way.

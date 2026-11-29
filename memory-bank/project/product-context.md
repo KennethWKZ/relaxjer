@@ -66,12 +66,26 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   the week, a day's card and its stops stay open, one line each; lists fold under a big heading with their count, and
   single parts are tiles (an icon over its word) that open their sheets. Words stay under every icon. A cost on the
   glance layer is one number, each person's share, marked "about"; the range and the group's figure are in the sheet.
+  A row for part of the group is never divided by everyone: a day with one gives a share for each part ("4 skiing ≈
+  ¥8.5–11.4k each · 2 at the onsen ≈ ¥4.9–6.2k each"), its line wrapping only between parts.
   A day reads the same on every list: a short name, the seal on a day with a fixed time, the forecast while it has one.
   A hint the page repeats (the location ask, Install) shows in full once, then one row, and its ✕ is for good; the
-  feature stays in More's settings.
-- **Money spent and to come:** the budget leads with what the group has paid (home currency) and one line for what's
-  still to come; a price not known yet is shown as such, never guessed. The group's insurance is one tap from Today,
-  with its hotline numbers as buttons and no one's ID details on the page.
+  feature stays in More's settings. A view's or sheet's opening sentence is the same: in full the first time it is on
+  screen, then one line that opens in place. A checklist item is one line, its note behind a tap and its tick a target of its
+  own; More lists everything the trip has (near me, Today's bookings, the rest of the plan), each only when it's there.
+  Lists you scan (Optional's plans, a shop list, the wishlist) are one line a thing, in one row form, each opening its
+  card over the page; no view draws a wall of cards. Every trip has a wishlist, and anyone can add a place to it, from
+  a ＋ or by name; it keeps what the page knew of the place (where, its hours, its rating), and with group sync
+  everyone sees it and who added it.
+- **Money spent and to come:** the budget is a small dashboard, all in the currency the phone reads: each person's
+  share of the whole (an average when a row is for part of the group), one
+  bar for paid and still to pay (a range never drawn as exact), its rows folded behind their sums, the kinds as ranked
+  bars, each number once; a price not known yet is shown as such, never guessed or drawn as zero. Each day's own spend
+  is named for what it counts, hatched only where it's a rough estimate, today hollow; shared cash reads in the notes
+  the group carries, with its home value beside it. The group's insurance
+  is one tap from Today and More, its first hotline number a button in sight, and no one's ID details on the page.
+- **The map keeps to the trip** (ADR-20261128-map-trip-area): a day picked frames its own stops; a phone far away never
+  pulls the map out (it says how far), and near me never ranks by it. The installed page never gets stuck zoomed in.
 - **Costs:** per-person costs next to group totals in the detail sheets, both converted to the home currency (the rate is editable, in the
   budget and the Sections menu, and resets to the trip's). A currency switch beside the language switch shows every
   figure in the trip's currency, including amounts inside notes, in the home currency first, never losing the
@@ -161,6 +175,7 @@ planners, is in [`guides/trip-page.md`](../../guides/trip-page.md).
   - a language switch that keeps your place, a currency switch beside it that does the same, and a theme switch
     (light, dark, follow the phone);
   - search in both languages (a Traditional character finds its Simplified form), with highlights and previous / next;
+    one result a thing, saying its name, where it is (its day's short name) and the sentence the words were found in;
   - location asked for only from a card that explains a refusal, a forgotten answer or an approximate position.
 - **Speed and build:**
   - closed lists built only when opened, late-loaded images, section skipping only where the browser has scroll

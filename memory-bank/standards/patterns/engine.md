@@ -53,6 +53,9 @@ pack export instead, document it in `trip-format.md`, and have the contract chec
   (`foldHTML`, a native `details`), and a stop is a `details.stop-x` whose open state is kept in `stopOpen`. A part's sheet, and a stop's sheet, is a closed list: it's
   built the first time it opens, or when search or a jump needs it (`lazyFill`, `lazyFor`), so code that reads inside
   a sheet must not assume it's drawn, and the page-wide e2e audits fill them first (`fillAll`).
+- The group's wishlist (`gwishAll`, `store` `gwish`, [ADR-20261128-group-wishlist](../decisions/ADR-20261128-group-wishlist.md))
+  is the phone's own list, shared as `wish:<id>` records like added stops; `canEditWish` guards removing as
+  `canEditStop` does, and Recently removed reads `Sync.wishLog`'s entries (`{ w }`) beside stops' and skips'.
 - A planned stop can be skipped (`07-skip.js`, [ADR-20261128-skip-planned-stops](../decisions/ADR-20261128-skip-planned-stops.md)).
   Who may is `canSkip` (the rule is `Plan.skippable`: never a flight-tied stop, a terminal, a hotel, `icon: 'plane'` or
   `'bed'`, or the flight-only day); the state is `store` `skips` under each stop's `_key` (`Plan.stopKeys`), and
@@ -67,6 +70,14 @@ pack export instead, document it in `trip-format.md`, and have the contract chec
   The record is `store` `hints`, per phone, never synced. Give the feature a home in More's settings before adding a ✕
   (the location ask has Location, `geoRow`; Install has `homeRow`). A day's row anywhere is built from `dayShort`,
   `daySeal` and `dayWx` (`04-render-nav.js`), so the week, Days, the rail and the map's list read the same.
+- The map keeps to the trip ([ADR-20261128-map-trip-area](../decisions/ADR-20261128-map-trip-area.md)). Where the camera
+  goes after a filter is `mapAim` (16-map.js), the same on both maps: a day picked, `dayFitPts` (its own stops, never the
+  hotel, the wishlist or the food) at `DAY_FIT`; a kind alone, its pins; nothing, the trip's first area. Google's
+  `fitBounds` has no `maxZoom`: cap it once the map is idle. Whether the phone is near is `farAway()` /
+  `farFrom(ll)` (the places' box and a margin, `Fit.outsideArea`): far, nothing fits it, the locate button says so
+  (`mapFarSay`) and near me counts from `nearAnchor()`. Anything that fills the screen and takes a gesture keeps the
+  page's own zoom in mind (`zoomSync`, `mapZoomSync` in 19-back-button.js): `touch-action` on the map's box, and on the
+  home screen none on the page (`html.is-app`).
 - A world's sky (`24-sky.js`, `core/sky.mjs`) reads the mode from `html[data-sky]` (the build's `TRIP.sky` or the
   world's own) and never draws when it is `off`. Its Pause is the header's `#skyBtn` on a desktop and More's
   `[data-sky-toggle]` row below 1024 px; `skyBtnSync` keeps both in step. The preview build's choices go through `LOOK` (`01-storage.js`), never
@@ -135,5 +146,7 @@ Each rule above rests on a decision. The decision and its reasons live in its AD
 - [ADR-20261122-place-finder-best-day](../decisions/ADR-20261122-place-finder-best-day.md): A place finder ranks each day's stops by straight-line distance to the place, counting only stops a new stop can follow.
 - [ADR-20261124-finder-google-distance](../decisions/ADR-20261124-finder-google-distance.md): With a key, the finder asks Google once per place for the way from the group: metres by road and the walk at the group pace, or the ride.
 - [ADR-20261127-trip-walk-pace](../decisions/ADR-20261127-trip-walk-pace.md): TRIP.walkPace (a number from 1 to 2) scales every walking time the page shows; left out, the seniors' pace; 1 is Google's own time.
+- [ADR-20261128-map-trip-area](../decisions/ADR-20261128-map-trip-area.md): A day picked frames its own stops; a phone outside the places box plus a margin is far; on the home screen the page itself does not pinch-zoom.
 - [ADR-20261128-near-me-all](../decisions/ADR-20261128-near-me-all.md): Near me: an All tab (every food and drink place, open now by its hours), remembered per phone; a wishlist chip past 1.2 km shows metro, drive or far.
 - [ADR-20261128-skip-planned-stops](../decisions/ADR-20261128-skip-planned-stops.md): Anyone may skip a planned stop but a flight or the lodging; it folds away, syncs with who, undoes, and only suggests moving later stops earlier.
+- [ADR-20261128-group-wishlist](../decisions/ADR-20261128-group-wishlist.md): Anyone adds a place to the wishlist (from a ＋ or by name); the phone that added it or a planner takes it off, with Undo and Put back.

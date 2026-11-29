@@ -44,6 +44,13 @@ document.addEventListener('click', (e) => {
 		renderNear();
 		return;
 	}
+	if (t.matches('[data-near-kind]')) {
+		// Food opens on All or the meal for the hour, as it was last left; the other kinds are their own list
+		const k = t.dataset.nearKind;
+		nearPick(k === 'food' ? (store.get('nearTab', '') === 'all' ? 'all' : mealNow()) : k);
+		renderNear();
+		return;
+	}
 	if (t.matches('[data-near-from]')) {
 		near.far = false;
 		nearFrom(t.dataset.nearFrom);
@@ -88,6 +95,11 @@ document.addEventListener('click', (e) => {
 	if (t.matches('[data-find-detail]')) {
 		const info = finderAt && finderAt.info;
 		if (!info) return;
+		const card = finderCardId(info);
+		if (card) {
+			openSheet(placeCardHTML(card), card); // the page's own card says more than the pane
+			return;
+		}
 		openSheet(placeDetailsHTML(info));
 		const box = $('#placeSheet .pdet .gplace');
 		// once Google's hours are in, the finder can say which days it's closed
@@ -214,6 +226,7 @@ document.addEventListener('click', (e) => {
 	}
 	if (t.id === 'searchBtn') return openSearch();
 	if (t.id === 'searchClose') return closeSearch();
+	if (t.id === 'searchClear') return clearSearch();
 	if (t.matches('[data-hit]')) return jumpTo(+t.dataset.hit);
 	if (t.id === 'search-prev' || t.id === 'search-next') {
 		const n = searchState.hits.length;
@@ -296,9 +309,27 @@ document.addEventListener('click', (e) => {
 		resetAll();
 		return;
 	}
-	if (t.matches('[data-sync-open]')) {
+	if (t.matches('[data-sync-open], [data-sync-gone-open]')) {
+		const gone = t.hasAttribute('data-sync-gone-open'); // More's Recently removed row: the sheet opens at that part
 		closeDialog(t.closest('dialog'));
-		whenSettled(() => openSheet(syncSheet()));
+		whenSettled(() => {
+			openSheet(syncSheet());
+			const part = gone && $('#placeSheet [data-sync-gone]');
+			if (part) {
+				part.open = true;
+				requestAnimationFrame(() => part.scrollIntoView({ block: 'start', behavior: 'instant' }));
+			}
+		});
+		return;
+	}
+	if (t.matches('[data-mymaps]')) {
+		closeDialog(t.closest('dialog'));
+		whenSettled(() => openSheet(myMapsSheet()));
+		return;
+	}
+	if (t.matches('[data-toc-shops]')) {
+		closeDialog(t.closest('dialog'));
+		whenSettled(tocShopsSheet);
 		return;
 	}
 	if (t.matches('[data-sync-now]')) {
@@ -466,7 +497,10 @@ document.addEventListener('click', (e) => {
 		if (x) {
 			x.day = day;
 			x.t = tm;
-		} else
+		} else {
+			// a place of the page's own keeps its ref, so the stop shows its hours and address (step 3 re-audit M5)
+			const ref = /^[pfwds]:/.test(addItem.ref || '') ? addItem.ref : '';
+			const info = ref ? placeInfo(ref) : null;
 			list.push({
 				id: `mine-${Date.now().toString(36)}`,
 				day,
@@ -476,9 +510,11 @@ document.addEventListener('click', (e) => {
 				lng: addItem.lng,
 				gpid: addItem.gpid,
 				q: addItem.q,
-				addr: addItem.addr,
+				addr: addItem.addr || (info && info.addr) || '',
+				...(ref ? { ref } : {}),
 				...addedBy(),
 			});
+		}
 		mineSet(list);
 		closeDialog($('#placeSheet'));
 		const sid = x ? x.id : list[list.length - 1].id;
@@ -496,6 +532,79 @@ document.addEventListener('click', (e) => {
 					}
 				: null;
 		whenSettled(() => mineRerender(SYNC ? `${added}${Z('（大家的页面都有）', ' · on everyone’s page')}` : added, show));
+		return;
+	}
+	/* the group's wishlist (ADR-20261128-group-wishlist): add from the add sheet, by a typed name, open a typed one in
+	   the add sheet's search, remove (whoever may, with Undo), put back from Recently removed */
+	if (t.matches('[data-gwish-add]')) {
+		if (!addItem) return;
+		const info = addItem.ref ? placeInfo(addItem.ref) : null;
+		// the rating the add sheet showed: the page's own, else Google's from its details (placeMemo)
+		const pl = addItem.gpid ? placeMemo.get(addItem.gpid) : null;
+		const rated = info && info.rating ? info : pl && pl.rating ? { rating: pl.rating, reviews: pl.userRatingCount || 0, rsrc: 'Google Maps' } : null;
+		const w = gwishAdd({
+			name: addItem.n,
+			q: addItem.q || addItem.n,
+			lat: addItem.lat,
+			lng: addItem.lng,
+			gpid: addItem.gpid || null,
+			addr: addItem.addr || (info && info.addr) || '',
+			hours: (info && info.hours) || '',
+			week: (info && info.week) || null,
+			...(rated ? { rating: +rated.rating, reviews: rated.reviews != null ? +rated.reviews : undefined, rsrc: rated.rsrc || '' } : {}),
+			kind: gwishKindOf(addItem.ref),
+		});
+		if (w) addItem = null;
+		return;
+	}
+	if (t.matches('[data-gwish-new]')) {
+		openSheet(gwishNewSheet());
+		setTimeout(() => {
+			const i = $('#placeSheet [data-gwish-name]');
+			if (i) i.focus();
+		}, 60);
+		return;
+	}
+	if (t.matches('[data-gwish-save]')) {
+		const inp = $('#placeSheet [data-gwish-name]');
+		const name = ((inp && inp.value) || '').trim();
+		if (!name) {
+			toast(Z('写上地方的名字', 'Type the place’s name'));
+			if (inp) inp.focus();
+			return;
+		}
+		gwishAdd({ name, q: name });
+		return;
+	}
+	if (t.matches('[data-gwish-find]')) {
+		const w = gwishAll().find((x) => x.id === t.dataset.gwishFind);
+		if (!w) return;
+		// a name typed in has no place yet: the add sheet's search finds it (the page's places, then Google with a key)
+		const td = DAYS.find((d) => d.date === tpNow().date && d.id !== ROLE.flight);
+		openSheet(addFindSheet(td ? td.id : ROLE.free, {}));
+		setTimeout(() => {
+			const q = $('#placeSheet [data-addq]');
+			if (!q) return;
+			q.value = w.name;
+			q.dispatchEvent(new Event('input', { bubbles: true }));
+		}, 0);
+		return;
+	}
+	if (t.matches('[data-gwish-del]')) {
+		const w = gwishAll().find((x) => x.id === t.dataset.gwishDel);
+		if (!w) return;
+		if (!canEditWish(w)) return toast(noWishMsg());
+		gwishSet(gwishAll().filter((x) => x.id !== w.id));
+		closeDialog($('#placeSheet'));
+		const back = { label: Z('撤销', 'Undo'), run: () => gwishBack(w) };
+		whenSettled(() => mineRerender(Z(`已从想去清单移除「${w.name}」`, `Removed ${w.name} from the wishlist`), back));
+		return;
+	}
+	if (t.matches('[data-gwish-back]')) {
+		const e = (store.get('syncGone', []) || []).find((y) => y && y.w && y.w.id === t.dataset.gwishBack);
+		if (!e || gwishAll().some((x) => x.id === e.w.id)) return;
+		if (!canEditWish(e.w)) return toast(noWishMsg());
+		gwishBack(e.w);
 		return;
 	}
 	if (t.matches('[data-mine-edit]')) {
@@ -913,7 +1022,7 @@ document.addEventListener('change', (e) => {
 		else delete checks[c.dataset.check];
 		store.set('checks', checks);
 		updateProgress();
-		if (c.dataset.check.startsWith('entry-')) renderNow();
+		renderNow(); // a tick can take a to-do off the countdown's count, whichever list it's in
 	}
 });
 // a split day's plan, opened: the live bike counts at its docks (the request goes out only then)
@@ -993,15 +1102,11 @@ function rateSet(v) {
 	$$('[data-cvt]').forEach((el) => {
 		el.textContent = cvPlain(el.dataset.cvt);
 	});
-	// the budget's glance (what's paid, what's still to come) is worked out in the home currency: drawn again
-	const bg = $('#budget-glance');
-	if (bg) bg.outerHTML = budgetGlance();
-	const bk = $('#budget-kinds'); // and so is the By kind sheet, once it's drawn
-	if (bk) bk.innerHTML = budKindsHTML();
+	// the budget view (each person's share, paid and still to pay, the kinds, By day) is worked out in the currency the
+	// phone reads: drawn again, its open folds kept open
+	budRedraw();
 	if (homeFirst) {
-		const bars = $('#budget-bars'),
-			air = $('#airport-bars');
-		if (bars) bars.innerHTML = budgetBars();
+		const air = $('#airport-bars');
 		if (air) air.innerHTML = airportBars();
 	}
 	$$('input[data-rate]').forEach((i) => {
@@ -1022,6 +1127,12 @@ document.addEventListener('keydown', (e) => {
 		} else if (e.target.id === 'mapq') {
 			e.preventDefault();
 			if (e.target.value.trim()) mapListOpen(true);
+		} else if (e.target.matches('[data-gwish-name]')) {
+			// Add a place: Done on the keyboard adds it, as the Add button does (re-audit 2 M2)
+			e.preventDefault();
+			const save = $('#placeSheet [data-gwish-save]');
+			if (save) save.click();
+			return;
 		}
 		// a name field's change saves it as it lets go (26-sync.js); the welcome name and the planner code act on their own
 		e.target.blur();
@@ -1066,8 +1177,12 @@ function openCoupon(img) {
 		d.addEventListener('close', () => {
 			if (couponLock) couponLock.release().catch(() => {});
 			couponLock = null;
+			// the page's own pinch was the viewer's: off again on the home screen, and the page back to 1× (19-back-button.js)
+			document.documentElement.classList.remove('zoom-ok');
+			if (pageZoomed()) zoomReset();
 		});
 	}
+	document.documentElement.classList.add('zoom-ok'); // pinch zoom works in the viewer, on the home screen too
 	d.setAttribute('aria-label', img.alt);
 	d.innerHTML = `<button type="button" class="icon-btn cv-x" data-close aria-label="${Z('关闭', 'Close')}">${icon('x')}</button><div class="cv-scroll"><div class="cv-stage"><img alt="${esc(img.alt)}"></div></div><p class="cv-tip">${Z('把屏幕调亮，扫得比较快', 'Turn the brightness up for a quicker scan')}</p>`;
 	const box = d.querySelector('.cv-scroll');

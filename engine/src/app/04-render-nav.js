@@ -8,8 +8,9 @@ const NAV = [
 	{ id: 'airport', label: ['机场', 'Airport'] },
 	{ id: 'entry', label: ['入境', 'Entry'] },
 	{ id: 'optional', label: ['备选', 'Optional'] },
-	// a trip with no wishlist has no section (08-wishlist.js), so no row in the rail or a menu pointing at nothing either
-	...(WISH.length ? [{ id: 'wish', label: ['想去', 'Wishlist'] }] : []),
+	// every trip has a wishlist: the planner's places, if any, and the group's own, which anyone adds from its first row
+	// (ADR-20261128-group-wishlist; re-audit 2 M1: a list that depended on the places came and went only on a reload)
+	{ id: 'wish', label: ['想去', 'Wishlist'] },
 	{ id: 'eat', label: ['吃喝', 'Food & drinks'] },
 	{ id: 'budget', label: ['预算', 'Budget'] },
 	{ id: 'weather', label: ['天气', 'Weather'] },

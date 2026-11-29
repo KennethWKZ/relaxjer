@@ -83,9 +83,10 @@ export const shortDate = (s, lang) => (lang === 'en' ? `${+s.slice(8, 10)} ${MON
 /** 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st */
 export const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 
-/** a trip's dates for the header: "13–19 Mar", "30 Mar – 2 Apr" / "3.13–3.19" */
+/** a trip's dates for the header: "13–19 Mar", "30 Mar – 2 Apr" / "3.13–3.19"; one day in the same form, "16 Mar" / "3.16" */
 export function rangeLabel(start, end, lang) {
 	const [m1, d1, m2, d2] = [+start.slice(5, 7), +start.slice(8, 10), +end.slice(5, 7), +end.slice(8, 10)];
+	if (start === end) return lang !== 'en' ? `${m1}.${d1}` : `${d1} ${MON[m1 - 1]}`;
 	if (lang !== 'en') return `${m1}.${d1}–${m2}.${d2}`;
 	return m1 === m2 ? `${d1}–${d2} ${MON[m1 - 1]}` : `${d1} ${MON[m1 - 1]} – ${d2} ${MON[m2 - 1]}`;
 }

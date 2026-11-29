@@ -3,7 +3,7 @@ id: ADR-20261128-near-me-all
 date: 2026-11-28
 title: 'Near Me Gets an All Tab of What’s Open Now, and a Far Wishlist Chip Says the Metro or the Drive'
 domain: engine
-status: accepted
+status: amended
 decision: 'Near me: an All tab (every food and drink place, open now by its hours), remembered per phone; a wishlist chip past 1.2 km shows metro, drive or far.'
 tags: [design]
 ---
@@ -65,3 +65,12 @@ drive on a day that goes by car, or "Far · 5.0 km". Asked for by Kenneth on 202
 ## Read when
 
 You're changing near me's tabs, how a place counts as open now, or what a wishlist chip says about getting there.
+
+## Amendment 2026-11-29
+
+Near me had ten tabs in one sideways row (All, five meals, drinks, sit down, toilets, refill), and with nothing within
+2.5 km it listed the nearest anyway, so a place 9 km off read as near (audit batch 7, re-audit 2 L14). The kinds are now
+tiles at the top, as More offers them (Food, Toilets, Refill, Drinks, Sit down), and Food's meals sit under it as
+choices that wrap, All first; the phone still remembers All once chosen. A place is one line that opens its card, or
+for a toilet or a tap its directions. Past 2.5 km nothing is listed: the sheet says there is none within 2.5 km. The
+Food & drinks view leads with the same tiles.

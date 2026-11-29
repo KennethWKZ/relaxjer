@@ -225,6 +225,46 @@ export function hintForm(seen, fullNow) {
  *  icon the page has. The page reads the kind from the stop when the data names none */
 export const stopKinds = ['food', 'train', 'bus', 'car', 'van', 'walk', 'bike', 'plane', 'bed', 'bag', 'sight', 'ticket', 'coffee', 'star'];
 
+// words of the page's own two languages, never a place's name. A ride names its vehicle (地铁, taxi) or says how it goes
+// (搭, 坐, take, leave for). A meal never matches a bare 饭: 饭店 is a hotel. A move (到, 回, to, back) reads as a ride
+// only after the meal and the hotel, and a bare "go" (去) says nothing: 去吃饭 is a meal, 回饭店休息 the hotel
+const VEHICLES = [
+	['train', /地铁|电车|列车|火车|高铁|轻轨|\btrain\b|\bmetro\b|\bsubway\b|\btram\b|\bexpress\b/i],
+	['bus', /巴士|公交|公车|大巴|客运|\bbus\b|\bcoach\b|\bshuttle\b/i],
+	['car', /出租车|计程车|的士|打车|叫车|包车|开车|自驾|\btaxi\b|\bcab\b|\bcharter\b|\bdrive\b/i],
+	['bike', /骑车|单车|自行车|\bbike\b|\bcycl/i],
+];
+const RIDE_RE = /搭|坐|乘|转乘|前往|出发|返回|接送|\bride\b|\btake\b|\btransfer\b|\bcatch\b|\bhead (?:to|back)\b|\bleave for\b/i;
+const MEAL_RE = /餐|[早午晚吃便盒]饭|饭局|吃|夜市|小吃|breakfast|brunch|lunch|dinner|supper|meal|\beat\b|food|market/i;
+const WALK_RE = /散步|走走|步行|walk|stroll/i;
+const MOVE_RE = /到|回|往|\bto\b|\bback\b/i;
+const SHOP_RE = /购物|买|逛街|shop/i;
+
+/** a stop's kind, read from its words when the data names none (Plan.stopKinds, plus 'route' for a ride that names no
+ *  vehicle on a leg the day's route doesn't ride). `zh` / `en` are its what; `terminal` that its place is an airport
+ *  terminal and `booked` that it is fixed or tied to a flight; `hotel` that its place is the group's hotel; `mealHere`
+ *  that the day's mealAt names it; `rideMode` the kind of the day's leg (not on foot) that reaches or leaves its place,
+ *  else null; `metro` the city's own [zh, en] name for its metro (the pack's "捷运" / "MRT"). A ride is read before a
+ *  meal or the hotel, so "taxi back to the hotel" is a ride and "lunch at the hotel" a meal */
+export function stopKind(zh, en, { terminal = false, booked = false, hotel = false, mealHere = false, rideMode = null, metro = null } = {}) {
+	const z = String(zh || '');
+	const e = String(en || '');
+	const has = (re) => re.test(z) || re.test(e);
+	if (terminal && booked) return 'plane';
+	if (metro && ((metro[0] && z.includes(metro[0])) || (metro[1] && new RegExp(`\\b${metro[1].replace(/\W/g, '\\$&')}\\b`, 'i').test(e))))
+		return 'train';
+	const named = VEHICLES.find(([, re]) => has(re));
+	if (named) return named[0];
+	if (has(RIDE_RE)) return rideMode || 'route';
+	if (has(MEAL_RE)) return 'food';
+	if (hotel) return 'bed';
+	if (mealHere) return 'food';
+	if (has(WALK_RE)) return 'walk';
+	if (has(MOVE_RE)) return rideMode || 'route';
+	if (has(SHOP_RE)) return 'bag';
+	return 'sight';
+}
+
 /* ── skipping a planned stop (ADR-20261128-skip-planned-stops) ── */
 
 // FNV-1a, 32 bits, in base 36: a short, stable fingerprint of a stop as the data writes it

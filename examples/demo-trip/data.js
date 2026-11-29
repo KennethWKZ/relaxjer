@@ -441,7 +441,6 @@ const DAYS = [
 				type: 'weather',
 				icon: 'cloud',
 				h: ['下雨还去吗', 'Rain: still go?'],
-				flow: true,
 				opts: [
 					{
 						k: 'go',
@@ -909,7 +908,6 @@ const OPTIONAL = [
 		list: [
 			['晴天才值得', 'Only worth it on a clear day'],
 			['排队约30分钟', 'Queue ~30 min'],
-			['门票每人 NT$600，NT$3,000 / 五人', 'Tickets NT$600 each, NT$3,000 for 5'],
 		],
 		cost: ['门票 **NT$3,000** / 五人', 'Tickets **NT$3,000** for 5'],
 		note: ['第6天自由时间也可以去。', 'Fits the Day 6 free time too.'],
@@ -927,7 +925,7 @@ const SHOPLISTS = [
 		kind: ['雪具店', 'Ski shop'],
 		icon: 'snow',
 		photo: 'snow-gear',
-		lede: ['**不用买雪具**：只看看，不排进行程。', '**No gear needed**: just a look, never scheduled.'],
+		lede: ['**不用买雪具**：只看看。', '**No gear needed**: just a look.'],
 		lede2: ['想看的话第6天自由时间去。', 'If you want to look, go in the Day 6 free time.'],
 		shops: [
 			{
@@ -1012,7 +1010,6 @@ const BUDGET = {
 	pool: 40000,
 	poolText: ['公费 NT$40,000', 'Group pot NT$40,000'],
 	airportNote: ['Day 1搭机场捷运比接送省约NT$600–1,200', 'Day 1 Airport MRT vs van saves ~NT$600–1,200'],
-	chartNote: ['虚线框 = 估算。不含购物。', 'Dashed = estimate. Excludes shopping.'],
 };
 
 // the group's travel insurance (ADR-20261128-budget-paid-insurance): synthetic, a made-up insurer, numbers from the
@@ -1260,8 +1257,13 @@ const CHECKLIST = [
 		shared: true,
 		items: [
 			{ id: 'passport', t: ['护照有效期6个月以上', 'Passports valid 6+ months'] },
-			{ id: 'arrival', t: ['填好入境登记表', 'Fill in the arrival card'], site: 'twac' },
-			{ id: 'concert', t: ['音乐会门票已买（示范）', 'Concert tickets bought (demo)'], sub: ['五人 NT$5,000', 'NT$5,000 for 5'], site: 'concert' },
+			{ id: 'arrival', t: ['填好入境登记表', 'Fill in the arrival card'], due: '2027-03-10', site: 'twac' },
+			{
+				id: 'concert',
+				t: ['音乐会门票已买（示范）', 'Concert tickets bought (demo)'],
+				sub: ['每人 NT$1,000，NT$5,000 / 五人', 'NT$1,000 each, NT$5,000 for 5'],
+				site: 'concert',
+			},
 			{ id: 'charter', t: ['包车已预约（示范）', 'Charter car booked (demo)'] },
 		],
 	},
@@ -1322,7 +1324,7 @@ const AIRPORT = {
 			min: 1100,
 			max: 1300,
 			cost: 'NT$1,100–1,300',
-			per: ['每人约 NT$220–260 / 人', 'about NT$220–260 each'],
+			per: ['每人约 NT$220–260', 'about NT$220–260 each'],
 			time: ['约60分钟', '~60 min'],
 			xfer: ['A1 换计程车', 'Taxi from A1'],
 			bags: ['行李坐车', 'Bags go by car'],
@@ -1355,7 +1357,7 @@ const AIRPORT = {
 			min: 1400,
 			max: 2000,
 			cost: 'NT$1,400–2,000',
-			per: ['每人约 NT$280–400 / 人', 'about NT$280–400 each'],
+			per: ['每人约 NT$280–400', 'about NT$280–400 each'],
 			time: ['约50分钟', '~50 min'],
 			xfer: ['门到门', 'Door to door'],
 			bags: ['司机帮搬', 'Driver helps'],
@@ -1371,7 +1373,7 @@ const AIRPORT = {
 			min: 2400,
 			max: 3600,
 			cost: 'NT$2,400–3,600',
-			per: ['每人约 NT$480–720 / 人', 'about NT$480–720 each'],
+			per: ['每人约 NT$480–720', 'about NT$480–720 each'],
 			time: ['约45分钟', '~45 min'],
 			xfer: ['门到门', 'Door to door'],
 			bags: ['放后车厢，还可以', 'Manageable'], // a long word in a narrow cell (tests/e2e/layout.spec.mjs)
@@ -1443,8 +1445,5 @@ const ENTRY = {
 const ENTRY_CHECKS = {
 	id: 'entry',
 	h: ['入境准备', 'Entry prep'],
-	items: [
-		{ id: 'entry-card', t: ['填入境登记表', 'Fill in the arrival card'], due: '2027-03-10', site: 'twac' },
-		{ id: 'entry-lucky', t: ['登记旅客抽奖（示范）', 'Register for the lucky draw (demo)'], due: '2027-03-06', sub: ['示范', 'Demo'] },
-	],
+	items: [{ id: 'entry-lucky', t: ['登记旅客抽奖（示范）', 'Register for the lucky draw (demo)'], due: '2027-03-06', sub: ['示范', 'Demo'] }],
 };

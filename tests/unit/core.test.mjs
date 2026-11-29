@@ -16,6 +16,15 @@ import * as Tax from '../../engine/src/core/tax.mjs';
 import * as Drives from '../../engine/src/core/drives.mjs';
 import * as Opening from '../../engine/src/core/opening.mjs';
 import * as Reach from '../../engine/src/core/reach.mjs';
+import * as Chart from '../../engine/src/core/chart.mjs';
+
+test('Chart: an axis keeps its top near the largest bar, in round steps', () => {
+	assert.deepEqual(Chart.axis(460), { top: 600, marks: [0, 150, 300, 450, 600] }, 'RM 460: not an axis to 800');
+	assert.deepEqual(Chart.axis(3600), { top: 4000, marks: [0, 1000, 2000, 3000, 4000] });
+	assert.deepEqual(Chart.axis(1300), { top: 1600, marks: [0, 400, 800, 1200, 1600] });
+	assert.equal(Chart.axis(0).top > 0, true, 'nothing to show still draws an axis');
+	for (const m of [7, 95, 460, 999, 2400, 57900]) assert.ok(Chart.axis(m).top >= m && Chart.axis(m).top <= m * 1.6, `${m}`);
+});
 
 test('Time: clock parsing and formatting', () => {
 	assert.equal(Time.clockMinutes('09:05'), 545);
@@ -56,6 +65,45 @@ test('Money: a budget tallies what was paid (in the home currency) and what is s
 	assert.equal(Money.budgetTally(rows.slice(0, 2), { rate: 7.8, home: 'RM' }).paidApprox, false);
 	// a trip without a home currency keeps its own figures
 	assert.deepEqual(Money.budgetTally([[['a', 'a'], 'x', 100, 200]]).todo, [100, 200]);
+	// in the trip's currency (the phone reads it): the home currency's payments times the rate, marked converted
+	const tt = Money.budgetTally(rows, { rate: 7.8, home: 'RM', inTrip: true });
+	assert.equal(Math.round(tt.paid), Math.round((4200 + 2350) * 7.8 + 1560));
+	assert.equal(tt.paidApprox, true, 'the flights were converted');
+	assert.deepEqual(tt.todo, [3900 + 7800, 3900 + 15600], 'the trip-currency rows as written');
+	assert.equal(tt.todoApprox, false);
+});
+
+test('Money: a budget row for part of the group, read from its label', () => {
+	// how many of the group it's for (truthy), else 0
+	assert.equal(Money.forPart(['滑雪课（四人）', 'Ski lesson (four of us)'], 6), 4);
+	assert.equal(Money.forPart(['包车', 'Charter for 4'], 6), 4);
+	assert.equal(Money.forPart(['温泉（两人）', 'Onsen (two of us)'], 6), 2);
+	assert.equal(Money.forPart(['机票（来回）', 'Flights, return'], 6), 0);
+	assert.equal(Money.forPart(['门票', 'Tickets for 5'], 5), 0, 'the whole group is not a part of it');
+	// a span or a seat count isn't part of the group (step 3 re-audit M2)
+	assert.equal(Money.forPart('Parking for 2 hours', 6), 0, 'hours');
+	assert.equal(Money.forPart('Charter for 3 days', 6), 0, 'days');
+	assert.equal(Money.forPart('包车（12人座）', 6), 0, 'a 12-seater');
+	assert.equal(Money.forPart('十二人', 6), 0, 'twelve, not two');
+	// what a thing holds, not who it's for (step 4 re-audit L1)
+	assert.equal(Money.forPart('Parking, for 2-hour stays', 6), 0, 'a hyphenated span');
+	assert.equal(Money.forPart('for 2-hour parking', 6), 0, 'a hyphenated span first');
+	assert.equal(Money.forPart('Hotel for 3 rooms', 6), 0, 'rooms');
+	assert.equal(Money.forPart('Museum for 2 tickets', 6), 0, 'tickets');
+	assert.equal(Money.forPart('Hotel 2人房', 6), 0, 'a room for two');
+	assert.equal(Money.forPart('三人间', 6), 0, 'a three-bed room');
+	assert.equal(Money.forPart('火锅 4人份', 6), 0, 'a portion for four');
+	assert.equal(Money.forPart('一人一份', 6), 0, 'one portion each');
+	assert.equal(Money.forPart('5人乘车', 6), 0, "a ride's load");
+	// still part of the group
+	assert.equal(Money.forPart('9人座车 for 5 of us', 6), 5, 'a 9-seater for five of us');
+	assert.equal(Money.forPart('Tour for 3 people', 6), 3);
+	assert.equal(Money.forPart('Ferry for 2 adults', 6), 2);
+	assert.equal(Money.forPart('滑雪课（四人）', 6), 4);
+	assert.equal(Money.forPart('Lesson for 4', 6), 4);
+	assert.equal(Money.forPart('Lesson for 4 people', 6), 4);
+	assert.equal(Money.forPart('Onsen (four of us)', 6), 4);
+	assert.equal(Money.forPart('温泉（4人）', 6), 4);
 });
 
 test("Plan: a day's one-line name falls back to the first place of its route and how many", () => {
@@ -88,6 +136,9 @@ test('Time: dates and labels', () => {
 	assert.equal(Time.rangeLabel('2027-03-13', '2027-03-19', 'en'), '13–19 Mar');
 	assert.equal(Time.rangeLabel('2027-03-13', '2027-03-19', 'zh'), '3.13–3.19');
 	assert.equal(Time.rangeLabel('2027-03-30', '2027-04-02', 'en'), '30 Mar – 2 Apr');
+	// one day in the same form (the insurance sheet's one-day cover beside a week's: re-audit 2 L7)
+	assert.equal(Time.rangeLabel('2027-03-16', '2027-03-16', 'en'), '16 Mar');
+	assert.equal(Time.rangeLabel('2027-03-16', '2027-03-16', 'zh'), '3.16');
 });
 
 test('Time: weekday index, Monday first', () => {
@@ -390,6 +441,34 @@ test('Plan: one hotel for the trip, or one per night', () => {
 	// moving on night 3: the new hotel from then on, the leave day keeps where the bags are
 	days[2].hotel = 'onsen';
 	assert.deepEqual(Plan.hotelsByDay(days, 'inn'), { d1: 'inn', d2: 'inn', d3: 'onsen', d4: 'onsen' });
+});
+
+test('Plan: a stop’s kind is read with a ride first, and no bare 饭 or 去', () => {
+	const k = Plan.stopKind;
+	// 饭店 is a hotel, not a meal: back at the hotel is the bed, a taxi back to it a ride
+	assert.equal(k('回饭店休息', 'Back to the hotel to rest', { hotel: true }), 'bed');
+	assert.equal(k('坐出租车回饭店', 'Taxi back to the hotel', { hotel: true }), 'car');
+	assert.equal(k('出发去机场', 'Leave for the airport', { hotel: true, rideMode: 'train' }), 'train');
+	assert.equal(k('出发去机场', 'Leave for the airport', { hotel: true }), 'route');
+	// a meal still reads as a meal, at the hotel too, and 去 doesn't make 去吃饭 a ride
+	assert.equal(k('酒店早餐', 'Breakfast at the hotel', { hotel: true }), 'food');
+	assert.equal(k('去吃牛肉面', 'Go for beef noodles', { rideMode: 'car' }), 'food');
+	assert.equal(k('午饭', 'Lunch'), 'food');
+	// a named vehicle says its kind; the city's own metro name too
+	assert.equal(k('机场捷运直达车到 A1', 'Airport MRT express to A1'), 'train');
+	assert.equal(k('捷运到中正纪念堂', 'MRT to the memorial hall', { metro: ['捷运', 'MRT'] }), 'train');
+	assert.equal(k('包车在酒店门口接', 'Charter pickup at the hotel door', { hotel: true }), 'car');
+	assert.equal(k('搭巴士上山', 'Bus up the hill'), 'bus');
+	// a move is a ride only on a leg the route rides, else on the way; a bare 去 says nothing
+	assert.equal(k('到九份', 'Up to Jiufen', { rideMode: 'bus' }), 'bus');
+	assert.equal(k('到九份', 'Up to Jiufen'), 'route');
+	assert.equal(k('去看夜景', 'Night view'), 'sight');
+	assert.equal(k('步行到河边', 'Walk to the river', { rideMode: 'car' }), 'walk');
+	// a booked stop at a terminal is the flight; shopping is the bag; the rest is a sight
+	assert.equal(k('起飞', 'Take off', { terminal: true, booked: true }), 'plane');
+	assert.equal(k('逛街买伴手礼', 'Shop for gifts'), 'bag');
+	assert.equal(k('故宫博物院', 'Palace Museum'), 'sight');
+	assert.equal(k('午后自由', 'Free afternoon', { mealHere: true }), 'food');
 });
 
 test('Plan: an added stop’s time is checked against getting there and getting on', () => {
@@ -967,6 +1046,19 @@ test('Drives: the next stop on a drive under way is the first still ahead by the
 	assert.deepEqual(Drives.kinds, ['sa', 'pa', 'roadside', 'fuel', 'store']);
 });
 
+test('Money: a figure is counted for the group, each, in another currency, or plainly (audit batch 5)', () => {
+	const k = (t) => Money.figureKind(t, 'NT$', 5);
+	assert.equal(k('NT$3,000–4,000 / 五人'), 'group');
+	assert.equal(k('NT$3,000 for 5'), 'group');
+	assert.equal(k('每人 NT$600'), 'each');
+	assert.equal(k('NT$600 each'), 'each');
+	assert.equal(k('NT$600–800 / 人'), 'each');
+	assert.equal(k('NT$1,200'), 'plain');
+	assert.equal(k('RM 120 at home'), 'home');
+	assert.equal(k('2 hours, Day 4'), '', 'numbers that are no money');
+	assert.equal(k(''), '');
+});
+
 test('Opening: a week of hours from Google’s week or the refresh’s English line, and open at a moment', () => {
 	const g = Opening.weekOf(['10:00–22:00', '10:00–22:00', 'closed', '10:00–14:00,17:00–22:00', '24h', '18:00–02:00', '10:00–22:00']);
 	assert.equal(Opening.openAt(g, 0, 9 * 60 + 59), false);
@@ -990,6 +1082,33 @@ test('Opening: a week of hours from Google’s week or the refresh’s English l
 	assert.equal(Opening.openAt(null, 0, 600), null, 'unknown, never closed');
 });
 
+test('Opening: Google’s opening periods become the page’s week, so a place found on Google says closed that day', () => {
+	const P = (od, oh, cd, ch, om = 0, cm = 0) => ({ open: { day: od, hour: oh, minute: om }, close: { day: cd, hour: ch, minute: cm } });
+	// Google counts from Sunday (0); the week is Monday first. Never open on Wednesday; two openings on Thursday; a late
+	// Saturday past midnight stays on Saturday
+	const week = Opening.weekFromPeriods([
+		P(1, 11, 1, 21),
+		P(2, 11, 2, 21),
+		P(4, 11, 4, 14, 0, 30),
+		P(4, 17, 4, 21),
+		P(5, 11, 5, 21),
+		P(6, 18, 0, 2),
+		P(0, 9, 0, 17, 30),
+	]);
+	assert.deepEqual(week, ['11:00–21:00', '11:00–21:00', 'closed', '11:00–14:30,17:00–21:00', '11:00–21:00', '18:00–2:00', '9:30–17:00']);
+	// it reads back as the data refresh's week does: open late on Saturday night, shut on Wednesday
+	const w = Opening.weekOf(week);
+	assert.equal(Opening.openAt(w, 6, 60), true, 'Sunday 01:00, from Saturday night');
+	assert.equal(Opening.openAt(w, 2, 12 * 60), false);
+	// always open: one period with no close; a day or more split at each midnight
+	assert.deepEqual(Opening.weekFromPeriods([{ open: { day: 0, hour: 0, minute: 0 } }]), Array(7).fill('24h'));
+	assert.deepEqual(Opening.weekFromPeriods([P(1, 8, 3, 20)]), ['8:00–24:00', '24h', '0:00–20:00', 'closed', 'closed', 'closed', 'closed']);
+	// nothing, or something it can't read
+	assert.equal(Opening.weekFromPeriods([]), null);
+	assert.equal(Opening.weekFromPeriods(undefined), null);
+	assert.equal(Opening.weekFromPeriods([{ open: { day: 1, hour: 9 } }, { open: { day: 9, hour: 9 }, close: { day: 9, hour: 17 } }]), null);
+});
+
 test('Reach: a walk under 1.2 km, the metro when both ends have a station, a drive on a car day, else far', () => {
 	const st = (zh, m, more = {}) => ({ zh, en: zh, lat: 43, lng: 141, min: 3, m, walk: true, ...more });
 	const a = st('A', 300);
@@ -1010,4 +1129,55 @@ test('Reach: a walk under 1.2 km, the metro when both ends have a station, a dri
 	assert.deepEqual(Reach.reach({ ...go, km: 5, from: a, to: b, rideKm: null }), { mode: 'far', km: 5 }, 'no distance between them');
 	assert.equal(Reach.reach({ km: null }), null);
 	assert.equal(Reach.WALK_KM, 1.2);
+});
+
+// ADR-20261128-map-trip-area: the trip's area is its places' box and a margin; a phone outside it is far, and the map
+// stays on the trip. Synthetic boxes, the size of a city trip and of a road trip
+test("Fit: the trip's area, how far a point is from it, and a day's box", () => {
+	const city = [121.18, 24.95, 121.9, 25.22]; // about 72 × 30 km
+	const road = [140.9, 42.7, 142.55, 43.82]; // about 135 × 125 km
+	assert.equal(Fit.areaMargin(city), Fit.AREA_MIN, 'a small box keeps the least margin');
+	assert.ok(Fit.areaMargin(road) > Fit.AREA_MIN && Fit.areaMargin(road) < Fit.AREA_MAX, 'a wide one a quarter of its diagonal');
+	assert.equal(Fit.areaMargin([0, 0, 40, 40]), Fit.AREA_MAX, 'never more than the most');
+	assert.equal(Fit.toBox({ lat: 25.05, lng: 121.5 }, city), 0, 'inside the box: 0');
+	assert.equal(Fit.outsideArea({ lat: 25.05, lng: 121.5 }, city), false);
+	// a point 15 km past the box's east edge is still in the area; one 3,000 km away is far
+	assert.equal(Fit.outsideArea({ lat: 25.05, lng: 122.05 }, city), false, 'just past the edge, inside the margin');
+	assert.equal(Fit.outsideArea({ lat: 3.139, lng: 101.6869 }, city), true, 'another country');
+	assert.ok(Math.abs(Fit.toBox({ lat: 3.139, lng: 101.6869 }, city) - 3150) < 150, 'measured to the box, not its middle');
+	assert.equal(Fit.outsideArea({ lat: 25, lng: 121 }, null), null, 'no box: no answer, the caller keeps its own rule');
+	assert.equal(Fit.outsideArea({ lat: NaN, lng: 121 }, city), null);
+	// a far distance as the page says it
+	assert.equal(Fit.roundKm(5283), 5300);
+	assert.equal(Fit.roundKm(12345), 12000);
+	assert.equal(Fit.roundKm(437), 440);
+	assert.equal(Fit.roundKm(42.4), 42);
+	assert.equal(Fit.roundKm(0), 0);
+	// a day's box: its stops, nothing else; none without any
+	assert.deepEqual(
+		Fit.boxOf([
+			{ lat: 25.1, lng: 121.5 },
+			{ lat: 25.13, lng: 121.52 },
+			{ lat: null, lng: 121 },
+		]),
+		[121.5, 25.1, 121.52, 25.13],
+	);
+	assert.equal(Fit.boxOf([]), null);
+});
+
+// a coupon's card shows its best discount only when the coupon prints a percent (its English lines; 折 counts the other
+// way and isn't read), never a made-up one (ADR-20261128-tax-refund, amended)
+test('Tax: a coupon’s best discount, from what it prints', () => {
+	const c = {
+		h: ['外国旅客优惠', 'A tourist discount'],
+		items: [
+			['满 NT$3,000 打 95 折', '5% off from NT$3,000'],
+			['满 NT$10,000 打 93 折', '7% off from NT$10,000'],
+		],
+	};
+	assert.equal(Tax.couponBest(c), 7);
+	assert.equal(Tax.couponBest({ h: ['10% 折扣', '10% off everything'] }), 10, 'the offer line counts too');
+	assert.equal(Tax.couponBest({ items: [['满 ¥5,000 减 ¥500', '¥500 off from ¥5,000']] }), null, 'an amount off: no percent');
+	assert.equal(Tax.couponBest({ items: [['打 95 折', '']] }), null, 'Chinese 折 alone is not read');
+	assert.equal(Tax.couponBest(null), null);
 });

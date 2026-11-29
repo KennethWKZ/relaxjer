@@ -26,6 +26,39 @@ for (const lang of ['en', 'zh']) {
 	});
 }
 
+// audit batch 11: a tile's word stays whole in a phone's narrow tile: "EasyCard" broke as "EasyCar d", "Visa-free" as
+// "Visa-fr ee", and "Day-to-day" at its hyphens. Every view with tiles, as the reader reaches it by its address
+for (const lang of ['en', 'zh']) {
+	test(`no tile splits a word (${lang})`, async ({ page }) => {
+		await openTrip(page);
+		if (lang === 'zh') await switchLang(page, 'zh');
+		const views = await page.evaluate(() =>
+			[...document.querySelectorAll('#app > section')].filter((s) => s.querySelector('.tile-l')).map((s) => s.id),
+		);
+		expect(views.length, 'views with tiles').toBeGreaterThan(0);
+		for (const id of views) {
+			await page.evaluate((h) => (location.hash = h), `#${id}`);
+			await expect(page.locator('html')).toHaveAttribute('data-showing', id);
+			const split = await page.evaluate((id) => {
+				const out = [];
+				for (const l of document.querySelectorAll(`#${id} .tile-l`)) {
+					const walker = document.createTreeWalker(l, NodeFilter.SHOW_TEXT);
+					for (let n; (n = walker.nextNode());)
+						for (const m of n.textContent.matchAll(/[\x21-\x7e]+/g)) {
+							const range = document.createRange();
+							range.setStart(n, m.index);
+							range.setEnd(n, m.index + m[0].length);
+							const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+							if (tops.size > 1) out.push(m[0]);
+						}
+				}
+				return out;
+			}, id);
+			expect(split, id).toEqual([]);
+		}
+	});
+}
+
 // a price, time or date range used to break after its dash ("NT$110–" over "150"), in lists, hours lines and tables,
 // and a phone number at a hyphen ("Tel 02-" over "2579-5880")
 for (const lang of ['en', 'zh']) {

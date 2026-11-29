@@ -78,6 +78,13 @@ release, which goes public once ci is green on that commit and the release gate 
 - **Cost:** eight e2e jobs instead of four. Free on a public repo, on arm64 runners as on x64; on a private one they'd
   use more of the monthly minutes, though each is shorter (check GitHub's current pricing for arm64 runners).
 
+## Amendment 2026-11-29
+
+Thirds, not halves. With step 4's tests the WebKit jobs' halves ran 13 minutes for the demo pass and were cut off at
+the 20-minute limit during the short-trip pass (main's took 17 to 18 minutes). Each project now runs in three parts
+(`--shard=1/3` … `3/3`), both passes: twelve e2e jobs, each about two thirds as long, the limit kept at 20 minutes for
+headroom. A longer limit was the other way; it would have kept the wall time at 20 minutes or more.
+
 ## Read when
 
 You're changing CI's jobs, bumping Playwright, or changing how a release is cut or published.

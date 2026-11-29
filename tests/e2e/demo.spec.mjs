@@ -33,6 +33,27 @@ test.describe('the live demo', { tag: '@demo' }, () => {
 		});
 	}
 
+	// a forecast written for the data's own days moves with them: kept under its dates, it was left behind, and every
+	// day said "No forecast yet" (step 4)
+	test('a forecast written for the demo’s own dates moves with the trip into the visitor’s year', async ({ page }) => {
+		await page.clock.setFixedTime(new Date('2028-06-01T09:00:00+08:00'));
+		await page.addInitScript(() => {
+			const day = new Proxy({}, { get: () => ({ tmin: 14, tmax: 21, rain: 30, mm: 1, code: 3 }) }); // any spot
+			let fc = { checked: '2027-03-12', days: { '2027-03-13': day, '2027-03-14': day } }; // the data's own first days
+			Object.defineProperty(window, 'FORECAST', {
+				configurable: true,
+				get: () => fc,
+				set: (v) => {
+					if (v && v.days && Object.keys(v.days).length) fc = v;
+				},
+			});
+		});
+		await page.goto('/trip-demo.html#weather');
+		await expect(page.locator('#app [data-sec]').first()).toBeAttached();
+		await expect(page.locator('#weather .fc-row:not(.is-none)'), 'its first two days, moved with them').toHaveCount(2);
+		expect(await page.evaluate(() => Object.keys(window.FORECAST.days).every((k) => k.startsWith('2028')))).toBe(true);
+	});
+
 	test.describe('on a first visit', () => {
 		test.use({ tripLang: null }); // nothing stored: the page picks its own language
 

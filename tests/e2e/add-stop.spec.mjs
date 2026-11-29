@@ -30,6 +30,31 @@ test.describe('your own stops', { tag: '@demo' }, () => {
 		await expect(menu.locator('[data-mine-share]'), 'without group sync, a link is how stops travel').toContainText('Share my added stops');
 	});
 
+	// step 3 re-audit M5: a place of the page's own (a drink stand here) keeps its hours when it's added: the stop says them
+	test('a drink added from the page’s own list shows its hours that day on the added stop', async ({ page }) => {
+		await openTrip(page);
+		await (await show(page, '[data-add-gap="d2|4"]')).click();
+		const sheet = page.locator('#placeSheet');
+		await sheet.locator('[data-addq]').fill('Tea Stand Wanhua');
+		const pick = sheet.locator('[data-add-res] li.idea', { hasText: 'Demo Tea Stand Wanhua' }).locator('[data-add]');
+		await expect(pick).toHaveCount(1);
+		await pick.click();
+		await sheet.locator('[data-add-save]').click();
+		const mine = page.locator('#d2 .stop.mine');
+		await expect(mine).toHaveCount(1);
+		await mine.locator('summary').click();
+		await expect(mine.locator('.stop-open')).toContainText('10:00–21:00');
+		// kept on the phone with its ref, for every phone to read the same
+		const rec = await page.evaluate(() => {
+			for (let i = 0; i < localStorage.length; i++) {
+				const k = localStorage.key(i);
+				if (/mine$/.test(k)) return JSON.parse(localStorage.getItem(k));
+			}
+			return null;
+		});
+		expect(rec && rec[0] && rec[0].ref).toMatch(/^d:/);
+	});
+
 	// the pre-departure pass measured Change and ✕ at 39 × 44 px, Change as a bare clock on phones, and the pink of
 	// "Add to plan" and "Added" at 2.7:1 in dark mode
 	test("an added stop's Change and Remove are full targets, Change says so, and the pink reads at night", async ({ page }) => {
@@ -42,8 +67,19 @@ test.describe('your own stops', { tag: '@demo' }, () => {
 		await sheet.locator('[data-add-save]').click();
 		const mine = page.locator('#d2 .stop.mine');
 		await expect(mine.locator('.mine-tag')).toHaveCSS('color', 'rgb(241, 154, 184)');
-		await expect(mine.locator('[data-mine-edit]')).toContainText('Change');
-		await expect(mine.locator('[data-mine-edit] span')).toBeVisible();
+		// one line, as a planned stop (audit batch 3): its actions wait behind a tap on it
+		await expect(mine.locator('[data-mine-edit]')).toBeHidden();
+		expect((await mine.boundingBox()).height, 'one line').toBeLessThan(80);
+		await mine.locator('summary').click();
+		await expect(mine.locator('[data-mine-edit]')).toContainText('Change time');
+		await expect(mine.locator('[data-mine-del]'), 'Remove says so, not an ✕ alone').toContainText('Remove');
+		await expect(mine.locator('[data-mine-edit] .ibtn-l')).toBeVisible();
+		// nothing opened under it crosses the string: the pills sit right of the knot
+		const pills = mine.locator('.stop-drink');
+		if (await pills.count()) {
+			const knot = await mine.locator('.stop-knot').boundingBox();
+			expect((await pills.boundingBox()).x, 'in the text column').toBeGreaterThan(knot.x + knot.width);
+		}
 		for (const b of ['[data-mine-edit]', '[data-mine-del]']) {
 			const box = await mine.locator(b).boundingBox();
 			expect(box.width, b).toBeGreaterThanOrEqual(44);

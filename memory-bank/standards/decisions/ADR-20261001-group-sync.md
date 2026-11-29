@@ -110,3 +110,10 @@ stop is a record, `skip:<key>` (who skipped it, when, and the move earlier it to
 day's `shift:` record may hold a move earlier after a skip as a negative minute count beside the push-backs. A phone on
 an older build ignores the first and keeps only the push-backs of the second until it updates. The database rules are
 unchanged: they can't tell one sealed record from another.
+
+## Amendment 2026-11-29
+
+An added stop's record may carry `ref`, the page's own place it came from (`p:` a trip place, `f:` a meal, `w:` a
+wishlist branch, `d:` a drink or rest spot, `s:` a shop; never a Google result's), so every phone reads its hours and
+address from the trip's data (step 3 re-audit M5: a drink stand added from the page lost them). `Sync.cleanRecord`
+keeps only that shape and drops anything else.

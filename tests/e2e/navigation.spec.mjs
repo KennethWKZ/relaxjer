@@ -75,7 +75,11 @@ test('the Back pill returns to the view and the place the reader was before a ju
 	await page.locator('#searchBtn').click();
 	await page.locator('#q').fill(name);
 	const own = new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
-	await page.locator('#results-inner .result[data-hit]').filter({ hasText: own }).first().click();
+	await page
+		.locator('#results-inner .result[data-hit]')
+		.filter({ has: page.locator('.result-name', { hasText: own }) })
+		.first()
+		.click();
 	await settle(page);
 	const pill = page.locator('#backPill');
 	await expect(pill).toHaveAttribute('data-show', '1');
@@ -248,7 +252,8 @@ test('site search finds a stop and jumps to it @demo', async ({ page }) => {
 	await page.locator('#q').fill('Yehliu');
 	const hit = page.locator('#results-inner .result[data-hit]').first();
 	await expect(hit).toBeVisible();
-	const text = (await hit.textContent()).trim();
+	const text = (await hit.locator('.result-name').textContent()).trim();
+	await expect(hit.locator('.result-where'), 'where it is: its day').toContainText('Day 4');
 	await hit.click();
 	const landed = await page.locator('#d4 .flash').elementHandle(); // the flash fades after 1.3 s: hold on to it now
 	await settle(page);

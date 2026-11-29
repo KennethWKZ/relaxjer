@@ -68,6 +68,8 @@ function showCard(p, card = $('#mapcard')) {
 		card.innerHTML = foodCard(p.food);
 	} else if (p.wish) {
 		card.innerHTML = wishCard(p.wish);
+	} else if (p.gwish) {
+		card.innerHTML = gwishCard(p.gwish);
 	} else {
 		const a = addrFor(p.pid);
 		const pl = PLACES[p.pid];
@@ -157,6 +159,13 @@ function buildPins() {
 			});
 		});
 	});
+	// the group's own wishlist places with a location (ADR-20261128-group-wishlist): pins like the trip's
+	gwishAll()
+		.filter((w) => w.lat != null && w.lng != null)
+		.forEach((w) => {
+			if (pins.some((p) => (p.type === 'place' || p.type === 'hotel' || p.type === 'wish') && km(p, { lat: +w.lat, lng: +w.lng }) < 0.04)) return;
+			pins.push({ pid: `gwish-${w.id}`, type: 'wish', lat: +w.lat, lng: +w.lng, days: [], name: w.name, q: w.q || w.name, gwish: w });
+		});
 	const dayOf = {};
 	pins
 		.filter((p) => p.type === 'place' || p.type === 'hotel')

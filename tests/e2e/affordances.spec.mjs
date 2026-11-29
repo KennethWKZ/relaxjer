@@ -275,7 +275,10 @@ test('every go-to list is one column of 52 px rows ending in ›, split by inset
 	await goToView(page, sec);
 	await openSections(page);
 	expect(await auditList(page, '#toc'), '#toc: rows').toEqual([]);
-	await expect(page.locator(`#toc ${LIST.lit}`), 'the section on screen is lit').toHaveAttribute('href', `#${sec}`);
+	// lit where the menu shows it: a row, or one of the bookings tiles (ADR-20261124-bottom-app-bar, amended 2026-11-28)
+	const litSec = page.locator(`#toc ${LIST.lit}, #toc ${LIST.litTile}`);
+	await expect(litSec, 'the section on screen is lit, once').toHaveCount(1);
+	await expect(litSec, 'the section on screen is lit').toHaveAttribute('href', `#${sec}`);
 	// a choice (the maps app at every width) with its value; the audit above checked each row's end mark
 	await expect(page.locator(`#toc ${LIST.pick}[data-maps-cycle] ${LIST.value}`), 'a choice shows its value').toHaveText(/Maps|地图/);
 	// the cards are one column: every card spans the same width
