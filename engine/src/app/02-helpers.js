@@ -325,10 +325,14 @@ function placeActs(pid, opts = {}) {
 	const a = (href, ic, label) => `<a class="ibtn" href="${esc(href)}" target="_blank" rel="noopener">${ibtn(ic, label)}</a>`;
 	const b = (attrs, ic, label) => `<button type="button" class="ibtn" ${attrs}>${ibtn(ic, label)}</button>`;
 	const lg = nativeLang();
+	// opts.to: a planned stop's next stop, so its Directions go from here to there and the driver sees where next
+	const to = opts.to && opts.to !== pid && PLACES[opts.to] ? opts.to : null;
 	const out = [
 		a(gmSearch(p.maps), 'pin', Z('地图', 'Map')),
-		a(gmDir(p.maps, opts.mode || 'transit'), 'route', Z('路线', 'Directions')),
-		opts.noDriver ? '' : b(`data-driver="${pid}"`, 'show', Z('给司机看', 'Show driver')),
+		to
+			? a(gmDir(PLACES[to].maps, opts.mode || 'transit', p.maps), 'route', Z('去下一站', 'Next stop'))
+			: a(gmDir(p.maps, opts.mode || 'transit'), 'route', Z('路线', 'Directions')),
+		opts.noDriver ? '' : b(`data-driver="${to || pid}"`, 'show', Z('给司机看', 'Show driver')),
 		p.tel ? `<a class="ibtn" href="tel:${esc(String(p.tel).replace(/[^\d+]/g, ''))}">${ibtn('phone', Z('打电话', 'Call'))}</a>` : '',
 		lg && p.trad && opts.copyName
 			? b(

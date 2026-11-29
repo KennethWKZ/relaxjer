@@ -1,8 +1,8 @@
 // Timeline rules: fixed times never move; flight-tied times follow the flight; a push-back only suggests and stops at
 // the next fixed item.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { fillAll, optRoute, setStored, show } from '../support/page.mjs';
-/* global DAYS, GEO, SITES, AIRPORT */
+import { fillAll, openStop, optRoute, setStored, show } from '../support/page.mjs';
+/* global DAYS, GEO, PLACES, SITES, AIRPORT */
 
 // tagged @demo: stop ids, times and dates are the demo trip's
 test.describe('timeline rules', { tag: '@demo' }, () => {
@@ -225,4 +225,28 @@ test("a decide option's own route shows on its card with its legs' times", async
 	}
 	// the line sits inside the option's own card, under its name
 	await expect(line.locator('xpath=ancestor::div[contains(concat(" ", @class, " "), " opt ")]')).toHaveCount(1);
+});
+
+// the timeline goes point to point: at a stop, Directions go from it to the next stop at another place, and Show driver
+// shows that next stop: A to B
+test("a stop's directions go from it to the next stop, and its driver card shows the next stop", async ({ page }) => {
+	await openTrip(page);
+	const pair = await page.evaluate(() => {
+		for (const d of DAYS)
+			for (let i = 0; i < d.schedule.length - 1; i++) {
+				const a = d.schedule[i];
+				const b = d.schedule[i + 1];
+				if (a.place && b.place && a.place !== b.place && PLACES[a.place] && PLACES[b.place]) return { sid: `${d.id}-s${i}`, next: b.place };
+			}
+		return null;
+	});
+	test.skip(!pair, 'no two stops in a row at different places');
+	const stop = await openStop(page, pair.sid);
+	const acts = stop.locator('.stop-acts');
+	const dir = acts.locator('a.ibtn', { hasText: /Next stop|去下一站/ });
+	await expect(dir).toHaveCount(1);
+	const href = await dir.getAttribute('href');
+	expect(href, 'from this stop').toMatch(/[?&](origin|saddr)=/);
+	expect(href, 'to the next one').toMatch(/[?&](destination|daddr)=/);
+	await expect(acts.locator('[data-driver]')).toHaveAttribute('data-driver', pair.next);
 });
