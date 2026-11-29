@@ -260,7 +260,11 @@ async function audit(sec, localFile, candidateFile) {
 				else if (m.type() === 'error') seen.errors.push(t.slice(0, 200));
 			});
 			page.on('pageerror', (e) => seen.errors.push(`page error: ${e.message.slice(0, 200)}`));
-			page.on('requestfailed', (q) => seen.failed.push(`${new URL(q.url()).host} ${q.failure()?.errorText || ''}`.trim()));
+			// a blob: or data: address has no host: name its scheme, and the kind of load, so the line still says what failed
+			page.on('requestfailed', (q) => {
+				const u = new URL(q.url());
+				seen.failed.push(`${u.host || u.protocol} ${q.resourceType()} ${q.failure()?.errorText || ''}`.trim());
+			});
 			// the live address, its real headers and cookies, with the candidate's bytes in place of the live copy
 			if (swap)
 				await page.route(sec.url, async (route) => {
@@ -276,13 +280,16 @@ async function audit(sec, localFile, candidateFile) {
 				});
 			await page.goto(sec.url, { waitUntil: 'load', timeout: 90_000 });
 			const sections = await page.locator('#app [data-sec]').count();
-			// the map starts once it's near the screen. Group sync's first pull redraws the page a moment after it opens
-			// (later on WebKit), which replaces the map and puts the scroll back, so find it and scroll to it on every try
+			// the map starts once it's near the screen, and it lives in its own view (ADR-20261122-day-views): open that view
+			// by its address, as the bar's tab does, then scroll to the map. Group sync's first pull redraws the page a moment
+			// after it opens (later on WebKit), which replaces the map and puts the scroll back, so do both on every try
 			const map = await page
 				.waitForFunction(
 					() => {
 						if (document.querySelector('.gm-style')) return 'google';
 						if (document.querySelector('.maplibregl-canvas')) return 'maplibre';
+						const view = document.querySelector('.map-wrap')?.closest('#app > [data-sec]')?.id;
+						if (view && document.documentElement.dataset.showing !== view) location.hash = `#${view}`;
 						document.querySelector('.map-wrap')?.scrollIntoView({ block: 'center', behavior: 'instant' });
 						return null;
 					},
