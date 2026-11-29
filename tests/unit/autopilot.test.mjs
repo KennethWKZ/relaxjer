@@ -12,7 +12,8 @@ import { readStatus, statusNotice, textByClass } from '../../scripts/autopilot/s
 import { activeWarnings, warningsKey } from '../../scripts/autopilot/warnings.mjs';
 import { mergeNotices, noticesKey, validNotices } from '../../scripts/autopilot/notices.mjs';
 import { forecastReasons, publishReasons } from '../../scripts/autopilot/change.mjs';
-import { agentArgs, allowedTools, buildPrompt, checkList, mcpConfig, restore, tripHashes } from '../../scripts/autopilot/agent.mjs';
+import { agentArgs, allowedTools, buildPrompt, checkList, mcpConfig, restore, SHOT_CMD, tripHashes } from '../../scripts/autopilot/agent.mjs';
+import { decodeShot, isSavedShot, saveShot } from '../../scripts/autopilot/shot.mjs';
 import { checkTripConfig } from '../../scripts/autopilot/config.mjs';
 import { pushText } from '../../scripts/autopilot/notify.mjs';
 import { googleSpend, parseArgs, run } from '../../scripts/autopilot/run.mjs';
@@ -209,6 +210,12 @@ test('autopilot agent: reading tools only, notices.json the one file it may writ
 		'no clicking, typing or eval in the planner’s Chrome',
 	);
 	assert.ok(!tools.includes('Bash') && !tools.includes('Edit') && !tools.includes('Write'));
+	assert.deepEqual(
+		tools.filter((t) => t.startsWith('Bash')),
+		[SHOT_CMD],
+		'one shell command: a saved screenshot decoded into a picture',
+	);
+	assert.equal(SHOT_CMD, 'Bash(node scripts/autopilot/shot.mjs:*)');
 	const args = agentArgs({ slug: 'demo', prompt: 'P' });
 	assert.deepEqual(args.slice(0, 4), ['claude', '--browser', '-p', 'P']);
 	assert.ok(args.includes('dontAsk'), 'nothing waits for a person');
@@ -277,6 +284,40 @@ test('autopilot agent: reading tools only, notices.json the one file it may writ
 	assert.equal(fs.existsSync(path.join(dir, 'new.js')), false);
 	fs.rmSync(dir, { recursive: true });
 	fs.rmSync(backup, { recursive: true });
+});
+
+test('autopilot shot: a screenshot saved as text becomes a picture in .cache/shots, and nothing else is read', () => {
+	// a 3×5 PNG's first bytes (signature, then the IHDR chunk with its width and height) are all the decoder reads
+	const png = Buffer.alloc(33);
+	Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(png, 0);
+	png.writeUInt32BE(13, 8);
+	png.write('IHDR', 12, 'latin1');
+	png.writeUInt32BE(3, 16);
+	png.writeUInt32BE(5, 20);
+	const b64 = (b) => Buffer.concat([b, Buffer.alloc(90)]).toString('base64'); // a real picture runs on past its header
+	const shot = decodeShot(`[{"type":"image","mimeType":"image/png","data":"${b64(png)}"}]`);
+	assert.equal(shot.ext, 'png');
+	assert.deepEqual([shot.width, shot.height], [3, 5]);
+	// a JPEG: its size from the first start-of-frame segment (after an APP0 segment)
+	const jpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0, 0, 0xff, 0xc0, 0x00, 0x11, 0x08, 0x02, 0x58, 0x03, 0x20]);
+	assert.deepEqual((({ ext, width, height }) => ({ ext, width, height }))(decodeShot(b64(jpg))), { ext: 'jpg', width: 800, height: 600 });
+	assert.equal(decodeShot('no picture here'), null);
+
+	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rj-shot-'));
+	const results = path.join(tmp, 'tool-results');
+	fs.mkdirSync(results);
+	const saved = path.join(results, 'mcp-ccs-browser-browser_take_screenshot-1795973991831-jcrybl.txt');
+	fs.writeFileSync(saved, `[{"type":"image","data":"${b64(png)}"}]`);
+	const out = path.join(tmp, 'shots');
+	assert.ok(isSavedShot(saved));
+	assert.match(saveShot(saved, { dir: out }), /mcp-ccs-browser-browser_take_screenshot-1795973991831-jcrybl\.png \(3×5\)$/);
+	assert.ok(fs.existsSync(path.join(out, 'mcp-ccs-browser-browser_take_screenshot-1795973991831-jcrybl.png')));
+	// only Claude Code's saved screenshots: not a trip file, not a key, not one outside a tool-results folder
+	for (const f of ['trips/demo/data.js', path.join(tmp, 'mcp-ccs-browser-browser_take_screenshot-1.txt'), path.join(results, 'notes.txt')])
+		assert.throws(() => saveShot(f, { dir: out }), /not a screenshot/, f);
+	fs.writeFileSync(path.join(results, 'mcp-ccs-browser-browser_take_screenshot-2.txt'), 'text only');
+	assert.throws(() => saveShot(path.join(results, 'mcp-ccs-browser-browser_take_screenshot-2.txt'), { dir: out }), /no PNG or JPEG/);
+	fs.rmSync(tmp, { recursive: true, force: true });
 });
 
 test('autopilot run: arguments, the Google spend read from a refresh, the trip’s settings checked, a push with no trip detail', () => {

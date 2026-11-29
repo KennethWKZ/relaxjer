@@ -135,3 +135,14 @@ On a trip with group sync the autopilot no longer publishes: it sends the foreca
 records, and the publish, its proof, the rollback, the thresholds as a reason to publish and the dialog-free publish key
 apply only to a trip without sync ([ADR-20261129-live-trip-data](ADR-20261129-live-trip-data.md)). Everything else here
 stands: the schedule, the agent and its limits, the snapshot and restore, the alerts and the guard.
+
+## Amendment 2026-11-30
+
+The agent gets one shell command: `node scripts/autopilot/shot.mjs <file>` (the permission
+`Bash(node scripts/autopilot/shot.mjs:*)`). A screenshot too big to come back inline (a New Year calendar that is a
+PDF or an image, Retina size) is saved by Claude Code as base64 text, and the agent had no way to turn it into a
+picture: the first full trial skipped a restaurant chain's calendar for that. The script reads only a file Claude Code
+saved that way (its name and its `tool-results` folder), writes only into `.cache/shots/` (ignored by git, outside every
+trip folder), sends nothing anywhere, and prints the picture's path for the agent to Read. Every other command is still
+denied. The prompt also sends Tabelog and other pages behind a Cloudflare check through the planner's Chrome, which
+passes the check where a plain fetch is refused; Tabelog stays an aggregator (`owner: false`).
