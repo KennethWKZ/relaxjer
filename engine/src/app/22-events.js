@@ -6,6 +6,13 @@ document.addEventListener('click', (e) => {
 		openSheet(wcSheet(t.dataset.wc));
 		return;
 	}
+	if (t.matches('[data-ntc-sheet]')) {
+		// a notice's strip on the Now card or in the Days list: the whole of it over the page (06-notices.js)
+		const [id, i] = t.dataset.ntcSheet.split(':');
+		const html = ntcSheetHTML(id, +i);
+		if (html) openSheet(html);
+		return;
+	}
 	if (t.matches('[data-refill]')) {
 		// water refill near a stop: place | its day | the stop's start in minutes (05-render-small-parts.js)
 		const [pk, date, at] = t.dataset.refill.split('|');

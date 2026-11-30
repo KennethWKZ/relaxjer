@@ -1666,7 +1666,8 @@ function secDay(d, today) {
 			canSkip(d, it) ? skipAct(d, i) : '', // not on a flight or the lodging (ADR-20261128-skip-planned-stops)
 		].join('');
 		const inner = [
-			nts.map((n) => ntcCard(n)).join(''),
+			// the first card carries the id the Now card's and the Days list's line open it by (stopNtc, 06-notices.js)
+			nts.map((n, k) => ntcCard(n, k ? {} : { id: ntcCardId(d, i) })).join(''),
 			mealNtcHTML(d, it),
 			range && !it.fixed ? range : '',
 			it.note && !it.todo ? `<p class="stop-note">${fmt(it.note)}</p>` : '',

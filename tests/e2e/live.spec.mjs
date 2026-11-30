@@ -68,6 +68,27 @@ test.describe('live trip data through group sync', () => {
 		await expect(mark).toHaveCount(0);
 	});
 
+	test('a notice the refresh sends on the stop now or next rings once on the Now card; drawn again, it doesn’t', async ({
+		page,
+		request,
+	}, testInfo) => {
+		// the clock a few minutes before the stop, so it's Now or Next on the card
+		const at = await page.locator(`#${day.sid}`).getAttribute('data-s');
+		test.skip(at == null, 'the stop has no time of its own');
+		const m = Math.max(0, +at - 5);
+		await setStored(page, { now: `${day.date} ${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` });
+		await expect(page.locator(`#now a[href="#${day.sid}"]`)).not.toHaveCount(0);
+		await expect(page.locator(NOTICE.nowLine)).toHaveCount(0);
+		const n = notice(day);
+		await sendLive(request, testInfo, [[`ntc:${n.id}`, n]]);
+		const strip = page.locator(NOTICE.nowLine);
+		await expect(strip).toBeVisible();
+		await expect(strip, 'new since the card was drawn: it rings').toHaveClass(/is-new/);
+		await page.reload();
+		await expect(strip).toBeVisible();
+		await expect(strip, 'the page drawn again: it stays, and doesn’t ring').not.toHaveClass(/is-new/);
+	});
+
 	test('a closure on the owner’s word shuts today’s stop and says so; cleared, the stop opens again', async ({ page, request }, testInfo) => {
 		const n = notice(day, {
 			id: `agent:${day.place}:${day.date}:closed`,

@@ -263,6 +263,12 @@ newly on today's forecast. Offline, the page shows what it last had, its weather
   notice: whose word it is, the day it was read, and **Source**, the page it came from. A notice about a place to eat
   is a line under its meal's choices (and in the opened meal stop), and its card lists every notice on it with its
   date.
+- **On Today's Now/Next card and in the Days list:** a notice about the stop now or next is also a tinted line under
+  its row on the Now/Next card, led by what kind it is (**Closed**, **Hours changed** or **Notice**), so a stopped ropeway
+  or an early close is seen before anyone sets off. The Days list shows the same line under the stop, so a notice on any
+  day reads without opening that day. Tap either to read the whole notice in a sheet over the page, and **Open this stop**
+  there to go to the stop. A notice that arrives live while the page is open gives one short highlight on the Now/Next
+  card, never a repeating flash.
 - **Unconfirmed:** a report the place itself hasn't made (posts online, a review) is a grey mark in a dashed ring, and its card says
   "Not confirmed by the place" and has a dashed edge. Only the place, its official account or the tourist board can close it or change
   its hours on the page.
