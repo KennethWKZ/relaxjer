@@ -152,16 +152,17 @@ test('an unconfirmed notice reads softer than the owner’s word, by its shape a
 	expect(await card.evaluate((e) => getComputedStyle(e).borderTopStyle), 'a dashed edge: tentative').toBe('dashed');
 });
 
-/** a timed stop at a place that isn't its day's first timed one (so a few minutes before it there's a Now or a Next),
- *  with its day, date and start in minutes; its place's notices live in the first stop there that day */
+/** a timed stop at a place that starts after every timed stop before it that day (so a few minutes before it, it is the
+ *  card's Now or Next: two rows at one minute, say a landing and the queue after it, make the first one Next), with its
+ *  day, date and start in minutes; its place's notices live in the first stop there that day */
 const timedPlaceStop = (page) =>
 	page.evaluate(() => {
 		for (const d of DAYS) {
 			const timed = d.schedule
 				.map((it, i) => ({ it, i, li: document.getElementById(`${d.id}-s${i}`) }))
 				.filter((x) => x.li && x.li.dataset.s != null);
-			for (const x of timed.slice(1))
-				if (x.it.place && PLACES[x.it.place] && !x.it._skip) {
+			for (const [k, x] of timed.entries())
+				if (k && timed.slice(0, k).every((y) => +y.li.dataset.s < +x.li.dataset.s) && x.it.place && PLACES[x.it.place] && !x.it._skip) {
 					const first = d.schedule.findIndex((s) => s.place === x.it.place && !s._skip);
 					return { day: d.id, date: d.date, place: x.it.place, sid: `${d.id}-s${x.i}`, holder: `${d.id}-s${first}`, s: +x.li.dataset.s };
 				}
