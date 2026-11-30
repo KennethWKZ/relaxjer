@@ -6,7 +6,7 @@
 // themselves. The first tests feed any trip that data the way the build ships it (window.NOTICES, WARNINGS, WX_LINKS,
 // FORECAST); the Sapporo demo's own synthetic files are @demo.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { BAR, feedPage, isoIn, NOTICE, openDayFold, openStop, setStored, show, switchLang } from '../support/page.mjs';
+import { BAR, feedPage, isoIn, NOTICE, openDayFold, openStop, setStored, show, switchLang, VIEWS } from '../support/page.mjs';
 
 /* global DAYS, PLACES, TRIP */
 
@@ -278,9 +278,14 @@ test('the Days list shows a notice’s strip under its stop, once a place, so it
 	await sheetOpensStop(page, strip, s, text);
 });
 
-test('the 今天 tab carries a dot while today has a notice this phone hasn’t read; opening the stop or its sheet reads it', async ({ page }) => {
+test('Today carries a dot while today has a notice this phone hasn’t read, on the bar’s 今天 or the rail’s Today; opening the stop or its sheet reads it', async ({
+	page,
+}) => {
 	await openTrip(page);
-	test.skip(!(await page.locator(BAR.today).isVisible()), 'no bottom bar at this width');
+	// a phone's bottom bar, else a desktop's rail
+	const onBar = await page.locator(BAR.today).isVisible();
+	const today = page.locator(onBar ? BAR.today : VIEWS.railToday);
+	test.skip(!(await today.isVisible()), 'neither a bottom bar nor a rail at this width');
 	const s = await timedPlaceStop(page);
 	test.skip(!s, 'no timed stop at a place after a day’s first');
 	const text = ['测试：今天缆车停驶', 'Test notice: the ropeway is not running today'];
@@ -292,12 +297,12 @@ test('the 今天 tab carries a dot while today has a notice this phone hasn’t 
 		],
 	});
 	await setStored(page, { now: `${s.date} ${hm(Math.max(0, s.s - 5))}` });
-	const dot = page.locator(BAR.todayDot);
+	const dot = page.locator(onBar ? BAR.todayDot : VIEWS.railTodayDot);
 	await expect(dot, 'unread today: the dot').toBeVisible();
 	await expect(dot, 'its words, not only its colour').toHaveText('New notice');
 	const box = await dot.boundingBox();
-	const tab = await page.locator(BAR.today).boundingBox();
-	expect(box.x >= tab.x && box.x + box.width <= tab.x + tab.width && box.y >= tab.y - 1, 'on the tab, not off it').toBe(true);
+	const tab = await today.boundingBox();
+	expect(box.x >= tab.x && box.x + box.width <= tab.x + tab.width && box.y >= tab.y - 1, 'on Today, not off it').toBe(true);
 
 	// the stop opened: read, the dot goes, and stays gone after a reload (this phone's own)
 	await show(page, `#${s.holder}`);
@@ -314,8 +319,8 @@ test('the 今天 tab carries a dot while today has a notice this phone hasn’t 
 	if (await page.locator(`#${s.holder} details.stop-x`).evaluate((d) => d.open)) await tapRow(page, s.holder);
 	await setStored(page, { ntcRead: [] });
 	await expect(dot).toBeVisible();
-	// the reload kept the reader on the day they were in: the dot's tab is the way back to the Now card
-	await page.locator(BAR.today).click();
+	// the reload kept the reader on the day they were in: the dot's Today is the way back to the Now card
+	await today.click();
 	await expect(page.locator(NOTICE.nowLine)).toBeVisible();
 	await page.locator(NOTICE.nowLine).click();
 	await expect(page.locator(NOTICE.sheet)).toBeVisible();

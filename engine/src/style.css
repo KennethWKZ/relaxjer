@@ -7857,6 +7857,14 @@ dialog.gl-sheet,
 	width: 19px;
 	height: 19px;
 }
+/* the rail's Today tile carries the bar's unread-notice dot (.tb-dot) at its top right corner */
+.rl-sq {
+	position: relative;
+}
+.rl-sq > .tb-dot {
+	top: -4px;
+	right: -4px;
+}
 .rl-t {
 	display: grid;
 	gap: 1px;
