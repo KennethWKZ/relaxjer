@@ -318,6 +318,10 @@ const ibtnTitles = (html) =>
 /** how many columns n labelled icon buttons take so none is alone on its last row (audit batch 8): up to four in one row,
  *  five and six as rows of three, seven and eight as rows of four */
 const actCols = (n) => (n <= 4 ? n : n === 5 || n === 6 || n === 9 ? 3 : 4);
+// a desktop has room for six in one row; seven or more split into even rows, none alone on its last (style.css, 600 px up)
+const deskCols = (n) => (n <= 6 ? n : Math.ceil(n / Math.ceil(n / 6)));
+/** a row of icon buttons' columns: the phone's (--cols) and the desktop's (--dcols) */
+const actStyle = (n) => `--cols:${actCols(n)};--dcols:${deskCols(n)}`;
 const nBtns = (h) => (h.match(/class="ibtn[ "]/g) || []).length;
 function placeActs(pid, opts = {}) {
 	const p = PLACES[pid];
@@ -345,7 +349,7 @@ function placeActs(pid, opts = {}) {
 	const s = siteFor(pid);
 	if (s && !opts.noSite) out.push(a(s, 'ext', Z('官网', 'Website')));
 	const n = out.filter(Boolean).length;
-	return `<div class="ibtns" style="--cols:${actCols(n)}">${ibtnTitles(out.join(''))}</div>`;
+	return `<div class="ibtns" style="${actStyle(n)}">${ibtnTitles(out.join(''))}</div>`;
 }
 /* the native layer: the destination's own words (Japanese in Japan) beside the page's two languages, one tap to copy
    them, so the group can match a sign, a menu or a map search to what the page says. On only when the pack names the

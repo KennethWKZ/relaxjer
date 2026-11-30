@@ -9083,6 +9083,16 @@ a.lf-go:active {
 /* on a phone the icons share the row's width evenly, so the row's edges are the text column's (the notice card's,
    the note's), in the columns the engine works out so none is alone on its last row (actCols, 02-helpers.js: up to four
    in one row, five and six as rows of three, seven and eight as rows of four; audit batch 8) */
+/* wider, the buttons keep their own width from the left, six to a row; seven or more in even rows so none is alone on
+   its last (deskCols, 02-helpers.js: seven and eight as rows of four, nine as five and four) */
+@media (min-width: 600px) {
+	.ibtns,
+	.stop-acts {
+		display: grid;
+		grid-template-columns: repeat(var(--dcols, 6), max-content);
+		justify-content: start;
+	}
+}
 @media (max-width: 599px) {
 	.ibtns,
 	.stop-acts {

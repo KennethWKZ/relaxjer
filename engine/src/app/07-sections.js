@@ -813,7 +813,7 @@ function mineStopHTML(d, x, prevLL) {
 			? `<p class="stop-note">${icon(wk > 20 ? 'car' : 'walk')} ${esc(wk > 20 ? Z(`从上一站 ${distLabel(k)}：计程车约${Math.round(taxiMin(k))}分钟，或搭${METRO[0]}`, `${distLabel(k)} from the stop before: taxi ~${Math.round(taxiMin(k))} min, or the ${METRO[1]}`) : Z(`从上一站 ${distLabel(k)} · 走路约${wk}分钟`, `${distLabel(k)} from the stop before · ~${wk} min walk`))}</p>`
 			: '',
 		late ? '' : leave,
-		`<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}"><div class="ibtns">${ibtnTitles(acts)}</div></div>`,
+		`<div class="stop-acts" style="${actStyle(nBtns(acts))}"><div class="ibtns">${ibtnTitles(acts)}</div></div>`,
 		nearDrinks(d, { place: x.id, t: x.t }),
 	].join('');
 	const sid = esc(x.id);
@@ -1674,7 +1674,7 @@ function secDay(d, today) {
 			it.detail ? `<p class="stop-note stop-detail">${fmt(it.detail)}</p>` : '',
 			splitBack(d, it),
 			acts
-				? `<div class="stop-acts" style="--cols:${actCols(nBtns(acts))}">${ibtnTitles(acts.replace(/<div class="ibtns" style="--cols:\d+">/, '<div class="ibtns">'))}</div>`
+				? `<div class="stop-acts" style="${actStyle(nBtns(acts))}">${ibtnTitles(acts.replace(/<div class="ibtns" style="[^"]*">/, '<div class="ibtns">'))}</div>`
 				: '',
 			nearOpts(d, it, sid),
 			driveStopsFold(d, sid, drives.get(i)),
