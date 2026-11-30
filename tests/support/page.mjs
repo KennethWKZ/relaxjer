@@ -211,6 +211,8 @@ export const BAR = {
 	bar: '#tabbar',
 	item: '#tabbar .tb',
 	today: '#tabbar [data-tb="top"]',
+	// the 今天 tab's dot: today has a notice this phone hasn't read (barNtc, 06-notices.js)
+	todayDot: '#tabbar [data-tb="top"] .tb-dot',
 	days: '#daysBtn',
 	map: '#tabbar [data-tb="map"]',
 	more: '#moreBtn',

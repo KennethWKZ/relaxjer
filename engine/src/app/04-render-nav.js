@@ -31,7 +31,8 @@ function renderBar() {
 	bar.setAttribute('aria-label', Z('行程', 'Trip'));
 	// Today's mark is a calendar page with today's date on it, as a phone's own calendar shows it (barToday)
 	const html =
-		`<a class="tb" href="#top" data-tb="top">${tbIcon('today', '<span class="tb-num" aria-hidden="true"></span>')}<span class="tb-l">${Z('今天', 'Today')}</span></a>` +
+		// a dot on the calendar while today has a notice this phone hasn't read (barNtc, 06-notices.js), with its words
+		`<a class="tb" href="#top" data-tb="top">${tbIcon('today', `<span class="tb-num" aria-hidden="true"></span><span class="tb-dot" hidden><span class="sr-only">${Z('有新通知', 'New notice')}</span></span>`)}<span class="tb-l">${Z('今天', 'Today')}</span></a>` +
 		`<button type="button" class="tb" id="daysBtn" data-tb="days" aria-haspopup="dialog" aria-controls="days">${tbIcon('days')}<span class="tb-l">${Z('日程', 'Days')}</span></button>` +
 		(navDrawn('map') ? `<a class="tb" href="#map" data-tb="map">${tbIcon('map')}<span class="tb-l">${Z('地图', 'Map')}</span></a>` : '') +
 		`<button type="button" class="tb" id="moreBtn" data-tb="more" aria-haspopup="dialog" aria-controls="toc">${tbIcon('more')}<span class="tb-l">${Z('更多', 'More')}</span></button>`;
@@ -42,6 +43,7 @@ function renderBar() {
 		bar.__html = html;
 	}
 	barToday();
+	barNtc();
 	barMark();
 }
 // the destination's date on Today's calendar, turned over each minute's refresh too (25-theme.js)

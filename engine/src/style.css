@@ -7282,6 +7282,21 @@ details.fold.sfold.sync-part:first-of-type {
 	letter-spacing: -0.02em;
 	text-align: center;
 }
+/* a notice about a stop today this phone hasn't read (barNtc): a dot at the calendar's top right, in the bad ink with a
+   paper ring so it reads on the glyph and on the lit item's tint; its words are for a screen reader. Still, never a pulse */
+.tb-dot {
+	position: absolute;
+	top: 1px;
+	right: 13px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--bad);
+	box-shadow: 0 0 0 2px var(--paper);
+}
+.tb-dot[hidden] {
+	display: none;
+}
 .tb-l {
 	max-width: 100%;
 	overflow: hidden;

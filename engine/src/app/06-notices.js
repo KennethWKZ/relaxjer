@@ -169,6 +169,49 @@ function ntcSheetHTML(dayId, i) {
       <div class="links-row"><a class="go-btn" href="${s.href}" data-go>${icon('arrow')}${Z('打开这一站', 'Open this stop')}</a></div></div>`;
 }
 
+/* the 今天 tab's dot: a notice about a stop today that this phone hasn't read. Read is this phone's own (store
+   'ntcRead', never synced: one person reading it doesn't read it for the others); opening the stop, or the notice's
+   sheet, reads it. The newest 200 ids are kept */
+const ntcRead = new Set(store.get('ntcRead', []));
+/** today's notices about the places today's stops go to (a meal option's notice shows under its meal instead) */
+function ntcToday() {
+	const now = tpNow();
+	const d = DAYS.find((x) => x.date === now.date);
+	if (!d || !NOTICES.length) return [];
+	const places = new Set(d.schedule.filter((s) => s.place && !s._skip).map((s) => s.place));
+	return NOTICES.filter((n) => n.date === now.date && places.has(n.place));
+}
+function ntcMarkRead(list) {
+	let changed = false;
+	for (const n of list || [])
+		if (n && n.id && !ntcRead.has(n.id)) {
+			ntcRead.add(n.id);
+			changed = true;
+		}
+	if (!changed) return;
+	store.set('ntcRead', [...ntcRead].slice(-200));
+	barNtc();
+}
+/** the dot on the 今天 tab (04-render-nav.js draws it hidden): shown while today has a notice this phone hasn't read */
+function barNtc() {
+	const dot = $('#tabbar .tb-dot');
+	if (dot) dot.hidden = !ntcToday().some((n) => !ntcRead.has(n.id));
+}
+// a stop opened, however it opened (its row, a link that lands in it, Open this stop): its place's notices that day are read
+document.addEventListener(
+	'toggle',
+	(e) => {
+		const x = e.target;
+		if (!x.matches || !x.matches('details.stop-x') || !x.open) return;
+		const sid = x.dataset.stop || '';
+		const k = sid.lastIndexOf('-s');
+		const d = k > 0 ? dayById[sid.slice(0, k)] : null;
+		const it = d && d.schedule[+sid.slice(k + 2)];
+		if (it && it.place) ntcMarkRead(ntcAt(it.place, d.date));
+	},
+	true,
+);
+
 /** a closed day's reason, beside the shut line (07-skip.js): the owner's notice for that place and date, or '' */
 function ntcShutWhy(place, date) {
 	const n = ntcAt(place, date).find((x) => Notice.role(x) === 'closed');
