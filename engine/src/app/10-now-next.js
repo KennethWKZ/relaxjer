@@ -38,6 +38,19 @@ function renderNow() {
 		x
 			? `<div class="now-row"><span class="now-k">${k}</span><span class="now-v"><a href="#${day.id}-s${x.i}"><span class="t">${esc(tStart(L(x.it.t)))}</span>${fmt(x.it.what)}</a></span></div>`
 			: '';
+	// what the autopilot learned about the stop now or next, that day (06-notices.js): one line under its row, which opens
+	// the stop on the whole notice, so a stopped ropeway or an early close is seen before anyone sets off. Once a card: when
+	// now and next are at the same place, under the first
+	const said = new Set();
+	const known = nowNtcKnown; // the notices the page had when it last drew this card (null: this is the first draw)
+	nowNtcKnown = new Set(NOTICES.map((n) => n.id));
+	const ntRow = (x) => {
+		const s = x && stopNtc(day, x.i);
+		if (!s || said.has(s.href)) return '';
+		said.add(s.href);
+		// one that came in live since the last draw rings once; on the page's first draw nothing is new
+		return ntcTap(day, x.i, s, 'now-ntc', { fresh: !!known && s.all.some((n) => !known.has(n.id)) });
+	};
 	const nxPlace = next && next.it.place;
 	// between the fork and the rejoin of a day that splits: where the others are, so the card says more than "Next"
 	let apart = '';
@@ -53,7 +66,7 @@ function renderNow() {
 	el.setAttribute('style', colorVars(day.c));
 	el.innerHTML = `<div class="now-count"><span class="now-day" style="background:var(--c);color:var(--ci)">Day ${day.n}</span><span class="now-unit">${esc(dateLabel(day.date, day.dow))}</span></div>
       <p class="wish" lang="zh-Hans" style="font-size:2rem;margin:0">${esc(day.wish)}</p>
-      <div class="now-rows">${row(Z('现在', 'Now'), cur)}${apart}${row(Z('接下来', 'Next'), next)}</div>
+      <div class="now-rows">${row(Z('现在', 'Now'), cur)}${ntRow(cur)}${apart}${row(Z('接下来', 'Next'), next)}${ntRow(next)}</div>
       ${lateHTML()}
       <div class="links-row"><a class="go-btn" href="#${cur ? `${day.id}-s${cur.i}` : next ? `${day.id}-s${next.i}` : day.id}">${icon('arrow')}${Z('看今天', 'Open today')}</a>${nxPlace ? ext(gmDir(PLACES[nxPlace].maps, 'transit'), Z('去下一站', 'Go to next stop'), 'route', 'go-btn ghost') : ''}</div>
       ${geoAsk()}`;
@@ -113,3 +126,4 @@ function markToday() {
 	fold.innerHTML = `<button type="button" data-fold="${day.id}">${icon('chev', 'chev')}${open ? Z('收起已过的', 'Hide done') : Z(`已过 ${n} 项`, `${n} done`)}</button>`;
 }
 const unfolded = new Set();
+let nowNtcKnown = null; // the notice ids at the Now card's last draw, so one that came in live since rings once

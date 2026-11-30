@@ -884,6 +884,10 @@ ul.list li::marker {
 	font-weight: 700;
 	margin-right: 6px;
 }
+/* a notice on the stop now or next (ntcTap): its strip under the row, in the row's value column */
+.now-ntc {
+	margin: -4px 0 0 calc(5.25rem + 10px);
+}
 .go-btn {
 	display: inline-flex;
 	align-items: center;
@@ -9540,6 +9544,98 @@ details.dd[open] > summary .dd-ch {
 .dd-n {
 	font-weight: 650;
 	line-height: 1.35;
+}
+/* a notice on the place that day (ntcTap): its strip right under the stop, lined up with the name */
+.dd-ntc {
+	margin: 0 0 6px calc(3.25rem + 22px + 16px);
+}
+/* a notice away from its day (ntcTap): one line on the notice card's own tint and hairline, led by its kind in bold, a
+   44 px target that opens the whole of it in a sheet. Closed takes the bad tint; a report nobody confirmed, Fog Grey with
+   a dashed edge. One line only (the Glance Layer Rule): the sheet holds the rest */
+.ntc-strip {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: 44px;
+	padding: 6px 10px;
+	border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+	border-radius: var(--r-md);
+	background: color-mix(in srgb, var(--warn) 9%, var(--paper));
+	color: var(--ink);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.ntc-strip.is-shut {
+	border-color: color-mix(in srgb, var(--bad) 40%, transparent);
+	background: color-mix(in srgb, var(--bad) 8%, var(--paper));
+}
+.ntc-strip.is-soft {
+	border-style: dashed;
+	border-color: color-mix(in srgb, var(--ink-3) 55%, transparent);
+	background: var(--paper-2);
+}
+.ntc-strip:active {
+	filter: brightness(0.96);
+}
+.ntc-strip .ntc-lt {
+	-webkit-line-clamp: 1;
+	line-clamp: 1;
+	/* the words at the regular weight, so the kind at 800 stands out even where a CJK face's nearest cuts (PingFang's
+	   Medium and Semibold) look alike */
+	font-weight: 400;
+}
+.ntc-strip .ntc-tag {
+	font-weight: 800;
+	color: var(--ink);
+}
+.ntc-strip.is-soft .ntc-tag {
+	color: var(--ink-3);
+}
+.ntc-strip.is-shut .ntc-tag {
+	color: var(--bad);
+}
+.now-ntc.ntc-strip {
+	width: calc(100% - 5.25rem - 10px);
+}
+.dd-ntc.ntc-strip {
+	width: calc(100% - 3.25rem - 22px - 16px);
+}
+/* a notice that came in live since the card was last drawn: one ring in the notice's ink that fades, never a loop */
+@keyframes ntc-new {
+	0%,
+	55% {
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 70%, transparent);
+	}
+	100% {
+		box-shadow: 0 0 0 3px transparent;
+	}
+}
+.ntc-strip.is-new {
+	animation: ntc-new 2300ms ease-out both;
+}
+.ntc-strip.is-shut.is-new {
+	--warn: var(--bad);
+}
+@media (prefers-reduced-motion: reduce) {
+	.ntc-strip.is-new {
+		animation: none;
+	}
+}
+/* the sheet a strip opens: the stop and when, every notice on it that day in full, and the way to the stop */
+.ntc-sheet {
+	display: grid;
+	gap: 10px;
+}
+.ntc-sh-h {
+	margin: 0;
+	display: grid;
+	font-size: var(--fs-lg);
+}
+.ntc-sh-h small {
+	font-size: var(--fs-sm);
+	font-weight: 600;
+	color: var(--ink-2);
 }
 .dd-go.rl {
 	grid-template-columns: 22px minmax(0, 1fr) auto;

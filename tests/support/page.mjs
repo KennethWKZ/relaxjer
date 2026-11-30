@@ -648,6 +648,12 @@ export async function openSkipFold(page, day) {
 export const NOTICE = {
 	line: (sid) => `#${sid} > .stop-b > details.stop-x > summary .stop-ntc`,
 	card: (sid) => `#${sid} .stop-open > .ntc`,
+	// away from the day: the Now card's strip under the stop now or next, the Days list's under the stop, and the sheet
+	// either opens over the page with its way to the stop
+	nowLine: '#now .now-ntc',
+	daysLine: (day) => `#days details[data-dd="${day}"] .dd-ntc`,
+	sheet: '#placeSheet .ntc-sheet',
+	sheetGo: '#placeSheet .ntc-sheet a.go-btn',
 	soft: '.is-soft',
 	shutWhy: (sid) => `#${sid} .stop-shut .ntc-why`,
 	mealLines: (sid) => `#${sid} .stop-eat-ntc a.eat-ntc`,

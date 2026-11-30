@@ -6,7 +6,7 @@
 // themselves. The first tests feed any trip that data the way the build ships it (window.NOTICES, WARNINGS, WX_LINKS,
 // FORECAST); the Sapporo demo's own synthetic files are @demo.
 import { test, expect, openTrip } from '../support/fixtures.mjs';
-import { feedPage, isoIn, NOTICE, openStop, setStored, show, switchLang } from '../support/page.mjs';
+import { BAR, feedPage, isoIn, NOTICE, openDayFold, openStop, setStored, show, switchLang } from '../support/page.mjs';
 
 /* global DAYS, PLACES, TRIP */
 
@@ -150,6 +150,131 @@ test('an unconfirmed notice reads softer than the owner’s word, by its shape a
 	await expect(card).toHaveClass(/is-soft/);
 	await expect(card).toContainText('Not confirmed by the place');
 	expect(await card.evaluate((e) => getComputedStyle(e).borderTopStyle), 'a dashed edge: tentative').toBe('dashed');
+});
+
+/** a timed stop at a place that isn't its day's first timed one (so a few minutes before it there's a Now or a Next),
+ *  with its day, date and start in minutes; its place's notices live in the first stop there that day */
+const timedPlaceStop = (page) =>
+	page.evaluate(() => {
+		for (const d of DAYS) {
+			const timed = d.schedule
+				.map((it, i) => ({ it, i, li: document.getElementById(`${d.id}-s${i}`) }))
+				.filter((x) => x.li && x.li.dataset.s != null);
+			for (const x of timed.slice(1))
+				if (x.it.place && PLACES[x.it.place] && !x.it._skip) {
+					const first = d.schedule.findIndex((s) => s.place === x.it.place && !s._skip);
+					return { day: d.id, date: d.date, place: x.it.place, sid: `${d.id}-s${x.i}`, holder: `${d.id}-s${first}`, s: +x.li.dataset.s };
+				}
+		}
+		return null;
+	});
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+/** the sheet a notice's strip opens over the page: the stop, the whole notice, and Open this stop to the stop itself */
+async function sheetOpensStop(page, strip, s, text) {
+	await strip.click();
+	const sheet = page.locator(NOTICE.sheet);
+	await expect(sheet).toBeVisible();
+	await expect(sheet.locator('.ntc')).toContainText(text[1]);
+	await expect(sheet).toContainText('From the place or its official page');
+	await expect(sheet.locator('a.mlink'), 'its source, to open').toHaveAttribute('href', 'https://example.org/test/notice');
+	const go = page.locator(NOTICE.sheetGo);
+	await expect(go).toHaveText(/Open this stop/);
+	await expect(go).toHaveAttribute('href', `#${s.holder}-ntc`);
+	await go.click();
+	await expect(sheet).toBeHidden();
+	await expect(page.locator(NOTICE.card(s.holder))).toBeVisible();
+	await expect(page.locator(`#${s.holder} details.stop-x`), 'the stop opened on it').toHaveJSProperty('open', true);
+}
+
+test('the Now card says a notice on the stop now or next on one tinted line led by its kind; a tap shows the whole of it over Today', async ({
+	page,
+}) => {
+	await openTrip(page);
+	const s = await timedPlaceStop(page);
+	test.skip(!s, 'no timed stop at a place after a day’s first');
+	const text = ['测试：今天缆车停驶', 'Test notice: the ropeway is not running today'];
+	await feedPage(page, {
+		NOTICES: [
+			notice({ id: 'now1', date: s.date, place: s.place, text, checked: s.date }),
+			// the same place on another day says nothing on this card
+			notice({ id: 'now2', date: '2000-01-01', place: s.place, text: ['别的日子', 'Another day'], checked: s.date }),
+		],
+	});
+	await setStored(page, { now: `${s.date} ${hm(Math.max(0, s.s - 5))}` });
+	await expect(page.locator(`#now a[href="#${s.sid}"]`), 'five minutes before it, the stop is Now or Next').not.toHaveCount(0);
+	const strip = page.locator(NOTICE.nowLine);
+	await expect(strip, 'once on the card, even when now and next are at the same place').toHaveCount(1);
+	await expect(strip).toBeVisible();
+	await expect(strip.locator('.ntc-tag'), 'led by its kind, in words').toHaveText('Notice');
+	await expect(strip).toContainText(text[1]);
+	await expect(strip).not.toContainText('Another day');
+	await expect(strip, 'on the page’s first draw nothing rings').not.toHaveClass(/is-new/);
+	const box = await strip.evaluate((e) => {
+		const r = e.getBoundingClientRect();
+		const t = e.querySelector('.ntc-lt');
+		const lh = parseFloat(getComputedStyle(t).lineHeight);
+		return {
+			h: r.height,
+			inside: r.right <= e.closest('#now').getBoundingClientRect().right + 1,
+			oneLine: t.getBoundingClientRect().height <= lh * 1.5,
+			tint: getComputedStyle(e).backgroundColor !== getComputedStyle(e.closest('#now')).backgroundColor,
+		};
+	});
+	expect(box.h, 'a 44 px target').toBeGreaterThanOrEqual(44);
+	expect(box.inside, 'never wider than the card').toBe(true);
+	expect(box.oneLine, 'one line on the glance layer').toBe(true);
+	expect(box.tint, 'on its own tint').toBe(true);
+	await sheetOpensStop(page, strip, s, text);
+
+	// no notice that day: no strip
+	await feedPage(page, { NOTICES: [] });
+	await reloaded(page);
+	await expect(page.locator(NOTICE.nowLine)).toHaveCount(0);
+});
+
+test('a closed day’s strip says Closed first, in the closed tint, and the strongest notice leads with +1 for the rest', async ({ page }) => {
+	await openTrip(page);
+	const s = await timedPlaceStop(page);
+	test.skip(!s, 'no timed stop at a place after a day’s first');
+	await feedPage(page, {
+		NOTICES: [
+			notice({ id: 'c0', date: s.date, place: s.place, text: ['只收现金', 'Cash only today'], checked: s.date }),
+			notice({ id: 'c1', kind: 'closed', date: s.date, place: s.place, text: ['今天临时休息', 'Closed today for a private event'], checked: s.date }),
+		],
+	});
+	await setStored(page, { now: `${s.date} ${hm(Math.max(0, s.s - 5))}` });
+	const strip = page.locator(NOTICE.nowLine);
+	await expect(strip).toHaveClass(/is-shut/);
+	await expect(strip.locator('.ntc-tag')).toHaveText('Closed');
+	await expect(strip).toContainText('Closed today for a private event');
+	await expect(strip.locator('.ntc-more')).toHaveText('+1');
+});
+
+test('the Days list shows a notice’s strip under its stop, once a place, so it reads without opening the day; a tap shows the whole of it', async ({
+	page,
+}) => {
+	await openTrip(page);
+	test.skip(!(await page.locator(BAR.days).isVisible()), 'no Days list at this width');
+	const s = await timedPlaceStop(page);
+	test.skip(!s, 'no timed stop at a place after a day’s first');
+	const text = ['测试：二楼整修，只开一楼', 'Test notice: upstairs shut for repairs, the ground floor is open'];
+	await feedPage(page, { NOTICES: [notice({ id: 'dd1', date: s.date, place: s.place, text, checked: s.date })] });
+	await reloaded(page);
+
+	await page.locator(BAR.days).click();
+	await openDayFold(page, s.day);
+	const strip = page.locator(NOTICE.daysLine(s.day));
+	await expect(strip, 'once a place that day').toHaveCount(1);
+	await expect(strip).toBeVisible();
+	await expect(strip.locator('.ntc-tag')).toHaveText('Notice');
+	await expect(strip).toContainText(text[1]);
+	expect((await strip.boundingBox()).height, 'a 44 px target').toBeGreaterThanOrEqual(44);
+	expect(
+		await strip.evaluate((e) => e.getBoundingClientRect().right <= e.closest('details').getBoundingClientRect().right + 1),
+		'inside the list, never wider',
+	).toBe(true);
+	await sheetOpensStop(page, strip, s, text);
 });
 
 test('a notice of a place’s hours shows them as that day’s, on the row and in the opened stop', async ({ page }) => {

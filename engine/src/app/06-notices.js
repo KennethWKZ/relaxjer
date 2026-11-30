@@ -76,12 +76,21 @@ const ntcHours = (n) => `${Z('当天营业', 'That day')} <b>${keepRanges(esc(L(
 
 /** the one line a stop's row or a meal's chips show for a notice: its mark and its words, cut to one line (the whole
  *  notice is a tap away). Unconfirmed reads softer, and says so in words, not only in its colour */
-function ntcLine(n, { name = '', more = 0 } = {}) {
+function ntcLine(n, { name = '', more = 0, kind = false } = {}) {
 	const soft = !Notice.confirmed(n);
 	const r = Notice.role(n);
 	const words = r === 'hours' ? `${ntcHours(n)} · ${escText(L(n.text))}` : escText(L(n.text));
-	// a closed option's chip is gone from the day: its line says so first, in words
-	const tag = soft ? Z('未确认', 'Unconfirmed') : r === 'closed' ? Z('休息', 'Closed') : '';
+	// a closed option's chip is gone from the day: its line says so first, in words. `kind`: every line leads with its
+	// kind (a strip away from the day, ntcTap), so a cut line still says closed, hours or a notice
+	const tag = soft
+		? Z('未确认', 'Unconfirmed')
+		: r === 'closed'
+			? Z('休息', 'Closed')
+			: !kind
+				? ''
+				: r === 'hours'
+					? Z('营业时间有变', 'Hours changed')
+					: Z('通知', 'Notice');
 	return `<span class="ntc-l${soft ? ' is-soft' : ''}${r === 'closed' ? ' is-shut' : ''}">${ntcIcon(n)}<span class="ntc-lt">${name ? `<b>${esc(name)}</b> ` : ''}${tag ? `<span class="ntc-tag">${tag}</span> ` : ''}${words}</span>${more ? `<span class="ntc-more">+${more}</span>` : ''}</span>`;
 }
 
@@ -105,7 +114,7 @@ function ntcBadge(n, { more = 0 } = {}) {
 /** the whole notice, inside an opened stop or a food option's card: its words, that day's hours, whose word it is and
  *  when it was read, and its source to open. `dated` names the date (a card that isn't one day's); `hours: false`
  *  where the card's own hours line already says them */
-function ntcCard(n, { dated = false, hours = true } = {}) {
+function ntcCard(n, { dated = false, hours = true, id = '' } = {}) {
 	const soft = !Notice.confirmed(n);
 	const r = Notice.role(n);
 	const src = Notice.safeHref(n.source);
@@ -113,12 +122,51 @@ function ntcCard(n, { dated = false, hours = true } = {}) {
 		? Z(`${Time.shortDate(n.checked, 'zh')} 查`, `checked ${Time.shortDate(n.checked, 'en')}`)
 		: '';
 	const who = soft ? Z('未经官方确认', 'Not confirmed by the place') : Z('店家或官方公布', 'From the place or its official page');
-	return `<div class="ntc${soft ? ' is-soft' : ''}${r === 'closed' ? ' is-shut' : ''}" data-ntc="${esc(n.id || '')}">
+	return `<div class="ntc${soft ? ' is-soft' : ''}${r === 'closed' ? ' is-shut' : ''}"${id ? ` id="${esc(id)}"` : ''} data-ntc="${esc(n.id || '')}">
       <p class="ntc-t">${ntcIcon(n)}<span>${dated ? `<b class="ntc-d">${esc(dateLabel(n.date))}</b> ` : ''}${escText(L(n.text))}</span></p>
       ${r === 'hours' && hours ? `<p class="ntc-h">${icon('clock')}<span>${ntcHours(n)}</span></p>` : ''}
       <p class="ntc-m"><span>${who}</span>${read ? `<span>${esc(read)}</span>` : ''}</p>
       ${src ? `<div class="links-row">${ext(src, Z(`来源：${Notice.host(src)}`, `Source: ${Notice.host(src)}`))}</div>` : ''}
     </div>`;
+}
+
+/** a stop's notices that day, for a line away from the day (the Now card, the Days list): the strongest one (a closed day,
+ *  then that day's hours, then a notice; the place's own word before a report), how many more, and the card that holds
+ *  them all in the opened stop. A place's notices live in its first stop that day (07-sections.js), so the line opens
+ *  that one; `own` says whether this stop is it. null when the stop has none */
+const NTC_RANK = { closed: 0, hours: 1 };
+const ntcCardId = (d, i) => `${d.id}-s${i}-ntc`;
+function stopNtc(d, i) {
+	const it = d && d.schedule[i];
+	if (!it || !it.place || it._skip) return null;
+	const list = ntcAt(it.place, d.date);
+	if (!list.length) return null;
+	const rank = (n) => (NTC_RANK[Notice.role(n)] ?? 2) + (Notice.confirmed(n) ? 0 : 3);
+	const all = [...list].sort((a, b) => rank(a) - rank(b));
+	const at = d.schedule.findIndex((s) => s.place === it.place && !s._skip);
+	return { n: all[0], all, more: all.length - 1, href: `#${ntcCardId(d, at)}`, own: at === i };
+}
+
+/** a stop's notice away from its day (the Now card, the Days list): one line on a tinted strip, led by its kind in bold,
+ *  that opens the whole of it in a sheet over the page (ntcSheetHTML). `fresh`: it came in live since the page last drew
+ *  it, so it rings once (style.css, none with reduced motion) */
+function ntcTap(d, i, s, cls, { fresh = false } = {}) {
+	const soft = !Notice.confirmed(s.n);
+	const shut = Notice.role(s.n) === 'closed';
+	return `<button type="button" class="${cls} ntc-strip${soft ? ' is-soft' : ''}${shut ? ' is-shut' : ''}${fresh ? ' is-new' : ''}" data-ntc-sheet="${d.id}:${i}" aria-haspopup="dialog">${ntcLine(s.n, { more: s.more, kind: true })}</button>`;
+}
+
+/** the sheet a strip opens: the stop it's about and when, every notice on its place that day in full (whose word, when
+ *  read, its source), and a way to the stop itself; '' when there's nothing to say any more */
+function ntcSheetHTML(dayId, i) {
+	const d = dayById[dayId];
+	const s = d && stopNtc(d, i);
+	if (!s) return '';
+	const it = d.schedule[i];
+	const when = it.t ? ` · ${esc(tStart(L(it.t)))}` : '';
+	return `<div class="ntc-sheet"><h3 class="ntc-sh-h">${escText(stopName(it))}<small>Day ${d.n} · ${esc(dateLabel(d.date, d.dow))}${when}</small></h3>
+      ${s.all.map((n) => ntcCard(n)).join('')}
+      <div class="links-row"><a class="go-btn" href="${s.href}" data-go>${icon('arrow')}${Z('打开这一站', 'Open this stop')}</a></div></div>`;
 }
 
 /** a closed day's reason, beside the shut line (07-skip.js): the owner's notice for that place and date, or '' */
