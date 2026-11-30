@@ -278,6 +278,50 @@ test('the Days list shows a notice’s strip under its stop, once a place, so it
 	await sheetOpensStop(page, strip, s, text);
 });
 
+test('the 今天 tab carries a dot while today has a notice this phone hasn’t read; opening the stop or its sheet reads it', async ({ page }) => {
+	await openTrip(page);
+	test.skip(!(await page.locator(BAR.today).isVisible()), 'no bottom bar at this width');
+	const s = await timedPlaceStop(page);
+	test.skip(!s, 'no timed stop at a place after a day’s first');
+	const text = ['测试：今天缆车停驶', 'Test notice: the ropeway is not running today'];
+	await feedPage(page, {
+		NOTICES: [
+			notice({ id: 'dot1', date: s.date, place: s.place, text, checked: s.date }),
+			// another day's notice lights nothing today
+			notice({ id: 'dot2', date: '2000-01-01', place: s.place, text: ['别的日子', 'Another day'], checked: s.date }),
+		],
+	});
+	await setStored(page, { now: `${s.date} ${hm(Math.max(0, s.s - 5))}` });
+	const dot = page.locator(BAR.todayDot);
+	await expect(dot, 'unread today: the dot').toBeVisible();
+	await expect(dot, 'its words, not only its colour').toHaveText('New notice');
+	const box = await dot.boundingBox();
+	const tab = await page.locator(BAR.today).boundingBox();
+	expect(box.x >= tab.x && box.x + box.width <= tab.x + tab.width && box.y >= tab.y - 1, 'on the tab, not off it').toBe(true);
+
+	// the stop opened: read, the dot goes, and stays gone after a reload (this phone's own)
+	await show(page, `#${s.holder}`);
+	await tapRow(page, s.holder);
+	await expect(page.locator(NOTICE.card(s.holder))).toBeVisible();
+	await expect(dot).toBeHidden();
+	await reloaded(page);
+	await expect(page.locator(NOTICE.nowLine), 'the notice itself stays').toHaveCount(1);
+	await expect(dot).toBeHidden();
+
+	// read nothing yet: the notice's sheet on the Now card reads it too (the stop shut first: a reload reopens what was
+	// open, and an opened stop reads its notices)
+	await show(page, `#${s.holder}`);
+	if (await page.locator(`#${s.holder} details.stop-x`).evaluate((d) => d.open)) await tapRow(page, s.holder);
+	await setStored(page, { ntcRead: [] });
+	await expect(dot).toBeVisible();
+	// the reload kept the reader on the day they were in: the dot's tab is the way back to the Now card
+	await page.locator(BAR.today).click();
+	await expect(page.locator(NOTICE.nowLine)).toBeVisible();
+	await page.locator(NOTICE.nowLine).click();
+	await expect(page.locator(NOTICE.sheet)).toBeVisible();
+	await expect(dot).toBeHidden();
+});
+
 test('a notice of a place’s hours shows them as that day’s, on the row and in the opened stop', async ({ page }) => {
 	await openTrip(page);
 	const t = await tripFacts(page);

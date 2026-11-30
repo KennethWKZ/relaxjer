@@ -10,7 +10,11 @@ document.addEventListener('click', (e) => {
 		// a notice's strip on the Now card or in the Days list: the whole of it over the page (06-notices.js)
 		const [id, i] = t.dataset.ntcSheet.split(':');
 		const html = ntcSheetHTML(id, +i);
-		if (html) openSheet(html);
+		if (html) {
+			openSheet(html);
+			const s = stopNtc(dayById[id], +i);
+			if (s) ntcMarkRead(s.all); // read here: the 今天 tab's dot goes (06-notices.js)
+		}
 		return;
 	}
 	if (t.matches('[data-refill]')) {
