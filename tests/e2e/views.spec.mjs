@@ -40,7 +40,8 @@ test('every planning part of a day opens its sheet, which scrolls on its own, an
 		const btn = parts.nth(i);
 		// each says what it is in a short word under its icon, at the Label size or larger (it follows the phone's text size)
 		await expect(btn.locator('.tile-l')).not.toBeEmpty();
-		await expect(btn.locator('.tile-ic svg.i')).toHaveCount(1);
+		// one icon of its own; a settled decision's tick sits beside it in its own mark (partBtn), so it isn't counted
+		await expect(btn.locator('.tile-ic > svg.i')).toHaveCount(1);
 		expect(await btn.locator('.tile-l').evaluate((e) => parseFloat(getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(13);
 		expect((await btn.boundingBox()).height).toBeGreaterThanOrEqual(44);
 		await btn.scrollIntoViewIfNeeded();
