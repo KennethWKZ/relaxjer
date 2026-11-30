@@ -219,6 +219,10 @@ test('the install button sits in the header and opens the steps', async ({ page 
 	// a repeated hint: from the next opening the header keeps the brand, search, currency and language, and Install is a
 	// row in More that opens the same steps
 	await page.keyboard.press('Escape');
+	// closing the sheet steps back out of its history step (dropOverlay, 19-back-button.js) after a microtask; a reload
+	// before that lands is aborted (net::ERR_ABORTED), so wait for the step to be gone first
+	await expect(page.locator('#placeSheet')).toBeHidden();
+	await expect.poll(() => page.evaluate(() => !!(history.state && history.state.tpOverlay))).toBe(false);
 	await page.reload();
 	await expect(page.locator('#app [data-sec]').first()).toBeAttached();
 	await expect(btn, 'the header lets it go after its first showing').toBeHidden();
