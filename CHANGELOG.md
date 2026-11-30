@@ -2,6 +2,51 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.15.0](https://github.com/KennethWKZ/relaxjer/compare/v1.14.0...v1.15.0) (2026-11-30)
+
+
+### ✨ Features
+
+* **autopilot:** a dry run lists each live record it would send ([#132](https://github.com/KennethWKZ/relaxjer/issues/132)) ([ee6c9cd](https://github.com/KennethWKZ/relaxjer/commit/ee6c9cde7c0bad10c078acf5986a121bab417a48))
+* **autopilot:** a live trip refreshes and republishes itself ([#127](https://github.com/KennethWKZ/relaxjer/issues/127)) ([4fe1cfe](https://github.com/KennethWKZ/relaxjer/commit/4fe1cfed7b4ce5caf1c90a4a85fb8ffa376c9429))
+* **engine:** a budget row's note, and a card a line that opens to its details ([#124](https://github.com/KennethWKZ/relaxjer/issues/124)) ([88d8733](https://github.com/KennethWKZ/relaxjer/commit/88d8733131643e1d10b3773e968717c030594a56))
+* **engine:** a dot on the 今天 tab while today has a notice this phone hasn't read ([#141](https://github.com/KennethWKZ/relaxjer/issues/141)) ([ba5d539](https://github.com/KennethWKZ/relaxjer/commit/ba5d5397541b3062bb612c88baaba371bba81ddc))
+* **engine:** a glance layer first, details on tap, and the features that came with it ([#119](https://github.com/KennethWKZ/relaxjer/issues/119)) ([c8fbacb](https://github.com/KennethWKZ/relaxjer/commit/c8fbacb6104963452d5c83793dcf83a0cd9e2904))
+* **engine:** a notice shows on Today's Now card and in the Days list, and opens in full on tap ([#139](https://github.com/KennethWKZ/relaxjer/issues/139)) ([e2ee621](https://github.com/KennethWKZ/relaxjer/commit/e2ee6211482a58cfbfc1f096ad2f4881a015c4c2))
+* **engine:** a place's name in the lists carries its local name too ([#136](https://github.com/KennethWKZ/relaxjer/issues/136)) ([fdb7497](https://github.com/KennethWKZ/relaxjer/commit/fdb74972a0d0f2485bb5a5800c55a2c780be3a36))
+* **engine:** a stop's directions go to the next stop, A to B ([#135](https://github.com/KennethWKZ/relaxjer/issues/135)) ([cdad32d](https://github.com/KennethWKZ/relaxjer/commit/cdad32d03027178d0ae6ac4fad7fc9fbcb8efcb8))
+* **engine:** glance-first checklist, budget, More, map and search; the group wishlist; audit fixes ([#121](https://github.com/KennethWKZ/relaxjer/issues/121)) ([9fe7499](https://github.com/KennethWKZ/relaxjer/commit/9fe7499bdf3d1db0476916c6f1dd0e644463a17b))
+* **engine:** the unread-notice dot shows on the rail's Today on a desktop too ([#142](https://github.com/KennethWKZ/relaxjer/issues/142)) ([16df2bf](https://github.com/KennethWKZ/relaxjer/commit/16df2bfa524dbc28b96e696558376dfbc24be74b))
+* **sync:** a live trip's weather, warnings and notices reach the phones ([#130](https://github.com/KennethWKZ/relaxjer/issues/130)) ([7f4fb9c](https://github.com/KennethWKZ/relaxjer/commit/7f4fb9c5fdd061665689e3e236bbd647f621a8a6))
+
+
+### 🐛 Bug Fixes
+
+* **autopilot:** the agent can read a calendar from a screenshot, and Tabelog through Chrome ([#133](https://github.com/KennethWKZ/relaxjer/issues/133)) ([43bbeee](https://github.com/KennethWKZ/relaxjer/commit/43bbeee6b05d251bbe22c57f91fdfb45cbc6d946))
+* **engine:** a desktop's icon buttons keep up to six in a row and split seven or more evenly ([#143](https://github.com/KennethWKZ/relaxjer/issues/143)) ([5836ffd](https://github.com/KennethWKZ/relaxjer/commit/5836ffd41cd3ce9fa6eeb4b5e627bb6121e6bf4e))
+* **engine:** a phone's page says it with less: icons, marks, −7° to −2° ([#128](https://github.com/KennethWKZ/relaxjer/issues/128)) ([a8084ee](https://github.com/KennethWKZ/relaxjer/commit/a8084ee2160b051eecb4463a36c0e0808df96472))
+* **engine:** a stop added from a meal keeps its own restaurant when the meal list moves ([#134](https://github.com/KennethWKZ/relaxjer/issues/134)) ([0ba9032](https://github.com/KennethWKZ/relaxjer/commit/0ba90323a17526b474e789ab6ed41ba1b3a884cc))
+* **engine:** a wishlist day can name its meal, and a stop offers the item only then ([#117](https://github.com/KennethWKZ/relaxjer/issues/117)) ([6a209b1](https://github.com/KennethWKZ/relaxjer/commit/6a209b1ed674389720527bfd29c69c0ad142a329))
+* **engine:** ranges and phones stay whole, budget notes in one currency, mealAt checked ([#126](https://github.com/KennethWKZ/relaxjer/issues/126)) ([c1c9c85](https://github.com/KennethWKZ/relaxjer/commit/c1c9c85c5c5ccf0e1b0728e42c6263878076f6b9))
+* **engine:** rank Tabelog and Google ratings on one scale ([#116](https://github.com/KennethWKZ/relaxjer/issues/116)) ([17ea70a](https://github.com/KennethWKZ/relaxjer/commit/17ea70a0092724e2256d1fb37ef44a0e4bb6aed6))
+* **engine:** the page under the search results holds still ([#123](https://github.com/KennethWKZ/relaxjer/issues/123)) ([3dda134](https://github.com/KennethWKZ/relaxjer/commit/3dda13475789a71026ff82b773c79c7bfc8dd72e))
+* **engine:** the page under the search results holds still with the keyboard up ([#125](https://github.com/KennethWKZ/relaxjer/issues/125)) ([8fbc1fe](https://github.com/KennethWKZ/relaxjer/commit/8fbc1fe3d42a2fed7da918ac6abb09cae3a43bfc))
+* **publish:** the audit opens the map's own view before it looks for the map ([#131](https://github.com/KennethWKZ/relaxjer/issues/131)) ([d32881a](https://github.com/KennethWKZ/relaxjer/commit/d32881adcc0dbe5f3dd6bf617cb32943e9592bce))
+* **snowlight:** the Wear button keeps 8 px from the link above it ([#129](https://github.com/KennethWKZ/relaxjer/issues/129)) ([c64ded3](https://github.com/KennethWKZ/relaxjer/commit/c64ded34074d15d3c1e2bc338dacba091538bbcf))
+
+
+### 📝 Documentation
+
+* **agents:** skills and roles write and check the page glance first ([#120](https://github.com/KennethWKZ/relaxjer/issues/120)) ([eaf95d6](https://github.com/KennethWKZ/relaxjer/commit/eaf95d68c6634fc89cc8b8005cde949b60d5d52c))
+* **agents:** verify-page names the usual glance-first misses ([#122](https://github.com/KennethWKZ/relaxjer/issues/122)) ([d675907](https://github.com/KennethWKZ/relaxjer/commit/d675907a4064ef356132025367c8ff6838780635))
+
+
+### ✅ Testing
+
+* **e2e:** a settled decision's tick is not a second tile icon ([#137](https://github.com/KennethWKZ/relaxjer/issues/137)) ([ac58e6c](https://github.com/KennethWKZ/relaxjer/commit/ac58e6c9eb26c5c8f43b2ae91b5ff0b46a786e73))
+* **e2e:** the install button test waits for the sheet's Back step before it reloads ([#138](https://github.com/KennethWKZ/relaxjer/issues/138)) ([e13bdee](https://github.com/KennethWKZ/relaxjer/commit/e13bdee15bb8bb1adbde66fb9e6af336ccebeb54))
+* **e2e:** the Now card notice test picks a stop that starts after every stop before it ([#140](https://github.com/KennethWKZ/relaxjer/issues/140)) ([887d36a](https://github.com/KennethWKZ/relaxjer/commit/887d36a997d76111f8477a33d2b3ed1dd22ac8c3))
+
 ## [1.14.0](https://github.com/KennethWKZ/relaxjer/compare/v1.13.1...v1.14.0) (2026-11-27)
 
 
