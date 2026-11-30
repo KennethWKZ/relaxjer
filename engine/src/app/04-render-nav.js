@@ -24,6 +24,8 @@ function renderNav(today) {
 	renderBar();
 	renderRail(today);
 }
+/** the unread-notice dot, drawn hidden; barNtc (06-notices.js) shows it, with its words for a screen reader */
+const ntcDotHTML = () => `<span class="tb-dot" hidden><span class="sr-only">${Z('有新通知', 'New notice')}</span></span>`;
 const tbIcon = (n, extra = '') => `<span class="tb-ic">${icon(n)}${extra}</span>`;
 function renderBar() {
 	const bar = $('#tabbar');
@@ -32,7 +34,7 @@ function renderBar() {
 	// Today's mark is a calendar page with today's date on it, as a phone's own calendar shows it (barToday)
 	const html =
 		// a dot on the calendar while today has a notice this phone hasn't read (barNtc, 06-notices.js), with its words
-		`<a class="tb" href="#top" data-tb="top">${tbIcon('today', `<span class="tb-num" aria-hidden="true"></span><span class="tb-dot" hidden><span class="sr-only">${Z('有新通知', 'New notice')}</span></span>`)}<span class="tb-l">${Z('今天', 'Today')}</span></a>` +
+		`<a class="tb" href="#top" data-tb="top">${tbIcon('today', `<span class="tb-num" aria-hidden="true"></span>${ntcDotHTML()}`)}<span class="tb-l">${Z('今天', 'Today')}</span></a>` +
 		`<button type="button" class="tb" id="daysBtn" data-tb="days" aria-haspopup="dialog" aria-controls="days">${tbIcon('days')}<span class="tb-l">${Z('日程', 'Days')}</span></button>` +
 		(navDrawn('map') ? `<a class="tb" href="#map" data-tb="map">${tbIcon('map')}<span class="tb-l">${Z('地图', 'Map')}</span></a>` : '') +
 		`<button type="button" class="tb" id="moreBtn" data-tb="more" aria-haspopup="dialog" aria-controls="toc">${tbIcon('more')}<span class="tb-l">${Z('更多', 'More')}</span></button>`;
@@ -76,10 +78,12 @@ function renderRail(today) {
 		.map((n) => row(n.id, rlTile(TOC_ICON[n.id] || 'arrow'), esc(L(n.label)), []))
 		.join('');
 	rail.setAttribute('aria-label', Z('行程', 'Trip'));
-	rail.innerHTML = `<div class="rail-card"><div class="gl">${row('top', rlTile('today'), esc(Z('今天', 'Today')), [esc(topSub(today))])}</div>
+	// Today's tile carries the same unread-notice dot as the bar's 今天 (barNtc, 06-notices.js)
+	rail.innerHTML = `<div class="rail-card"><div class="gl">${row('top', `<span class="rl-sq">${icon('today')}${ntcDotHTML()}</span>`, esc(Z('今天', 'Today')), [esc(topSub(today))])}</div>
       <p class="gl-h">${Z('每一天', 'Each day')}</p><div class="gl">${days}</div>
       <p class="gl-h">${Z('其他', 'Everything else')}</p><div class="gl">${secs}</div></div>`;
 	railMark();
+	barNtc();
 }
 /** Today's line under its name: which day of the trip, else how long to go or that it's over */
 function topSub(today) {

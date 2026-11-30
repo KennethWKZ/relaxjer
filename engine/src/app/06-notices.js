@@ -192,10 +192,13 @@ function ntcMarkRead(list) {
 	store.set('ntcRead', [...ntcRead].slice(-200));
 	barNtc();
 }
-/** the dot on the 今天 tab (04-render-nav.js draws it hidden): shown while today has a notice this phone hasn't read */
+/** the dot on the 今天 tab and on the rail's Today (04-render-nav.js draws them hidden): shown while today has a notice
+ *  this phone hasn't read */
 function barNtc() {
-	const dot = $('#tabbar .tb-dot');
-	if (dot) dot.hidden = !ntcToday().some((n) => !ntcRead.has(n.id));
+	const dots = $$('#tabbar .tb-dot, #rail .tb-dot');
+	if (!dots.length) return;
+	const unread = ntcToday().some((n) => !ntcRead.has(n.id));
+	dots.forEach((d) => (d.hidden = !unread));
 }
 // a stop opened, however it opened (its row, a link that lands in it, Open this stop): its place's notices that day are read
 document.addEventListener(

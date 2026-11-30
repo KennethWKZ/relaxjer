@@ -418,6 +418,9 @@ export const VIEWS = {
 	prev: '.pager [data-pager="prev"]',
 	next: '.pager [data-pager="next"]',
 	rail: '#rail',
+	// the rail's Today row on a desktop, and its tile's unread-notice dot (the bar's on a phone: BAR.todayDot)
+	railToday: '#rail [data-rail="top"]',
+	railTodayDot: '#rail [data-rail="top"] .tb-dot',
 	band: '[data-band]',
 	skyBtn: '#skyBtn',
 	shake: '[data-shake]',

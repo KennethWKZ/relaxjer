@@ -270,7 +270,7 @@ newly on today's forecast. Offline, the page shows what it last had, its weather
   there to go to the stop. A notice that arrives live while the page is open gives one short highlight on the Now/Next
   card, never a repeating flash.
 - **The dot on 今天:** while today has a notice about one of today's stops that you haven't read yet, the 今天 tab in the
-  bottom bar shows a small red dot. Open that stop, or the notice's sheet, and the dot goes. It's per phone: someone
+  bottom bar shows a small red dot (on a computer, on Today at the top of the list on the left). Open that stop, or the notice's sheet, and the dot goes. It's per phone: someone
   else reading it doesn't clear yours.
 - **Unconfirmed:** a report the place itself hasn't made (posts online, a review) is a grey mark in a dashed ring, and its card says
   "Not confirmed by the place" and has a dashed edge. Only the place, its official account or the tourist board can close it or change
