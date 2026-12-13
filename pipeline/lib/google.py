@@ -10,6 +10,9 @@ gets newer traffic predictions while every other answer stays cached.
 Without RESYNC_PAID=1 (resync.py --yes: the planner agreed to the cost) a step stops after MAX_NEW new calls, and what
 it fetched is saved on the way out. On the way out a step also reports its new calls and their list price on stderr
 (REPORT), and resync.py prints that under the step.
+RESYNC_DRY=1 (resync.py without --write): asks Google nothing. A call the cache answers comes back as usual; any other
+call (and one --fresh or --fresh-drives would ask again) is only counted, and the step gets DRY_ANSWER. The report then
+says what a --write run would ask, so the planner sees the price before anything is spent.
 RELAXJER_OFFLINE=1 (tests): a call not in the cache raises instead of going to the network."""
 import atexit, json, math, os, threading, time, urllib.error, urllib.request
 from lib.trip import CACHE_DIR, cfg
@@ -20,9 +23,10 @@ OUT = CACHE_DIR + 'google-out.json'
 OFFLINE = os.environ.get('RELAXJER_OFFLINE') == '1'
 FRESH = os.environ.get('RESYNC_FRESH') == '1' and not OFFLINE
 FRESH_DRIVES = os.environ.get('RESYNC_FRESH_DRIVES') == '1'
+DRY = os.environ.get('RESYNC_DRY') == '1'
 PAID = os.environ.get('RESYNC_PAID') == '1'
 MAX_NEW = 200  # new calls one step may make without the planner's go: about US$7 at most, at list price
-CACHE = json.load(open(CF)) if os.path.exists(CF) and not FRESH else {}
+CACHE = json.load(open(CF)) if os.path.exists(CF) and (DRY or not FRESH) else {}  # a dry --fresh still reads it: nothing is asked
 LOCK = threading.Lock()
 LANG, REGION = cfg('google', {}).get('language', 'zh-TW'), cfg('google', {}).get('region', 'TW')
 # where Google's APIs give no public-transit route at all (Directions, Distance Matrix and Routes alike: "all Google
@@ -35,7 +39,9 @@ ASKED = [0]  # calls started this run, counted before they go out, so threads ca
 SAVED = [0]  # NEW when the cache was last written
 NEW_USD = [0.0]  # list price of NEW
 ASKED_AGAIN = set()  # cached calls asked again this run (fresh=True), so a second identical call reads the new answer
-REPORT = 'RESYNC_GOOGLE_NEW_CALLS'  # the stderr line resync.py reads: '<REPORT> <calls> <US$>'
+WOULD = set()  # a dry run's calls that a --write run would make (each counted once)
+DRY_ANSWER = {'_err': 'dry', '_msg': 'not asked: a dry run asks Google nothing'}
+REPORT = 'RESYNC_GOOGLE_NEW_CALLS'  # the stderr line resync.py reads: '<REPORT> <calls> <US$>', plus ' dry' on a dry run
 
 class TooMany(SystemExit):
     """a SystemExit, so a step's `except Exception` can't swallow it"""
@@ -56,8 +62,11 @@ def call(tag, url, body=None, mask='', method='POST', fresh=False):
     k = tag + '|' + json.dumps(body, sort_keys=True, ensure_ascii=False) + '|' + url + '|' + mask
     with LOCK:
         # a failed call is asked again, so a run the quota stopped finishes on the next one; a 404 (gone) is an answer
-        again = fresh and k not in ASKED_AGAIN and not OFFLINE
+        again = (fresh or (FRESH and DRY)) and k not in ASKED_AGAIN and not OFFLINE
         if k in CACHE and not again and (OFFLINE or not failed(CACHE[k])): return CACHE[k]
+        if DRY:  # never a request: count it for the estimate, answer from the cache where it can
+            WOULD.add(k)
+            return CACHE[k] if k in CACHE and not failed(CACHE[k]) else dict(DRY_ANSWER)
         if OFFLINE: raise RuntimeError(f'offline and not cached: {tag} {url}')
         if not PAID and ASKED[0] >= MAX_NEW:
             raise TooMany(f'stopped: this step needs more than {MAX_NEW} Google calls the cache doesn\'t hold. What it fetched '
@@ -94,7 +103,9 @@ def _keep_paid_answers():
 def _report_new_calls():
     """runs before _keep_paid_answers (atexit is last in, first out), so a step that stopped early still reports"""
     import sys
-    if os.environ.get('RESYNC_REPORT') == '1': print(f'{REPORT} {NEW[0]} {NEW_USD[0]:.4f}', file=sys.stderr)
+    if os.environ.get('RESYNC_REPORT') != '1': return
+    if DRY: print(f'{REPORT} {len(WOULD)} {sum(map(cost, WOULD)):.4f} dry', file=sys.stderr)
+    else: print(f'{REPORT} {NEW[0]} {NEW_USD[0]:.4f}', file=sys.stderr)
 
 # list price per 1,000 calls, by product and the dearest field a call asks for (Google's price list, checked 2026-10-01).
 # The free monthly amounts come off the bill; an estimate leaves them out, so it errs high.

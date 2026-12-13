@@ -8,10 +8,11 @@
              traffic predictions)  --yes (the planner agrees to pay)  --no-google  --no-weather  --no-links  --no-build
              (--reuse: the default now; still accepted)
 
-Google bills every call (ADR-20261001-resync-cost-guard). So a run answers from the trip's Google cache and asks only
-what the cache lacks or what failed last time, and each step stops after 200 new calls unless the planner said --yes.
---fresh, or a trip with no cache yet, prints how many calls that is and what they cost at list price, and goes ahead
-only on a yes: typed at the prompt, or --yes. An agent never says yes for the planner (.claude/hooks/guard-bash.mjs).
+Google bills every call (ADR-20261001-resync-cost-guard). A dry run (no --write) asks Google nothing: it answers from
+the cache and says what a --write run would ask and what that costs at list price. A --write run answers from the cache
+and asks only what the cache lacks or what failed last time, and each step stops after 200 new calls unless the
+planner said --yes. --fresh, or a trip with no cache yet, prints how many calls that is and what they cost at list
+price, and a --write run goes ahead only on a yes: typed at the prompt, or --yes. An agent never says yes for the planner (.claude/hooks/guard-bash.mjs).
 --fresh-drives asks again only each traffic-aware drive whose departure is still ahead (two calls a drive), so it stays
 under the 200-call stop. Every Google step prints how many new calls it made and their list price, and the run ends
 with the total.
@@ -65,7 +66,8 @@ def script(name):
     sys.exit(f'no pipeline step "{name}" for this trip (looked in its own pipeline/ folder, its region and country packs, then pipeline/steps)')
 REPORT = 'RESYNC_GOOGLE_NEW_CALLS'  # the line lib/google.py prints on stderr as a step exits (google.REPORT)
 def new_calls(stderr):
-    """a step's (new Google calls, US$ at list price) from its stderr, or None if it never asked Google; and the rest of stderr"""
+    """a step's (Google calls, US$ at list price) from its stderr, or None if it never asked Google; and the rest of stderr.
+    On a dry run they are the calls a --write run would make (google.py ends that line with ' dry'); none was made"""
     lines = stderr.splitlines()
     rep = [l.split() for l in lines if l.startswith(REPORT + ' ')]
     return (int(rep[-1][1]), float(rep[-1][2])) if rep else None, '\n'.join(l for l in lines if not l.startswith(REPORT + ' '))
@@ -79,13 +81,14 @@ if '--no-google' not in args:
         print(f'--fresh asks Google again for all {n:,} calls in the cache: about US${usd:,.0f} at list price, before the free '
               'monthly amounts.' if cached else 'This trip has no Google cache yet, so every call is new: a week-long trip makes a '
               'few thousand, about US$130 at list price, before the free monthly amounts.')
-        if not PAID:
+        if not PAID and WRITE:  # a dry run asks Google nothing, so it needs no yes
             PAID = sys.stdin.isatty() and input('Pay Google for that? Type yes to go ahead: ').strip().lower() == 'yes'
             if not PAID: sys.exit('stopped before asking Google anything. To go ahead, the planner types yes here, or adds --yes.')
     if DRIVES: print('--fresh-drives: each drive still ahead is asked again for its traffic prediction (two calls a drive, '
                      'US$10 per 1,000 at list price); everything else comes from the cache.')
+    if not WRITE: print('Dry run: Google is asked nothing. Each Google step says what a --write run would ask and its list price.')
     env = dict(os.environ, RESYNC_FRESH='1' if FRESH else '0', RESYNC_PAID='1' if PAID else '0',
-               RESYNC_FRESH_DRIVES='1' if DRIVES else '0', RESYNC_REPORT='1',
+               RESYNC_FRESH_DRIVES='1' if DRIVES else '0', RESYNC_REPORT='1', RESYNC_DRY='0' if WRITE else '1',
                PYTHONPATH=os.pathsep.join(filter(None, [HERE, os.environ.get('PYTHONPATH')])))  # a trip's own step imports lib/ too
     total = [0, 0.0]
     for name in cfg('steps', DEFAULT_STEPS):
@@ -107,10 +110,13 @@ if '--no-google' not in args:
         if report:  # a step that never asked Google (apply) has no report
             n, usd = report
             total[0] += n; total[1] += usd
-            print(f'new Google calls: {n:,}' + (f' (about US${usd:,.2f} at list price)' if n else ' (all from the cache)'))
+            if WRITE: print(f'new Google calls: {n:,}' + (f' (about US${usd:,.2f} at list price)' if n else ' (all from the cache)'))
+            else: print(f'a --write run would ask Google: {n:,}' + (f' (about US${usd:,.2f} at list price)' if n else ' (all from the cache)'))
         if r.returncode: print(err[-1200:]); sys.exit(f'{name} failed')
     step('Google: this run')
-    print(f'new Google calls: {total[0]:,}' + (f', about US${total[1]:,.2f} at list price, before the free monthly amounts' if total[0] else ': everything came from the cache'))
+    if WRITE: print(f'new Google calls: {total[0]:,}' + (f', about US${total[1]:,.2f} at list price, before the free monthly amounts' if total[0] else ': everything came from the cache'))
+    else: print('dry run, nothing asked: a --write run would ask Google ' + (f'about {total[0]:,} calls, about US${total[1]:,.2f} at list '
+                'price, before the free monthly amounts (a little more where their answers lead to further calls)' if total[0] else 'nothing new: everything is in the cache'))
 if '--no-weather' not in args:
     step('Weather (Open-Meteo)')
     SPOTS = cfg('forecast_spots', {})

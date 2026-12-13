@@ -149,8 +149,8 @@ Then build with the key, and refresh your trip's data with the other:
 
 ```sh
 pnpm build --trip trips/<slug> --keys ~/.config/relaxjer/google.json
-pnpm resync --trip trips/<slug>            # a dry run first: the first one says what it costs Google, and asks
-pnpm resync --trip trips/<slug> --write    # then write what it fetched, from the cache
+pnpm resync --trip trips/<slug>            # a dry run first: asks Google nothing, and says what the next line would cost
+pnpm resync --trip trips/<slug> --write    # then ask Google what the cache lacks, and write it
 ```
 
 The build prints whether a key went in. Build the demo, and any page you share outside your group, without `--keys`.

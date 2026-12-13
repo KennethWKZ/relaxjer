@@ -3,7 +3,7 @@
 Refreshes a trip's data from outside sources, then rebuilds its page:
 
 ```sh
-pnpm resync --trip trips/<slug>            # dry run: print what would change, writing no trip file (Google is still asked)
+pnpm resync --trip trips/<slug>            # dry run: print what would change and what a --write run would ask Google; asks Google nothing
 pnpm resync --trip trips/<slug> --write    # write the trip's files, rebuild the page
 #   --fresh (ask Google again for everything)  --fresh-drives (ask again only the drives still ahead, for newer traffic)
 #   --yes (the planner agrees to pay)  --no-google  --no-weather  --no-links  --no-build
@@ -19,12 +19,13 @@ trip: a few thousand calls, about US$130 at list price) and needs a yes
 to test a key ([`guides/google-maps.md`](../guides/google-maps.md), step 5).
 
 Every Google step prints `new Google calls: N` with their list price, and the run ends with the total, so a planner sees
-what a refresh asked Google for. `--fresh-drives` asks again only each traffic-aware drive whose departure is still
+what a refresh asked Google for. A dry run asks Google nothing: each step prints `a --write run would ask Google: N`
+with its list price instead, so the planner sees the price before anything is spent. `--fresh-drives` asks again only each traffic-aware drive whose departure is still
 ahead (two calls a drive, Compute Routes Pro), for newer traffic predictions in the trip's last week; everything else
 comes from the cache, so it stays under the 200-call stop
 ([ADR-20261007-traffic-aware-drives](../memory-bank/standards/decisions/ADR-20261007-traffic-aware-drives.md)).
-Staying under the stop means it never asks for a yes: its calls go out the moment it runs, dry run included, so the
-planner agrees to its price first. Its answers are then in the cache, and a plain `--write` applies them for free.
+Staying under the stop means a `--write` run with it never asks for a yes: its calls go out the moment it runs, so the
+planner prices it with a dry run first (`--fresh-drives` without `--write` asks nothing) and then runs the `--write`.
 
 Needs [uv](https://docs.astral.sh/uv/) (it installs Python 3.13 and the two dependencies, `opencc` and `pillow`) and
 node. Google calls use **your own key** ([ADR-20260930-google-keys](../memory-bank/standards/decisions/ADR-20260930-google-keys.md)): `~/.config/relaxjer/google-places.key` (mode 600), with Places API

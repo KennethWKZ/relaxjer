@@ -116,7 +116,7 @@ test('trip research follows knowledge/research.md', () => {
 		/last six months/,
 		/Read only/,
 		/Google's route times before any route advice/,
-		/a dry run's too/,
+		/A dry run asks Google nothing/,
 		/two to three times/,
 		/Give choices, not one pick/,
 		/Never guess a paid date or an amount/,

@@ -35,10 +35,10 @@ Before advising on a route or a drive time, and before any run that pays for cal
 ## Run
 
 ```sh
-pnpm resync --trip trips/<slug>             # dry run: print what would change, writing no trip file (it still asks Google what the cache lacks)
-pnpm resync --trip trips/<slug> --write     # write the trip's files and rebuild the page (with google.json and the trip's sync file when present)
-#   --fresh   ask Google again for everything (prints the cost, needs the planner's yes)
-#   --fresh-drives  ask again only the drives still ahead, for newer traffic predictions (two calls a drive; paid, and no yes asked)
+pnpm resync --trip trips/<slug>             # dry run: print what would change and what a --write run would ask Google; asks Google nothing
+pnpm resync --trip trips/<slug> --write     # ask Google what the cache lacks, write the trip's files and rebuild the page (with google.json and the trip's sync file when present)
+#   --fresh   ask Google again for everything (prints the cost; a --write run needs the planner's yes)
+#   --fresh-drives  ask again only the drives still ahead, for newer traffic predictions (two calls a drive; a --write run pays, and no yes asked)
 #   --no-google  --no-weather  --no-links  --no-build
 ```
 
@@ -46,27 +46,32 @@ pnpm resync --trip trips/<slug> --write     # write the trip's files and rebuild
 showed as RM520 when an agent ran one on 2026-10-01 only to test a key. So the refresh guards the spend
 ([ADR-20261001-resync-cost-guard](../../../memory-bank/standards/decisions/ADR-20261001-resync-cost-guard.md)):
 
-- A run answers from the trip's cache, and asks Google only what's new or what failed last time. A dry run does too:
-  "dry run" means no trip file is written, not that nothing is paid.
+- A dry run asks Google nothing: it answers from the trip's cache, and each Google step prints `a --write run would ask
+Google: N` with its list price; the run ends with the total. That total is the price to show the planner before a
+  `--write`. It counts only the calls the dry run reached, so a run that adds many places can come out a little higher.
+- A `--write` run answers from the cache too, and asks Google only what's new or what failed last time: that is when
+  the calls are paid. Run it after the planner agreed to the dry run's price.
 - A place just added to `PLACES` needs a rough `{ lat, lng }` in `geo.json` first (`trip-customize`). Until it has one,
   the run says "no pin in geo.json" for it and leaves its route legs untimed; the next run puts the pin on Google's.
 - Each step stops after 200 new calls (`stopped: this step needs more than 200 Google calls…`). What it fetched is
   kept.
-- `--fresh`, or a trip with no cache yet, prints how many calls and what they cost, and stops without a yes.
-- Every Google step prints `new Google calls: N` and their list price, and the run ends with the total. Show the planner
-  that line after any run that asked Google.
+- `--fresh`, or a trip with no cache yet, prints how many calls and what they cost; a `--write` run then stops without
+  a yes (a dry run goes on, asking nothing).
+- Every `--write` run's Google steps print `new Google calls: N` and their list price, and the run ends with the total.
+  Show the planner that line after any run that asked Google.
 - **Drive times in the trip's last week:** `--fresh-drives` asks again only the traffic-aware drives still ahead (a
   week-long trip has about ten, so about twenty calls), everything else from the cache. Compare each drive's `bad` in
   `geo.json` with its deadline again afterwards.
-  - **It pays without asking.** It stays under the 200-call stop, so it never stops for a yes: the calls go out the
-    moment it runs, in a dry run too. An agent once ran it as a "free" dry run to price it, and spent 18
-    calls (≈US$0.18) without the planner's go. So `.claude/hooks/guard-bash.mjs` blocks it for agents: tell the
-    planner the price (two calls a drive still ahead, at the list price runs print), and they run
-    `! pnpm resync --trip trips/<slug> --fresh-drives` themselves.
-  - Its answers land in the cache. Apply them with a plain `--write` (no `--fresh-drives`), which costs nothing.
-    Running `--fresh-drives` again pays a second time.
+  - **A `--write` run with it pays without asking.** It stays under the 200-call stop, so it never stops for a yes:
+    the calls go out the moment it runs. A dry run with it asks nothing and prints the price. Before dry runs asked
+    nothing, an agent ran it as a "free" dry run to price it and spent 18 calls (≈US$0.18) without the planner's go,
+    so `.claude/hooks/guard-bash.mjs` still blocks the flag for agents: tell the planner the price (two calls a drive
+    still ahead), and they run `! pnpm resync --trip trips/<slug> --fresh-drives` to see it and
+    `! pnpm resync --trip trips/<slug> --fresh-drives --write` to pay and apply it.
+  - Running `--fresh-drives --write` again pays a second time.
 
-**Paying is the planner's call, never yours.** When a run stops for either reason, show the planner what it printed,
+**Paying is the planner's call, never yours.** Show the planner a dry run's `would ask` total and wait for their go
+before any `--write` that would ask Google something new. When a run stops for either reason, show the planner what it printed,
 and let them run the paid one themselves, adding `--yes` to the same command (and `--fresh` if they want everything
 again), as a `!` command in Claude Code or in their own terminal. `.claude/hooks/guard-bash.mjs` blocks an agent's
 `--yes`, `RESYNC_PAID`, `--fresh-drives` and `RESYNC_FRESH_DRIVES`. Never refresh to test a key: use the one-call-per-API check in `guides/google-maps.md`

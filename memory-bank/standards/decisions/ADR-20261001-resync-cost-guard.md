@@ -82,3 +82,18 @@ writing a skill or a hook that runs the refresh.
 A trip's scheduled job ([ADR-20261129-autopilot](ADR-20261129-autopilot.md)) refreshes drive traffic once a day
 (`--fresh-drives` in its 05:30 run), within its own daily cap. It runs from launchd, outside Claude Code, so the Bash
 guard still blocks an agent in a session from doing the same.
+
+## Amendment 2026-12-14
+
+A dry run (`pnpm resync` without `--write`) now asks Google nothing. Before, "dry run" meant only that no trip file was
+written: every call the cache lacked still went out, up to the 200-call stop, and the "new Google calls" a dry run
+printed were already paid for. On 2026-12-14 a trip's dry runs, meant to price a refresh, spent about 30 calls before
+the planner said yes (Kenneth).
+
+- `resync.py` sets `RESYNC_DRY=1` for every step when `--write` is absent. In `lib/google.py`, `call()` then answers
+  from the cache as before. A call the cache lacks, or one `--fresh` or `--fresh-drives` would ask again, is only
+  counted (`WOULD`) and returns a "not asked" answer (`_err: 'dry'`) that steps treat as no result.
+- Each step reports what a `--write` run would ask and its list price, and the run ends with that total. It counts
+  only the calls the dry run reached, so it can run a little low where their answers would lead to more calls.
+- The yes prompt for `--fresh` or a trip with no cache yet is asked only on a `--write` run.
+- The Bash guard is unchanged: a `--write` run with `--fresh-drives` still pays under the 200-call stop without a yes.
