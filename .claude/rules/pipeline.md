@@ -15,5 +15,6 @@ Read `memory-bank/standards/patterns/pipeline.md` (SSoT) and `knowledge/data-hyg
 - Stable output: sort before writing; never depend on set or dict order.
 - The server key is never printed, logged, committed or put in a page.
 - Google bills every call: go through `lib/google.py`'s `call()`, never around its cache, and never pass `--yes`,
-  `RESYNC_PAID`, `--fresh-drives` or `RESYNC_FRESH_DRIVES`. Paying for a refresh is the planner's call.
+  `RESYNC_PAID`, `--fresh-drives` with `--write`, or `RESYNC_FRESH_DRIVES`. A dry `--fresh-drives` (no `--write`)
+  asks Google nothing and prices the drive refresh. Paying for a refresh is the planner's call.
 - Every step has an offline test in `pipeline/tests/` (`pnpm test:pipeline`).

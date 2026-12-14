@@ -63,18 +63,18 @@ Google: N` with its list price; the run ends with the total. That total is the p
   week-long trip has about ten, so about twenty calls), everything else from the cache. Compare each drive's `bad` in
   `geo.json` with its deadline again afterwards.
   - **A `--write` run with it pays without asking.** It stays under the 200-call stop, so it never stops for a yes:
-    the calls go out the moment it runs. A dry run with it asks nothing and prints the price. Before dry runs asked
-    nothing, an agent ran it as a "free" dry run to price it and spent 18 calls (≈US$0.18) without the planner's go,
-    so `.claude/hooks/guard-bash.mjs` still blocks the flag for agents: tell the planner the price (two calls a drive
-    still ahead), and they run `! pnpm resync --trip trips/<slug> --fresh-drives` to see it and
-    `! pnpm resync --trip trips/<slug> --fresh-drives --write` to pay and apply it.
+    the calls go out the moment it runs. A dry run with it asks nothing and prints the price, so price it yourself:
+    `pnpm resync --trip trips/<slug> --fresh-drives`, on a line of its own, then show the planner the `would ask`
+    total. The planner pays and applies it with `! pnpm resync --trip trips/<slug> --fresh-drives --write`.
+    `.claude/hooks/guard-bash.mjs` blocks an agent's `--fresh-drives` with `--write`, and on any line that could add
+    one out of sight (a variable, a subshell, `xargs`, `eval`).
   - Running `--fresh-drives --write` again pays a second time.
 
 **Paying is the planner's call, never yours.** Show the planner a dry run's `would ask` total and wait for their go
 before any `--write` that would ask Google something new. When a run stops for either reason, show the planner what it printed,
 and let them run the paid one themselves, adding `--yes` to the same command (and `--fresh` if they want everything
 again), as a `!` command in Claude Code or in their own terminal. `.claude/hooks/guard-bash.mjs` blocks an agent's
-`--yes`, `RESYNC_PAID`, `--fresh-drives` and `RESYNC_FRESH_DRIVES`. Never refresh to test a key: use the one-call-per-API check in `guides/google-maps.md`
+`--yes`, `RESYNC_PAID`, `--fresh-drives --write` and `RESYNC_FRESH_DRIVES`. Never refresh to test a key: use the one-call-per-API check in `guides/google-maps.md`
 (step 5).
 
 Always dry-run first, and read the diff before `--write`:

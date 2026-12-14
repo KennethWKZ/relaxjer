@@ -18,8 +18,13 @@ const PAY =
 	'Run it without that and show the planner the estimate it prints; the planner runs the paid one themselves ' +
 	'(`! pnpm resync --trip trips/<slug> … --yes`, the data-sync skill).';
 const DRIVES =
-	'Tell the planner its price (two calls a drive still ahead, the data-sync skill); they run it themselves ' +
-	'(`! pnpm resync --trip trips/<slug> --fresh-drives`), and a plain `--write` then applies its cached answers for free.';
+	'Price it with a plain dry run (`pnpm resync --trip trips/<slug> --fresh-drives`, no `--write`, on a line of its ' +
+	'own), show the planner the price it prints, and the planner runs ' +
+	'`! pnpm resync --trip trips/<slug> --fresh-drives --write` themselves (the data-sync skill).';
+// A dry run asks Google nothing (RESYNC_DRY), so `--fresh-drives` without `--write` only prices it. Anything that could
+// add a `--write` out of sight (a variable, a subshell, xargs, eval, quotes splitting the word) keeps the block
+const dryOnly = (text) => !/--write\b/.test(text.replace(/['"\\]/g, '')) && !/[$`(){}]|\b(xargs|parallel|eval|alias|source)\b/.test(text);
+const freshDrives = /\bresync(\.py)?\b[^;&|\n]*[\s'",]--fresh-drives\b/;
 const RULES = [
 	[
 		cmd,
@@ -37,8 +42,13 @@ const RULES = [
 	// Google bills every call, and one refresh can cost US$100+ (ADR-20261001-resync-cost-guard)
 	[runs, /\bresync(\.py)?\b[^;&|\n]*[\s'",]--yes\b/, '`--yes` agrees to pay Google for a refresh, which is the planner’s call.', PAY],
 	[runs, /\bRESYNC_PAID['"\]\s]*[=:,]/, '`RESYNC_PAID` agrees to pay Google for a refresh, which is the planner’s call.', PAY],
-	// --fresh-drives stays under the 200-call stop, so it pays the moment it runs, dry run included, with no yes asked
-	[runs, /\bresync(\.py)?\b[^;&|\n]*[\s'",]--fresh-drives\b/, '`--fresh-drives` pays Google as soon as it runs, with no yes asked.', DRIVES],
+	// a --write run with --fresh-drives stays under the 200-call stop, so it pays the moment it runs, with no yes asked
+	[
+		runs,
+		{ test: (text) => freshDrives.test(text) && !dryOnly(text) },
+		'`--fresh-drives` with `--write` (or with anything on the line that could add one) pays Google as soon as it runs, with no yes asked.',
+		DRIVES,
+	],
 	[runs, /\bRESYNC_FRESH_DRIVES['"\]\s]*[=:,]/, '`RESYNC_FRESH_DRIVES` pays Google as soon as it runs, with no yes asked.', DRIVES],
 ];
 

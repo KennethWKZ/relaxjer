@@ -96,4 +96,7 @@ the planner said yes (Kenneth).
 - Each step reports what a `--write` run would ask and its list price, and the run ends with that total. It counts
   only the calls the dry run reached, so it can run a little low where their answers would lead to more calls.
 - The yes prompt for `--fresh` or a trip with no cache yet is asked only on a `--write` run.
-- The Bash guard is unchanged: a `--write` run with `--fresh-drives` still pays under the 200-call stop without a yes.
+- The Bash guard now lets an agent run `--fresh-drives` without `--write`, so it can price the drive refresh for the
+  planner. It still blocks `--fresh-drives` with `--write`, which pays under the 200-call stop without a yes. It also
+  blocks the flag on any line that could add a `--write` out of sight (a variable, a subshell, `xargs`, `eval`, quotes
+  splitting the word) and `RESYNC_FRESH_DRIVES` set by hand. `--yes` and `RESYNC_PAID` stay blocked as before.

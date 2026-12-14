@@ -236,13 +236,20 @@ test('the Bash guard leaves paying Google for a refresh to the planner', () => {
 	const drives = ['-', '-fresh-drives'].join('');
 	const drivesEnv = ['RESYNC', 'FRESH', 'DRIVES'].join('_');
 	const blocked = [
-		// --fresh-drives stays under the 200-call stop, so it pays with no yes, even in a dry run
-		{ command: `pnpm resync --trip trips/x ${drives}` },
-		{ command: `pnpm resync --trip trips/x ${drives} --no-weather --no-links --no-build` },
+		// a --write run with --fresh-drives stays under the 200-call stop, so it pays with no yes
+		{ command: `pnpm resync --trip trips/x ${drives} --write` },
 		{ command: `uv run --project pipeline pipeline/resync.py --trip trips/x --write ${drives}` },
+		{ command: `pnpm resync --trip trips/x ${drives} "--wri""te"` },
+		{ command: `pnpm resync --trip trips/x ${drives} --wr\\ite` },
+		{ command: `pnpm resync --trip trips/x ${drives} $W` },
+		{ command: `pnpm resync --trip trips/x ${drives} $(echo --wr)ite` },
+		{ command: `echo --write | xargs pnpm resync --trip trips/x ${drives}` },
+		{ command: `eval pnpm resync --trip trips/x ${drives}` },
+		{ command: `pnpm resync --trip trips/x ${drives} && pnpm resync --trip trips/x --write` },
 		{ command: `${drivesEnv}=1 uv run --project pipeline python pipeline/steps/fetch.py` },
-		{ code: `subprocess.run(['pnpm', 'resync', '--trip', 'x', '${drives}'])` },
-		{ commands: [{ label: 'x', command: `pnpm resync --trip trips/x ${drives}` }] },
+		{ code: `subprocess.run(['pnpm', 'resync', '--trip', 'x', '${drives}', '--write'])` },
+		{ code: `subprocess.run(['pnpm', 'resync', '--trip', 'x', '${drives}'] + extra)` },
+		{ commands: [{ label: 'x', command: `pnpm resync --trip trips/x ${drives} --write` }] },
 		{ command: `pnpm resync --trip trips/x --fresh ${yes}` },
 		{ command: `pnpm resync --trip trips/x --write ${yes} --no-weather` },
 		{ command: `uv run --project pipeline pipeline/resync.py --trip trips/x ${yes}` },
@@ -256,6 +263,11 @@ test('the Bash guard leaves paying Google for a refresh to the planner', () => {
 		{ command: 'pnpm resync --trip trips/x' },
 		{ command: 'pnpm resync --trip trips/x --fresh' },
 		{ command: 'pnpm resync --trip trips/x --write --no-weather' },
+		// a dry run asks Google nothing, so a plain --fresh-drives without --write only prices it
+		{ command: `pnpm resync --trip trips/x ${drives}` },
+		{ command: `pnpm resync --trip "trips/x" ${drives} --no-weather --no-links --no-build 2>&1 | tail -40` },
+		{ command: `uv run --project pipeline pipeline/resync.py --trip trips/x ${drives}` },
+		{ commands: [{ label: 'x', command: `pnpm resync --trip trips/x ${drives}` }] },
 		{ command: `grep -n ${paid} pipeline/lib/google.py` },
 		{ command: `rg -n ${drivesEnv} pipeline/lib/google.py` },
 		{ command: `rg -n -- '${drives}' .agents/skills/data-sync/SKILL.md` },
