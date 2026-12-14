@@ -1,4 +1,4 @@
-// The landing page (site/), with its motion on, as a visitor sees it: the settling postcards and the drifting sky never
+// The landing page (site/), in each world, with its motion on, as a visitor sees it: the settling postcards and the drifting sky never
 // widen the page, no lantern or flock sits behind a word, and every demo's Pause is a 44 px disc off the screen it
 // controls that pauses and plays, and the theme button switches day and night. Global setup stages site/ beside the trip page; the fixtures fail on page errors, a
 // refused policy and any outside request.
@@ -31,11 +31,13 @@ test.beforeEach(({ browserName }) => {
 	if (browserName === 'webkit') test.setTimeout(120_000);
 });
 
-for (const colorScheme of ['light', 'dark']) {
-	test.describe(`landing page, ${colorScheme}`, () => {
+// each world pinned, so both are covered all year, not only the one the season opens in (Snow from December)
+for (const [world, colorScheme] of ['lanterns', 'snow'].flatMap((w) => ['light', 'dark'].map((c) => [w, c]))) {
+	test.describe(`landing page, ${world}, ${colorScheme}`, () => {
 		test.use({ colorScheme, reducedMotion: 'no-preference' });
 
 		test.beforeEach(async ({ page }) => {
+			await pinWorld(page, world);
 			await page.goto('/site/index.html');
 			// the page scrolls smoothly, which these checks don't measure; and in WebKit Playwright's own scroll-into-view
 			// before a click then glides in over the next frames, so a press could start on a button and end on the card
@@ -141,29 +143,23 @@ for (const colorScheme of ['light', 'dark']) {
 					},
 					{ f, sun: SITE.sun },
 				);
-			// each world pinned, so the season's world (Snow from December) doesn't decide what runs
-			for (const world of ['lanterns', 'snow']) {
-				await pinWorld(page, world);
-				await page.emulateMedia({ reducedMotion: 'no-preference' });
-				await page.reload();
-				if (world === 'snow' && colorScheme === 'dark') {
-					// Snow's night is lit only by the candles: no sun and no moon (site/assets/site.css)
-					await expect(page.locator(SITE.sun)).toBeHidden();
-					continue;
-				}
-				if (await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))) {
-					const morning = await sunAt(0);
-					const afternoon = await sunAt(0.55);
-					const evening = await sunAt(0.88);
-					expect(afternoon.y, `${world}: the sun sinks down the screen`).toBeGreaterThan(morning.y + 50);
-					expect(evening.y).toBeGreaterThan(afternoon.y);
-					expect(morning.dusk, `${world}: no dusk colour in the morning`).toBeLessThan(0.05);
-					expect(evening.dusk, `${world}: the dusk colour by evening`).toBeGreaterThan(0.9);
-				}
-				// reduced motion: the sun stays at the top of the page and scrolls away with it
-				await page.emulateMedia({ reducedMotion: 'reduce' });
-				expect((await sunAt(0.55)).y, world).toBeLessThan(0);
+			if (world === 'snow' && colorScheme === 'dark') {
+				// Snow's night is lit only by the candles: no sun and no moon (site/assets/site.css)
+				await expect(page.locator(SITE.sun)).toBeHidden();
+				return;
 			}
+			if (await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))) {
+				const morning = await sunAt(0);
+				const afternoon = await sunAt(0.55);
+				const evening = await sunAt(0.88);
+				expect(afternoon.y, 'the sun sinks down the screen').toBeGreaterThan(morning.y + 50);
+				expect(evening.y).toBeGreaterThan(afternoon.y);
+				expect(morning.dusk, 'no dusk colour in the morning').toBeLessThan(0.05);
+				expect(evening.dusk, 'the dusk colour by evening').toBeGreaterThan(0.9);
+			}
+			// reduced motion: the sun stays at the top of the page and scrolls away with it
+			await page.emulateMedia({ reducedMotion: 'reduce' });
+			expect((await sunAt(0.55)).y).toBeLessThan(0);
 		});
 
 		test('every demo pauses and plays from a 44 px disc off its screen', async ({ page }) => {
