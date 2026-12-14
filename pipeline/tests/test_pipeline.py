@@ -168,6 +168,35 @@ class Google(unittest.TestCase):
         with a, b: google.details('ChIJnew3')
         self.assertEqual(len(asked), 3)
 
+    def test_a_dry_run_asks_google_nothing_and_counts_what_a_write_would_ask(self):
+        cached = f'det|null|{self.URL.format("ChIJdrykept")}|{google.DET}'
+        google.CACHE[cached] = {'id': 'ChIJdrykept'}
+        asked, would = [], set()
+        a, b = self.online(asked, DRY=True, WOULD=would, MAX_NEW=1)
+        with a, b:
+            self.assertEqual(google.details('ChIJdrykept'), {'id': 'ChIJdrykept'})  # the cache still answers
+            self.assertEqual(google.details('ChIJdrynew')['_err'], 'dry')
+            google.details('ChIJdrynew'); google.details('ChIJdrynew2')  # past MAX_NEW: a dry run never stops for a yes
+        self.assertEqual(asked, [])
+        self.assertEqual(len(would), 2)  # each call counted once
+        self.assertNotIn(f'det|null|{self.URL.format("ChIJdrynew")}|{google.DET}', google.CACHE)  # nothing kept as an answer
+
+    def test_a_dry_fresh_run_counts_the_cached_calls_it_would_ask_again(self):
+        cached = f'det|null|{self.URL.format("ChIJdryfresh")}|{google.DET}'
+        google.CACHE[cached] = {'id': 'ChIJdryfresh'}
+        asked, would = [], set()
+        a, b = self.online(asked, DRY=True, FRESH=True, WOULD=would)
+        with a, b: self.assertEqual(google.details('ChIJdryfresh'), {'id': 'ChIJdryfresh'})
+        self.assertEqual((asked, would), ([], {cached}))
+
+    def test_a_dry_runs_report_says_so(self):
+        import contextlib, io
+        k = f'det|null|{self.URL.format("ChIJdryreport")}|{google.DET}'
+        err = io.StringIO()
+        with mock.patch.multiple(google, DRY=True, WOULD={k}), mock.patch.dict(os.environ, {'RESYNC_REPORT': '1'}), contextlib.redirect_stderr(err):
+            google._report_new_calls()
+        self.assertEqual(err.getvalue().split(), [google.REPORT, '1', f'{google.cost(k):.4f}', 'dry'])
+
     def test_the_estimate_prices_each_call_by_the_dearest_field_it_asks_for(self):
         k = lambda url, mask: f'x|null|{url}|{mask}'
         text, near = 'https://places.googleapis.com/v1/places:searchText', 'https://places.googleapis.com/v1/places:searchNearby'
@@ -255,19 +284,28 @@ class Resync(unittest.TestCase):
         return subprocess.run([sys.executable, os.path.join(trip.REPO, 'pipeline', 'resync.py'), '--trip', trip.TRIP_DIR, *flags,
                                '--no-weather', '--no-links', '--no-build'], env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True)
 
-    def test_fresh_says_what_it_costs_and_stops_without_a_yes(self):
+    def test_fresh_says_what_it_costs_and_a_write_stops_without_a_yes(self):
         k = 'txt|{}|https://places.googleapis.com/v1/places:searchText|places.rating'
-        r = self.run_resync('--fresh', cache={k: {'places': []}})
+        r = self.run_resync('--fresh', '--write', cache={k: {'places': []}})
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('all 1 calls in the cache: about US$0', r.stdout)
         self.assertIn('stopped before asking Google anything', r.stderr)
         self.assertNotIn('── Google', r.stdout)  # no step ran
 
     def test_a_trip_with_no_cache_yet_asks_first_too(self):
-        r = self.run_resync()
+        r = self.run_resync('--write')
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('no Google cache yet', r.stdout)
         self.assertIn('stopped before asking Google anything', r.stderr)
+
+    def test_a_dry_run_needs_no_yes_because_it_asks_google_nothing(self):
+        k = 'txt|{}|https://places.googleapis.com/v1/places:searchText|places.rating'
+        for flags, cache in ((('--fresh',), {k: {'places': []}}), ((), None)):
+            r = self.run_resync(*flags, cache=cache)
+            self.assertNotIn('stopped before asking Google anything', r.stderr)
+            self.assertIn('Dry run: Google is asked nothing', r.stdout)
+            self.assertIn('── Google', r.stdout)  # past the yes: the steps ran (the demo has no full data for every step)
+            self.assertNotIn('new Google calls', r.stdout)
 
     def test_distance(self):
         self.assertAlmostEqual(google.dist((25.0, 121.5), (25.01, 121.5)), 1112, delta=2)

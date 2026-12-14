@@ -141,18 +141,29 @@ for (const colorScheme of ['light', 'dark']) {
 					},
 					{ f, sun: SITE.sun },
 				);
-			if (await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))) {
-				const morning = await sunAt(0);
-				const afternoon = await sunAt(0.55);
-				const evening = await sunAt(0.88);
-				expect(afternoon.y, 'the sun sinks down the screen').toBeGreaterThan(morning.y + 50);
-				expect(evening.y).toBeGreaterThan(afternoon.y);
-				expect(morning.dusk, 'no dusk colour in the morning').toBeLessThan(0.05);
-				expect(evening.dusk, 'the dusk colour by evening').toBeGreaterThan(0.9);
+			// each world pinned, so the season's world (Snow from December) doesn't decide what runs
+			for (const world of ['lanterns', 'snow']) {
+				await pinWorld(page, world);
+				await page.emulateMedia({ reducedMotion: 'no-preference' });
+				await page.reload();
+				if (world === 'snow' && colorScheme === 'dark') {
+					// Snow's night is lit only by the candles: no sun and no moon (site/assets/site.css)
+					await expect(page.locator(SITE.sun)).toBeHidden();
+					continue;
+				}
+				if (await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))) {
+					const morning = await sunAt(0);
+					const afternoon = await sunAt(0.55);
+					const evening = await sunAt(0.88);
+					expect(afternoon.y, `${world}: the sun sinks down the screen`).toBeGreaterThan(morning.y + 50);
+					expect(evening.y).toBeGreaterThan(afternoon.y);
+					expect(morning.dusk, `${world}: no dusk colour in the morning`).toBeLessThan(0.05);
+					expect(evening.dusk, `${world}: the dusk colour by evening`).toBeGreaterThan(0.9);
+				}
+				// reduced motion: the sun stays at the top of the page and scrolls away with it
+				await page.emulateMedia({ reducedMotion: 'reduce' });
+				expect((await sunAt(0.55)).y, world).toBeLessThan(0);
 			}
-			// reduced motion: the sun stays at the top of the page and scrolls away with it
-			await page.emulateMedia({ reducedMotion: 'reduce' });
-			expect((await sunAt(0.55)).y).toBeLessThan(0);
 		});
 
 		test('every demo pauses and plays from a 44 px disc off its screen', async ({ page }) => {

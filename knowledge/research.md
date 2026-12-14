@@ -48,9 +48,10 @@ closures, crowds, charter agencies and their quotes.
 
 ## What a data run costs
 
-- **Every Google call is billed, a dry run's too** (see the `data-sync` skill): a dry run writes no trip file but
-  still asks Google what the cache lacks, and a step re-asks what failed before. Before a run, say roughly how many
-  calls it will make; a small check (a few new places or legs) is fine, a big or `--fresh` run needs the planner's yes.
+- **Every Google call is billed** (see the `data-sync` skill). A dry run asks Google nothing and prints what a
+  `--write` run would ask and its list price; the `--write` run is the one that pays, and a step re-asks what failed
+  before. Show the planner the dry run's total before a `--write`: a small check (a few new places or legs) is fine
+  once they've seen it, a big or `--fresh` run needs their yes.
 - **After every run, tell the planner the calls and the list price** it printed, even when small.
 - **Test a key with one call per API**, never with a refresh.
 
