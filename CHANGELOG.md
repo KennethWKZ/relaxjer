@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.15.1](https://github.com/KennethWKZ/relaxjer/compare/v1.15.0...v1.15.1) (2026-12-25)
+
+
+### 📝 Documentation
+
+* **agents:** install and update other authors' skills from a fixed commit ([#147](https://github.com/KennethWKZ/relaxjer/issues/147)) ([54eb247](https://github.com/KennethWKZ/relaxjer/commit/54eb247e3ac6bd6cac95a70c464dee7a67ff40cc))
+
 ## [1.15.0](https://github.com/KennethWKZ/relaxjer/compare/v1.14.0...v1.15.0) (2026-12-14)
 
 
