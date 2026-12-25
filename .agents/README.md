@@ -33,12 +33,15 @@ The trip page was designed with these. The licences and authors are in [`THIRD_P
 | `diagram-design` (Cathryn Lavery)                                                    | MIT        | declared as a Claude Code plugin; not vendored                            |
 | `dataviz` (Anthropic)                                                                | —          | built into Claude Code; not redistributable                               |
 
-**Update the vendored ones** with the skills CLI, then review the diff like any other change (they run with the agent's
-permissions):
+**Update the vendored ones** from a fixed commit, never with `skills update` or from a branch: those install whatever is
+upstream at that moment. This command installs the commit vendored now. For a newer one, read the upstream changes
+first, put its full commit id here and in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md), run it, then review the
+diff like any other change (skills run with the agent's permissions):
 
 ```sh
-DISABLE_TELEMETRY=1 npx skills@1.7.0 update -p       # refreshes the folders and skills-lock.json
-DISABLE_TELEMETRY=1 npx skills@1.7.0 add emilkowalski/skills --skill <name> -a claude-code -a codex -a cursor -a gemini-cli -y
+DISABLE_TELEMETRY=1 npx skills@1.7.0 add https://github.com/emilkowalski/skills/tree/d16ebe60d09a5ba2afcb7054ede9d0a10c9f6128 \
+  --skill animate --skill apple-design --skill improve-animations --skill review-animations \
+  -a claude-code -a codex -a cursor -a gemini-cli -y   # refreshes the folders and skills-lock.json
 ```
 
 Vendored folders keep their upstream bytes: `.prettierignore` and `.cbmignore` list them, so a format run never
@@ -47,10 +50,10 @@ rewrites them.
 **Install the declared ones** in agents other than Claude Code (Claude Code offers the plugins when you trust the
 folder). Use user scope, so the repo's tree stays clean:
 
-| Skill            | Codex                                                                                                             | Cursor, Gemini CLI, others                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `impeccable`     | `npx impeccable install --providers=codex --scope=global`                                                         | `npx impeccable install --scope=global` (pick providers) |
-| `diagram-design` | `codex plugin marketplace add cathrynlavery/diagram-design` then `codex plugin add diagram-design@diagram-design` | `npx skills add cathrynlavery/diagram-design -g`         |
+| Skill            | Codex                                                                                                             | Cursor, Gemini CLI, others                                                                                                                  |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `impeccable`     | `npx impeccable install --providers=codex --scope=global`                                                         | `npx impeccable install --scope=global` (pick providers)                                                                                    |
+| `diagram-design` | `codex plugin marketplace add cathrynlavery/diagram-design` then `codex plugin add diagram-design@diagram-design` | `DISABLE_TELEMETRY=1 npx skills@1.7.0 add https://github.com/cathrynlavery/diagram-design/tree/aadb0331b392a43329d6bae45f5976e22a519a24 -g` |
 
 Without them, `DESIGN.md`, `PRODUCT.md` and `memory-bank/standards/patterns/frontend.md` still hold every rule the
 page follows.
